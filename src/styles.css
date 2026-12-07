@@ -46,3 +46,24 @@
 .small-action.secondary{background:#eaf0f5;color:#40566b}
 .small-action.danger{background:#faeaea;color:#9d3b3b}
 @media(max-width:480px){.reservation-top{align-items:flex-start;flex-direction:column}.admin-actions .small-action{flex:1}}
+
+
+/* Nombre visible en cada asiento separado */
+.seat-passenger {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-height: 2.3em;
+  overflow: hidden;
+}
+.seat.occupied {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
