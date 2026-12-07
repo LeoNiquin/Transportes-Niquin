@@ -622,7 +622,6 @@ export default function App() {
           <h2>¡Muchas gracias!</h2>
           <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
           <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
-          <button type="button" onClick={speakReservationThanks}>🔊 Escuchar agradecimiento</button>
           <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
         </div>}
         <div className="driver-contact">
