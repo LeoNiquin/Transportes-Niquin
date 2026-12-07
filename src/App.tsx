@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField } from "firebase/firestore";
-import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
+import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
@@ -42,6 +42,13 @@ export default function App() {
   const [bookingSaving, setBookingSaving] = useState(false);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
   const [adminReservations, setAdminReservations] = useState<any[]>([]);
+  const [adminMessages, setAdminMessages] = useState<any[]>([]);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactName, setContactName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactText, setContactText] = useState("");
+  const [contactSaving, setContactSaving] = useState(false);
+  const [contactFeedback, setContactFeedback] = useState("");
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
 
   useEffect(() => {
@@ -97,7 +104,10 @@ export default function App() {
     const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
       setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     });
-    return () => { stopReservations(); };
+    const stopMessages = onSnapshot(collection(db, "contactMessages"), snapshot => {
+      setAdminMessages(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+    });
+    return () => { stopReservations(); stopMessages(); };
   }, [authUser]);
 
   const currentFare = fares[`${origin}|${destination}`];
@@ -246,6 +256,42 @@ export default function App() {
     }
   }
 
+  async function sendContactMessage() {
+    if (!contactText.trim()) {
+      setContactFeedback("Escribe tu mensaje antes de enviarlo.");
+      return;
+    }
+    setContactSaving(true);
+    setContactFeedback("");
+    try {
+      const messageId = doc(collection(db, "contactMessages")).id;
+      await setDoc(doc(db, "contactMessages", messageId), {
+        senderName: contactName.trim().slice(0, 100),
+        phone: contactPhone.trim().slice(0, 20),
+        message: contactText.trim().slice(0, 1500),
+        status: "new",
+        createdAt: serverTimestamp()
+      });
+      setContactFeedback("¡Mensaje enviado! La empresa lo recibirá en su panel de administración.");
+      setContactText("");
+      setContactName("");
+      setContactPhone("");
+    } catch (error) {
+      const code = (error as { code?: string }).code || "error";
+      setContactFeedback(`No se pudo enviar el mensaje (${code}). Intenta nuevamente o utiliza WhatsApp.`);
+    } finally {
+      setContactSaving(false);
+    }
+  }
+
+  async function markMessageRead(item: any) {
+    try {
+      await updateDoc(doc(db, "contactMessages", item.id), { status: "read", readAt: serverTimestamp() });
+    } catch {
+      alert("No se pudo actualizar el mensaje.");
+    }
+  }
+
   async function changeReservationStatus(item: any, status: string) {
     try {
       if (status === "cancelled") {
@@ -342,6 +388,16 @@ export default function App() {
           </div>
         </article>)}
       </section>
+      <section className="booking-card admin-bookings admin-messages">
+        <div className="section-heading"><div><span className="step">04</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
+        {adminMessages.length === 0 && <p className="demo-note">Todavía no hay mensajes recibidos.</p>}
+        {adminMessages.map(item => <article className="message-row" key={item.id}>
+          <div className="reservation-top"><strong>{item.senderName || "Pasajero"}</strong><span className={item.status === "read" ? "message-read" : "status-pending"}>{item.status === "read" ? "LEÍDO" : "NUEVO"}</span></div>
+          {item.phone && <p>Contacto: {item.phone}</p>}
+          <p className="message-body">{item.message}</p>
+          <div className="admin-actions">{item.phone && <a className="small-action" href={`https://wa.me/51${item.phone.replace(/\\D/g, "").replace(/^51/, "")}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>}{item.status !== "read" && <button className="small-action secondary" onClick={() => markMessageRead(item)}><CheckCheck size={14}/> Marcar leído</button>}</div>
+        </article>)}
+      </section>
       <footer>Rutas Turushmalca – Huamachuco</footer>
     </main>
   );
@@ -387,11 +443,25 @@ export default function App() {
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
-        <div className="driver-contact" style={{marginTop:18,padding:16,borderRadius:14,background:"#eef4ff",border:"1px solid #cbdcf7",textAlign:"center"}}>
-          <strong style={{display:"block",color:"#173b70",marginBottom:6}}>¿No puedes reservar tu asiento?</strong>
-          <span style={{display:"block",fontSize:13,color:"#40536d",marginBottom:10}}>Comunícate directamente con el conductor.</span>
-          <a href="tel:+51973036808" style={{display:"inline-block",fontWeight:700,color:"#174a91",fontSize:18,textDecoration:"none"}}>Llamar al +51 973 036 808</a>
+        <div className="driver-contact">
+          <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
+          <p>Comunícate con el conductor por tu medio preferido.</p>
+          <a className="contact-whatsapp" href="https://wa.me/51973036808?text=Hola%2C%20necesito%20informaci%C3%B3n%20sobre%20mi%20viaje." target="_blank" rel="noreferrer"><MessageCircle size={18}/> Contactar por WhatsApp</a>
+          <button className="contact-inapp" onClick={() => { setContactFeedback(""); setContactOpen(true); }}><MessageSquare size={18}/> Enviar mensaje desde la app</button>
         </div>
+        {contactOpen && <div className="contact-modal-backdrop" role="presentation" onClick={() => setContactOpen(false)}>
+          <section className="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-title" onClick={e => e.stopPropagation()}>
+            <button className="contact-close" onClick={() => setContactOpen(false)} aria-label="Cerrar">×</button>
+            <div className="contact-modal-icon"><MessageSquare size={24}/></div>
+            <h2 id="contact-title">Escríbenos</h2>
+            <p>Tu mensaje llegará directamente al panel privado de la empresa.</p>
+            <label className="passenger-field"><span>Tu nombre (opcional)</span><input value={contactName} onChange={e => setContactName(e.target.value)} placeholder="Nombre"/></label>
+            <label className="passenger-field"><span>Teléfono (opcional)</span><input type="tel" value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="Número para responderte"/></label>
+            <label className="passenger-field"><span>Mensaje</span><textarea rows={4} maxLength={1500} value={contactText} onChange={e => setContactText(e.target.value)} placeholder="Escribe aquí tu consulta..."/></label>
+            <button className="continue-button" onClick={sendContactMessage} disabled={contactSaving}>{contactSaving ? "Enviando..." : "Enviar mensaje"} <Send size={16}/></button>
+            {contactFeedback && <p className="booking-feedback" role="status">{contactFeedback}</p>}
+          </section>
+        </div>}
         <p className="terms">Al continuar, tu asiento quedará separado sin pago.</p>
       </section>
       <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
