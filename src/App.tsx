@@ -20,6 +20,15 @@ const routePairs = [
 type FareMap = Record<string, string>;
 const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
+function getLimaDateTime(value: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(value);
+  const part = (type: string) => parts.find(item => item.type === type)?.value || "";
+  return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
+}
+
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [direction, setDirection] = useState<Direction>("ida");
@@ -42,6 +51,7 @@ export default function App() {
   const [bookingSaving, setBookingSaving] = useState(false);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
   const [departures, setDepartures] = useState<any[]>([]);
+  const [clockNow, setClockNow] = useState(() => new Date());
   const [departureDate, setDepartureDate] = useState("");
   const [departureRoute, setDepartureRoute] = useState(routePairs[0].key);
   const [departureSaving, setDepartureSaving] = useState(false);
@@ -89,6 +99,11 @@ export default function App() {
     return unsubscribe;
   }, []);
   useEffect(() => {
+    const clock = window.setInterval(() => setClockNow(new Date()), 15000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  useEffect(() => {
     return onSnapshot(collection(db, "departures"), snapshot => {
       setDepartures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     }, () => setBookingMessage("No se pudieron consultar las fechas de salida. Intenta nuevamente."));
@@ -122,13 +137,32 @@ export default function App() {
   }, [authUser]);
 
   const currentFare = fares[`${origin}|${destination}`];
-  const availableDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
+  const limaNow = getLimaDateTime(clockNow);
+  const routeDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
+  const firstUpcomingDeparture = routeDepartures.find(item => item.date >= limaNow.date);
+  let availableDepartures: any[] = [];
+  if (firstUpcomingDeparture && firstUpcomingDeparture.date > limaNow.date) {
+    availableDepartures = [firstUpcomingDeparture];
+  } else if (firstUpcomingDeparture && firstUpcomingDeparture.date === limaNow.date) {
+    if (limaNow.time < "12:30") availableDepartures = [firstUpcomingDeparture];
+    else if (limaNow.time >= "15:00") {
+      const nextDeparture = routeDepartures.find(item => item.date > limaNow.date);
+      if (nextDeparture) availableDepartures = [nextDeparture];
+    }
+  }
   const selectedDeparture = availableDepartures.find(item => item.date === date);
   const departureTime = origin === "Huamachuco" ? "1:00 p. m." : "3:30 a. m.";
   const tripKey = `${origin}-${destination}-${date}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
+
+  useEffect(() => {
+    if (date && !availableDepartures.some(item => item.date === date)) {
+      setDate("");
+      setSelectedSeat(null);
+    }
+  }, [date, availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time]);
 
   function changeDirection(next: Direction) {
     setDirection(next);
@@ -249,7 +283,7 @@ export default function App() {
       return;
     }
     if (!selectedDeparture) {
-      alert("No hay una salida publicada para esa ruta y fecha. Elige una fecha disponible.");
+      alert(limaNow.time >= "12:30" && limaNow.time < "15:00" ? "Las reservas de hoy están cerradas. La próxima fecha se habilitará a las 3:00 p. m." : "No hay una salida abierta para esa ruta y fecha. Elige la fecha disponible.");
       return;
     }
     if (!currentFare || Number(currentFare) <= 0) {
@@ -475,7 +509,7 @@ export default function App() {
           <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><select value={date} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}><option value="">Selecciona una fecha disponible</option>{availableDepartures.map(item => <option key={item.id} value={item.date}>{new Date(item.date + "T12:00:00").toLocaleDateString("es-PE")} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</option>)}</select></label>
         </div>
-        {availableDepartures.length === 0 && <p className="demo-note">No hay salidas publicadas para esta ruta. Consulta nuevamente cuando el administrador programe una fecha.</p>}
+        {availableDepartures.length === 0 && <p className="demo-note">{firstUpcomingDeparture?.date === limaNow.date && limaNow.time >= "12:30" && limaNow.time < "15:00" ? "Las reservas para la salida de hoy cerraron a las 12:30 p. m. La próxima fecha se habilitará a las 3:00 p. m." : "No hay una salida disponible para reservar en este momento. La próxima fecha aparecerá cuando se habilite el periodo de reservas."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos en la combi</span></div>
