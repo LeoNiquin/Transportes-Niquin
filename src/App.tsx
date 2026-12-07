@@ -41,6 +41,11 @@ export default function App() {
   const [bookingMessage, setBookingMessage] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
+  const [departures, setDepartures] = useState<any[]>([]);
+  const [departureDate, setDepartureDate] = useState("");
+  const [departureRoute, setDepartureRoute] = useState(routePairs[0].key);
+  const [departureSaving, setDepartureSaving] = useState(false);
+  const [departureMessage, setDepartureMessage] = useState("");
   const [adminReservations, setAdminReservations] = useState<any[]>([]);
   const [adminMessages, setAdminMessages] = useState<any[]>([]);
   const [contactOpen, setContactOpen] = useState(false);
@@ -84,6 +89,12 @@ export default function App() {
     return unsubscribe;
   }, []);
   useEffect(() => {
+    return onSnapshot(collection(db, "departures"), snapshot => {
+      setDepartures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+    }, () => setBookingMessage("No se pudieron consultar las fechas de salida. Intenta nuevamente."));
+  }, []);
+
+  useEffect(() => {
     return onSnapshot(collection(db, "seatLocks"), snapshot => {
       const next: Record<string, any> = {};
       snapshot.docs.forEach(item => { next[item.id] = item.data(); });
@@ -111,6 +122,9 @@ export default function App() {
   }, [authUser]);
 
   const currentFare = fares[`${origin}|${destination}`];
+  const availableDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
+  const selectedDeparture = availableDepartures.find(item => item.date === date);
+  const departureTime = origin === "Huamachuco" ? "1:00 p. m." : "3:30 a. m.";
   const tripKey = `${origin}-${destination}-${date}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
@@ -210,9 +224,32 @@ export default function App() {
     }
   }
 
+  async function saveDeparture() {
+    if (!departureDate) { setDepartureMessage("Selecciona la fecha de salida."); return; }
+    const [departureOrigin, departureDestination] = departureRoute.split("|");
+    const id = `${departureOrigin}-${departureDestination}-${departureDate}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    setDepartureSaving(true); setDepartureMessage("");
+    try {
+      await setDoc(doc(db, "departures", id), { origin: departureOrigin, destination: departureDestination, route: `${departureOrigin} → ${departureDestination}`, date: departureDate, time: departureOrigin === "Huamachuco" ? "13:00" : "03:30", active: true, updatedAt: serverTimestamp() });
+      setDepartureMessage("Salida publicada. Ya está disponible para que los pasajeros puedan reservar.");
+      setDepartureDate("");
+    } catch (error) { setDepartureMessage(`No se pudo publicar la salida: ${(error as {code?:string}).code || "error"}.`); }
+    finally { setDepartureSaving(false); }
+  }
+
+  async function removeDeparture(item: any) {
+    if (!window.confirm(`¿Desactivar la salida del ${item.date}?`)) return;
+    try { await updateDoc(doc(db, "departures", item.id), { active: false, updatedAt: serverTimestamp() }); }
+    catch { alert("No se pudo desactivar la salida."); }
+  }
+
   async function submitBooking() {
     if (!passenger.trim() || !phone.trim() || !date || !selectedSeat) {
       alert("Completa tu nombre, teléfono, fecha y elige un asiento.");
+      return;
+    }
+    if (!selectedDeparture) {
+      alert("No hay una salida publicada para esa ruta y fecha. Elige una fecha disponible.");
       return;
     }
     if (!currentFare || Number(currentFare) <= 0) {
@@ -230,13 +267,13 @@ export default function App() {
       const reservationId = doc(collection(db, "reservations")).id;
       const batch = writeBatch(db);
       batch.set(doc(db, "seatLocks", lockId), {
-        route: `${origin} → ${destination}`, origin, destination, date,
+        route: `${origin} → ${destination}`, origin, destination, date, time: selectedDeparture.time,
         seat: selectedSeat, status: "reserved_unpaid", reservationId,
         createdAt: serverTimestamp()
       });
       batch.set(doc(db, "reservations", reservationId), {
         passenger: passenger.trim(), phone: phone.trim(), origin, destination,
-        route: `${origin} → ${destination}`, date, seat: selectedSeat,
+        route: `${origin} → ${destination}`, date, time: selectedDeparture.time, seat: selectedSeat,
         amount: Number(currentFare), status: "reserved_unpaid",
         paymentStatus: "unpaid", lockId, createdAt: serverTimestamp()
       });
@@ -374,8 +411,19 @@ export default function App() {
         <button className="continue-button save-fares" onClick={saveFares} disabled={fareSaving}><Save size={17}/> {fareSaving ? "Guardando..." : "Guardar y sincronizar tarifas"}</button>
         {fareMessage && <p className="demo-note" role="status">{fareMessage}</p>}
       </section>
+      <section className="booking-card fare-card admin-departures">
+        <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
+        <p className="demo-note">Publica únicamente los días que habrá viaje. Horario de ida: 3:30 a. m. · Horario de retorno: 1:00 p. m.</p>
+        <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{routePairs.map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.direction === "Ida" ? "3:30 a. m." : "1:00 p. m."}</option>)}</select></label>
+        <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={new Date().toISOString().slice(0,10)} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
+        <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
+        {departureMessage && <p className="booking-feedback">{departureMessage}</p>}
+        <h3 className="departure-list-title">Salidas programadas</h3>
+        {departures.filter(item => item.active === true).sort((a,b) => a.date.localeCompare(b.date)).map(item => <div className="departure-row" key={item.id}><div><strong>{item.route}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><button className="small-action danger" onClick={() => removeDeparture(item)}>Desactivar</button></div>)}
+        {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
+      </section>
       <section className="booking-card admin-bookings">
-        <div className="section-heading"><div><span className="step">03</span><h2>Reservas de asientos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
+        <div className="section-heading"><div><span className="step">04</span><h2>Reservas de asientos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
         {adminReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
@@ -389,7 +437,7 @@ export default function App() {
         </article>)}
       </section>
       <section className="booking-card admin-bookings admin-messages">
-        <div className="section-heading"><div><span className="step">04</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
+        <div className="section-heading"><div><span className="step">05</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
         {adminMessages.length === 0 && <p className="demo-note">Todavía no hay mensajes recibidos.</p>}
         {adminMessages.map(item => <article className="message-row" key={item.id}>
           <div className="reservation-top"><strong>{item.senderName || "Pasajero"}</strong><span className={item.status === "read" ? "message-read" : "status-pending"}>{item.status === "read" ? "LEÍDO" : "NUEVO"}</span></div>
@@ -425,8 +473,10 @@ export default function App() {
           <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
           <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
-          <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><input type="date" value={date} min={new Date().toISOString().slice(0,10)} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}/></label>
+          <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><select value={date} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}><option value="">Selecciona una fecha disponible</option>{availableDepartures.map(item => <option key={item.id} value={item.date}>{new Date(item.date + "T12:00:00").toLocaleDateString("es-PE")} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</option>)}</select></label>
         </div>
+        {availableDepartures.length === 0 && <p className="demo-note">No hay salidas publicadas para esta ruta. Consulta nuevamente cuando el administrador programe una fecha.</p>}
+        {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos en la combi</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
@@ -441,7 +491,7 @@ export default function App() {
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
         <div className="booking-choice"><strong>Modalidad de reserva</strong><p>Por ahora, la aplicación permite únicamente separar el asiento sin realizar ningún pago. El pago se coordinará posteriormente con la empresa.</p></div>
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
-        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
+        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
         <div className="driver-contact">
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
