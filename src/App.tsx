@@ -43,7 +43,12 @@ export default function App() {
     return onAuthStateChanged(auth, user => {
       setAuthUser(user);
       setAuthReady(true);
-      if (!user || user.uid !== ADMIN_UID) setAdminOpen(false);
+      if (user?.uid === ADMIN_UID) {
+        setAdminOpen(true);
+        setLoginOpen(false);
+      } else {
+        setAdminOpen(false);
+      }
     });
   }, []);
   const [fares, setFares] = useState<FareMap>(() => {
@@ -90,8 +95,17 @@ export default function App() {
       setLoginOpen(false);
       setAdminOpen(true);
       setAdminPassword("");
-    } catch {
-      setAuthError("No se pudo iniciar sesión. Revisa el correo y la contraseña.");
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/wrong-password") {
+        setAuthError("Correo o contraseña incorrectos. Verifica que uses la cuenta creada en Firebase Authentication.");
+      } else if (code === "auth/too-many-requests") {
+        setAuthError("Firebase bloqueó temporalmente los intentos. Espera unos minutos y vuelve a probar.");
+      } else if (code === "auth/network-request-failed") {
+        setAuthError("No hay conexión estable. Comprueba Internet e inténtalo otra vez.");
+      } else {
+        setAuthError("No se pudo iniciar sesión. Comprueba que Email/contraseña esté habilitado en Firebase Authentication.");
+      }
     }
   }
 
@@ -106,8 +120,15 @@ export default function App() {
       }
       setLoginOpen(false);
       setAdminOpen(true);
-    } catch {
-      setAuthError("No se pudo iniciar sesión con Google. Inténtalo nuevamente.");
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === "auth/unauthorized-domain") {
+        setAuthError("Este dominio todavía no está autorizado en Firebase Authentication. Para entrar desde la APK, utiliza correo y contraseña.");
+      } else if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        setAuthError("El acceso emergente de Google no está disponible en este dispositivo. Ingresa con correo y contraseña.");
+      } else {
+        setAuthError("No se pudo iniciar sesión con Google. Comprueba que Google esté habilitado en Firebase Authentication.");
+      }
     }
   }
 
@@ -153,9 +174,9 @@ export default function App() {
   }
 
 
-  if (showWelcome && !adminOpen) return (
+  if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
-      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small></header>
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMIN</button></header>
       <section className="welcome-content">
         <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
