@@ -267,13 +267,13 @@ export default function App() {
       const reservationId = doc(collection(db, "reservations")).id;
       const batch = writeBatch(db);
       batch.set(doc(db, "seatLocks", lockId), {
-        route: `${origin} → ${destination}`, origin, destination, date, time: selectedDeparture.time,
+        route: `${origin} → ${destination}`, origin, destination, date,
         seat: selectedSeat, status: "reserved_unpaid", reservationId,
         createdAt: serverTimestamp()
       });
       batch.set(doc(db, "reservations", reservationId), {
         passenger: passenger.trim(), phone: phone.trim(), origin, destination,
-        route: `${origin} → ${destination}`, date, time: selectedDeparture.time, seat: selectedSeat,
+        route: `${origin} → ${destination}`, date, seat: selectedSeat,
         amount: Number(currentFare), status: "reserved_unpaid",
         paymentStatus: "unpaid", lockId, createdAt: serverTimestamp()
       });
