@@ -103,8 +103,16 @@ export default function App() {
         setAuthError("Firebase bloqueó temporalmente los intentos. Espera unos minutos y vuelve a probar.");
       } else if (code === "auth/network-request-failed") {
         setAuthError("No hay conexión estable. Comprueba Internet e inténtalo otra vez.");
+      } else if (code === "auth/operation-not-allowed") {
+        setAuthError("Firebase tiene deshabilitado el acceso por correo y contraseña. Actívalo en Authentication > Métodos de acceso > Correo electrónico/Contraseña.");
+      } else if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid") {
+        setAuthError("La clave web de Firebase no es válida para este proyecto. Hay que revisar la configuración de la aplicación web.");
+      } else if (code === "auth/user-disabled") {
+        setAuthError("Esta cuenta está deshabilitada en Firebase Authentication. Actívala desde la lista de usuarios.");
+      } else if (code === "auth/invalid-email") {
+        setAuthError("El formato del correo electrónico no es válido. Revísalo e inténtalo otra vez.");
       } else {
-        setAuthError("No se pudo iniciar sesión. Comprueba que Email/contraseña esté habilitado en Firebase Authentication.");
+        setAuthError(`Firebase rechazó el inicio de sesión (código: ${code || "desconocido"}). Revisa Authentication y vuelve a intentar.`);
       }
     }
   }
