@@ -21,3 +21,28 @@
 .login-card{max-width:520px;margin:0 auto 20px}.login-card form{display:block}.login-card .continue-button{margin-top:18px}.login-divider{text-align:center;color:#91a0ad;font-size:11px;margin:18px 0 12px}.google-login{width:100%;height:47px;border:1px solid #dfe6ed;border-radius:10px;background:#fff;color:#31485d;font-size:12px;font-weight:800;cursor:pointer}.google-login:hover{background:#f7f9fb}.login-error{color:#a33232;background:#fff0f0;border:1px solid #f2d4d4;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.5}.login-card .demo-note{margin-top:16px}
 
 .welcome-admin-button{margin-left:8px;border:1px solid #ffffff55;background:#ffffff12;color:#fff;border-radius:8px;padding:8px 10px;font-size:9px;font-weight:800;letter-spacing:.8px;cursor:pointer}.welcome-admin-button:hover{background:#ffffff25}
+
+
+/* Reservas compartidas y control de pagos */
+.seat.occupied{background:#e8edf2;border-color:#d4dce4;color:#718092;cursor:pointer}
+.seat.occupied small{color:#8b97a4}
+.booking-choice{margin-top:18px;padding:15px;border:1px solid #e5eaf0;border-radius:12px;background:#fafbfd}
+.booking-choice>strong{display:block;color:#263d53;font-size:12px;margin-bottom:11px}
+.choice-option{display:flex;flex-direction:row;align-items:center;gap:9px;padding:9px 0;color:#40556a;font-size:12px;font-weight:600}
+.choice-option input{width:17px;height:17px;accent-color:#dba332}
+.phone-field{margin-top:14px}
+.payment-fields{display:grid;gap:12px;margin-top:14px}
+.payment-fields select{height:46px}
+.booking-feedback{padding:12px 14px;border-radius:9px;background:#edf7f0;color:#28613b;font-size:12px;line-height:1.5}
+.admin-bookings{margin:18px 0 20px}
+.reservation-row{border:1px solid #e7ecf1;border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.reservation-row p{font-size:11px;line-height:1.5;color:#718092;margin:7px 0}
+.reservation-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.reservation-top strong{font-size:13px;color:#263d53}
+.status-good,.status-pending{font-size:9px;font-weight:800;letter-spacing:.5px;padding:6px 8px;border-radius:20px;background:#e8f5ec;color:#34734a;white-space:nowrap}
+.status-pending{background:#fff4dc;color:#94671e}
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.small-action{border:0;border-radius:7px;background:#eab13d;color:#26384a;padding:9px 10px;font-size:10px;font-weight:800;cursor:pointer}
+.small-action.secondary{background:#eaf0f5;color:#40566b}
+.small-action.danger{background:#faeaea;color:#9d3b3b}
+@media(max-width:480px){.reservation-top{align-items:flex-start;flex-direction:column}.admin-actions .small-action{flex:1}}
