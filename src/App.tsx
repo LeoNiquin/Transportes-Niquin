@@ -390,6 +390,16 @@ export default function App() {
   }
 
 
+  const renderSeat = (n: number, position: string) => {
+    const lockId = `${tripKey}-seat-${n}`;
+    const lock = seatLocks[lockId];
+    const blocked = !!lock;
+    return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : "disponible"}`}>
+      <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : position}</small>
+      <b>{n.toString().padStart(2,"0")}</b>
+    </button>;
+  };
+
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button></header>
@@ -523,11 +533,25 @@ export default function App() {
         <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos en la combi</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
-          <div className="driver-row"><span>FRENTE DE LA COMBI</span><div className="driver-seat">CONDUCTOR</div></div>
-          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n} ${blocked ? "ocupado" : "disponible"}`}><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b></button>; })}</div>
+          <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
+          <div className="front-seat-row">
+            <div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
+            {renderSeat(1, "COPILOTO")}
+          </div>
+          <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
+          <div className="rear-seating">
+            <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div>
+            <div className="seat-grid-three">{renderSeat(2, "VENTANA")}{renderSeat(3, "CENTRO")}{renderSeat(4, "VENTANA")}</div>
+            <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div>
+            <div className="seat-grid-three">{renderSeat(5, "VENTANA")}{renderSeat(6, "CENTRO")}{renderSeat(7, "VENTANA")}</div>
+            <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div>
+            <div className="seat-grid-three">{renderSeat(8, "VENTANA")}{renderSeat(9, "CENTRO")}{renderSeat(10, "VENTANA")}</div>
+            <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div>
+            <div className="seat-grid-four">{renderSeat(11, "VENTANA")}{renderSeat(12, "CENTRO")}{renderSeat(13, "CENTRO")}{renderSeat(14, "VENTANA")}</div>
+          </div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
-        <p className="demo-note">Los asientos reservados se actualizan entre dispositivos. Los asientos separados quedan pendientes y el administrador controla su confirmación o liberación.</p>
+        <p className="demo-note">El asiento 01 es el copiloto. Detrás hay tres filas de 3 asientos y una última fila de 4. Las etiquetas VENTANA y CENTRO ayudan a elegir el lugar. Los asientos separados se actualizan automáticamente.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
