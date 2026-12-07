@@ -105,7 +105,7 @@ export default function App() {
       setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     });
     const stopMessages = onSnapshot(collection(db, "contactMessages"), snapshot => {
-      setAdminMessages(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+      setAdminMessages(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as any)).sort((a: any,b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
     });
     return () => { stopReservations(); stopMessages(); };
   }, [authUser]);
