@@ -1,33 +1,77 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only the owner account with this Firebase Authentication UID is admin.
     function isAdmin() {
       return request.auth != null &&
         request.auth.uid == "sY8g9JizbjT6H4sikzUNAAl1QlD3";
     }
 
-    // Published fares are public to read; only the owner can manage them.
     match /fares/{fareId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
-    // Passengers can see active departures; management remains private.
     match /departures/{departureId} {
       allow read: if resource.data.active == true || isAdmin();
       allow create, update, delete: if isAdmin();
-
       match /seats/{seatId} {
-        // Seat access stays restricted until the secure reservation flow is deployed.
         allow read, write: if isAdmin();
       }
     }
 
-    // Reservation data is private for now; public booking will be enabled
-    // only after the passenger flow and validation rules are implemented.
+    // Public availability only: no passenger names, phone numbers or payment data.
+    // A seat document can only be created once; this prevents simultaneous double-booking.
+    match /seatLocks/{lockId} {
+      allow read: if true;
+      allow create: if !exists(/databases/$(database)/documents/seatLocks/$(lockId))
+        && request.resource.data.keys().hasOnly([
+          "route", "origin", "destination", "date", "seat", "status", "reservationId", "createdAt"
+        ])
+        && request.resource.data.status in ["reserved_unpaid", "payment_pending"]
+        && request.resource.data.seat is int
+        && request.resource.data.seat >= 1
+        && request.resource.data.seat <= 14
+        && request.resource.data.date is string
+        && request.resource.data.reservationId is string;
+      allow update, delete: if isAdmin();
+    }
+
+    // Passenger details are private. Anonymous passengers may create a booking,
+    // but cannot read, update or delete reservations.
     match /reservations/{reservationId} {
-      allow read, create, update, delete: if isAdmin();
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly([
+          "passenger", "phone", "origin", "destination", "route", "date", "seat",
+          "amount", "status", "paymentStatus", "paymentMethod", "paymentReference",
+          "lockId", "createdAt"
+        ])
+        && request.resource.data.passenger is string
+        && request.resource.data.passenger.size() >= 2
+        && request.resource.data.passenger.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 6
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.seat is int
+        && request.resource.data.seat >= 1
+        && request.resource.data.seat <= 14
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.status in ["reserved_unpaid", "payment_pending"]
+        && request.resource.data.paymentStatus in ["unpaid", "pending_validation"]
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.reservationId == reservationId;
+    }
+
+    // A passenger may ask to pay for an unpaid hold; only the owner can review it.
+    match /paymentRequests/{requestId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly([
+          "lockId", "route", "date", "seat", "passenger", "phone",
+          "paymentMethod", "createdAt", "status"
+        ])
+        && request.resource.data.passenger is string
+        && request.resource.data.phone is string
+        && request.resource.data.seat is int
+        && request.resource.data.status == "awaiting_admin";
     }
 
     match /{document=**} {
