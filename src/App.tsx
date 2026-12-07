@@ -1,5 +1,7 @@
 import "./lib/firebase";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
+import { auth, googleProvider } from "./lib/firebase";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
@@ -27,6 +29,21 @@ export default function App() {
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [passenger, setPassenger] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, user => {
+      setAuthUser(user);
+      setAuthReady(true);
+      if (!user || user.uid !== ADMIN_UID) setAdminOpen(false);
+    });
+  }, []);
   const [fares, setFares] = useState<FareMap>(() => {
     try { return { ...initialFares, ...JSON.parse(localStorage.getItem("rutas-fares") || "{}") }; }
     catch { return initialFares; }
@@ -40,6 +57,46 @@ export default function App() {
     setOrigin(next === "ida" ? "Turushmalca" : "Huamachuco");
     setDestination(next === "ida" ? "Huamachuco" : "Turushmalca");
     setSelectedSeat(null);
+  }
+
+  async function loginWithEmail(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setAuthError("");
+    try {
+      const credential = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
+      if (credential.user.uid !== ADMIN_UID) {
+        await signOut(auth);
+        setAuthError("Esta cuenta no está autorizada para administrar.");
+        return;
+      }
+      setLoginOpen(false);
+      setAdminOpen(true);
+      setAdminPassword("");
+    } catch {
+      setAuthError("No se pudo iniciar sesión. Revisa el correo y la contraseña.");
+    }
+  }
+
+  async function loginWithGoogle() {
+    setAuthError("");
+    try {
+      const credential = await signInWithPopup(auth, googleProvider);
+      if (credential.user.uid !== ADMIN_UID) {
+        await signOut(auth);
+        setAuthError("Esta cuenta de Google no está autorizada para administrar.");
+        return;
+      }
+      setLoginOpen(false);
+      setAdminOpen(true);
+    } catch {
+      setAuthError("No se pudo iniciar sesión con Google. Inténtalo nuevamente.");
+    }
+  }
+
+  async function logoutAdmin() {
+    await signOut(auth);
+    setAdminOpen(false);
+    setLoginOpen(false);
   }
 
   function saveFares() {
@@ -76,10 +133,37 @@ export default function App() {
     </main>
   );
 
-  if (adminOpen) return (
+  if (loginOpen) return (
     <main className="app-shell">
       <header className="topbar">
-        <button className="back-button" onClick={() => setAdminOpen(false)}><ArrowLeft size={18}/> Volver</button>
+        <button className="back-button" onClick={() => setLoginOpen(false)}><ArrowLeft size={18}/> Volver</button>
+        <div className="admin-heading"><strong>ACCESO PRIVADO</strong><span>Solo para el dueño</span></div>
+        <div className="brand-mark"><ShieldCheck size={22}/></div>
+      </header>
+      <section className="admin-intro">
+        <div className="eyebrow">ÁREA RESTRINGIDA</div>
+        <h1>Bienvenido, <em>administrador</em></h1>
+        <p>Inicia sesión con la cuenta autorizada del propietario. Los pasajeros no necesitan registrarse.</p>
+      </section>
+      <section className="booking-card login-card">
+        <form onSubmit={loginWithEmail}>
+          <label className="passenger-field"><span>Correo electrónico</span><input type="email" autoComplete="username" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} placeholder="Tu correo de administrador"/></label>
+          <label className="passenger-field" style={{marginTop:14}}><span>Contraseña</span><input type="password" autoComplete="current-password" required value={adminPassword} onChange={e => setAdminPassword(e.target.value)} placeholder="Tu contraseña"/></label>
+          <button className="continue-button" type="submit" disabled={!authReady}>Ingresar al panel <span>→</span></button>
+        </form>
+        <div className="login-divider">O también puedes</div>
+        <button className="google-login" onClick={loginWithGoogle}>Continuar con Google</button>
+        {authError && <p className="login-error" role="alert">{authError}</p>}
+        <p className="demo-note">Acceso exclusivo del administrador. No existe registro público de pasajeros.</p>
+      </section>
+      <footer>Rutas Turushmalca – Huamachuco</footer>
+    </main>
+  );
+
+  if (adminOpen && authUser?.uid === ADMIN_UID) return (
+    <main className="app-shell">
+      <header className="topbar">
+        <button className="back-button" onClick={logoutAdmin}><ArrowLeft size={18}/> Cerrar sesión</button>
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
         <div className="brand-mark"><Settings size={22}/></div>
       </header>
@@ -94,7 +178,7 @@ export default function App() {
         <div className="section-heading fare-subheading"><div><span className="step">02</span><h2>Pasajes de retorno</h2></div><span className="muted">4 trayectos</span></div>
         {routePairs.filter(r => r.direction === "Retorno").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
         <button className="continue-button save-fares" onClick={saveFares}><Save size={17}/> Guardar tarifas</button>
-        <p className="demo-note">Por ahora, los precios se guardan solamente en este dispositivo. La sincronización segura para todos los usuarios se activará al conectar Supabase y proteger el acceso del administrador.</p>
+        <p className="demo-note">Por ahora, los precios se guardan solamente en este dispositivo. La sincronización segura para todos los usuarios se activará al conectar Firebase y proteger el acceso del administrador.</p>
       </section>
       <footer>Rutas Turushmalca – Huamachuco</footer>
     </main>
@@ -105,7 +189,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
         <div><strong>RUTAS TURUSHMALCA</strong><span>Turushmalca – Huamachuco</span></div>
-        <button className="admin-button" onClick={() => setAdminOpen(true)}><Settings size={15}/> Admin</button>
+        <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>
       </header>
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
