@@ -110,3 +110,169 @@ body{background:linear-gradient(125deg,#f7f3e9,#eef3f4,#f8eee1,#edf2f5);backgrou
 .rear-label{position:relative;z-index:1;border-color:#e4d7c4;color:#a38c69;margin-top:10px}
 @media(max-width:380px){.bus-layout{padding:11px 9px}.seat-grid-three{gap:6px}.seat-grid-four{gap:5px}.seat{height:53px}.seat small{font-size:6.5px}}
 @media(prefers-reduced-motion:reduce){body,.welcome-screen:before,.bus-layout:before{animation:none!important}*{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* REDISEÑO PREMIUM 3D — RUTAS TURUSHMALCA */
+:root{
+  color:#eaf1fb;
+  background:#081626;
+  --night:#081626;
+  --navy:#102943;
+  --navy2:#183b5c;
+  --gold:#f3bd4e;
+  --gold2:#d99527;
+  --ink:#10253b;
+}
+body{
+  color:#eaf1fb;
+  background:radial-gradient(ellipse at 50% -15%,#25496a 0%,#102943 38%,#071321 100%);
+  background-size:100% 100%;
+  animation:none;
+}
+.app-shell{max-width:790px;padding:0 20px 34px}
+.topbar{
+  position:relative;height:82px;border:0;border-bottom:1px solid #ffffff18;
+  color:#f4f7fc;background:linear-gradient(180deg,#142f49cc,#0b1d30cc);
+  backdrop-filter:blur(16px);
+}
+.brand-mark,.welcome-logo{
+  background:linear-gradient(145deg,#ffe08a 0%,#f1b83f 48%,#b97618 100%);
+  color:#14283d;border:1px solid #ffe8a5;
+  box-shadow:0 7px 0 #80531b,0 12px 24px #0006,inset 0 2px 3px #fff9;
+}
+.topbar strong{color:#f7f9fd;letter-spacing:1.35px}
+.topbar div:nth-child(2) span{color:#a9bbcf}
+.admin-button,.back-button{
+  background:linear-gradient(145deg,#203f5d,#10263d);border:1px solid #52708c;
+  color:#f4f7fb;box-shadow:0 4px 0 #071421,0 8px 18px #0004;
+}
+.hero{
+  padding:38px 12px 32px;
+  background:radial-gradient(ellipse at 90% 5%,#e6ad3a24,transparent 38%),linear-gradient(120deg,#102943aa,#0a1b2d00);
+  border-radius:0 0 24px 24px;
+}
+.hero h1,.admin-intro h1{color:#f4f7fc;text-shadow:0 4px 18px #0005}
+.hero h1 em,.admin-intro h1 em{color:#f4bd4c}
+.hero p,.admin-intro p{color:#b4c4d5}
+.hero-route{color:#dce8f5}
+.route-line{background:#f1bd50;box-shadow:0 0 12px #f1bd5080}
+.booking-card{
+  color:#183049;background:linear-gradient(145deg,#fdfefe 0%,#e8eef5 100%);
+  border:1px solid #ffffffb5;border-radius:24px;padding:25px;
+  box-shadow:0 10px 0 #071321,0 22px 50px #0007,inset 0 2px 3px #fff;
+}
+.section-heading h2{color:#112b45}
+.step{
+  color:#61400e;background:linear-gradient(145deg,#ffe7a5,#eab13d);
+  box-shadow:0 3px 0 #b47a1d,inset 0 1px 2px #fff9;
+}
+.muted{color:#71869b}
+.direction-switch{
+  background:linear-gradient(145deg,#dce5ef,#f8fafc);
+  border:1px solid #d1dce7;box-shadow:inset 0 2px 5px #233d5517;
+}
+.direction-switch button.active{
+  background:linear-gradient(145deg,#244c70,#102943);
+  box-shadow:0 4px 0 #091a2a,0 7px 14px #183b5c35,inset 0 1px #ffffff35;
+}
+select,input{
+  border:1px solid #cbd7e3;background:linear-gradient(180deg,#fff,#f4f7fa);
+  box-shadow:inset 0 2px 4px #17314a0d,0 2px 4px #17314a08;
+}
+select:focus,input:focus{border-color:#d99d32;box-shadow:0 0 0 3px #eab13d25,0 4px 12px #17314a12}
+.swap{color:#c28a28}
+.fare-display,.booking-choice,.selection-summary{
+  background:linear-gradient(145deg,#fff8e8,#f3e8d2);
+  border:1px solid #ead7b5;box-shadow:inset 0 1px #fff,0 4px 10px #654a1b0b;
+}
+.fare-display strong,.selection-summary strong{color:#18334d}
+.continue-button,.welcome-start{
+  background:linear-gradient(145deg,#ffe08a 0%,#f1b83f 48%,#d99527 100%);
+  border:1px solid #ffe6a0;color:#172b40;border-radius:13px;
+  box-shadow:0 5px 0 #98651c,0 10px 20px #8a5b1c38,inset 0 2px 3px #fff9;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+.continue-button:hover,.welcome-start:hover{background:linear-gradient(145deg,#ffe8a7,#f4c45a);filter:brightness(1.04);transform:translateY(-2px);box-shadow:0 7px 0 #98651c,0 14px 24px #8a5b1c45,inset 0 2px 3px #fff}
+.continue-button:active,.welcome-start:active{transform:translateY(3px);box-shadow:0 2px 0 #98651c,0 5px 10px #8a5b1c35}
+.bus-layout{
+  border:1px solid #d6bd8e;border-radius:25px;
+  background:linear-gradient(145deg,#fff9ed,#e7dece);
+  box-shadow:0 10px 0 #9b815c,0 18px 35px #152a3d30,inset 0 2px 4px #fff;
+}
+.rear-seating{
+  background:linear-gradient(145deg,#f7f4ed,#e4dac9);
+  border:1px solid #d6c6aa;box-shadow:inset 0 3px 8px #6d553019,0 2px 4px #fff;
+}
+.driver-seat-card{
+  background:linear-gradient(145deg,#e4e8eb,#aeb9c2);
+  border:1px solid #9eabb7;color:#334b60;
+  box-shadow:0 4px 0 #788895,0 7px 12px #20364b28,inset 0 2px 3px #fff;
+}
+.seat{
+  background:linear-gradient(145deg,#ffffff 0%,#e7edf3 100%);
+  border:1px solid #bdcbd8;border-radius:13px;color:#24415d;
+  box-shadow:0 5px 0 #9eacb8,0 8px 12px #21384d20,inset 0 2px 3px #fff;
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
+}
+.seat small{color:#71879b}
+.seat:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 8px 0 #9eacb8,0 12px 16px #21384d25,inset 0 2px 3px #fff}
+.seat.selected{
+  background:linear-gradient(145deg,#ffe08a,#e9a92f);border-color:#d69a2c;color:#25374a;
+  box-shadow:0 5px 0 #a66d17,0 10px 18px #b57b253d,inset 0 2px 3px #fff9;
+}
+.seat.selected small{color:#70501b}
+.seat.occupied{
+  background:linear-gradient(145deg,#aeb9c4,#8796a4);border-color:#7d8b98;color:#f8fafc;
+  box-shadow:0 4px 0 #63717e,0 7px 12px #21384d25,inset 0 2px 3px #fff6;
+}
+.seat.occupied small{color:#f3f6f9}
+.seat:disabled{opacity:1;cursor:not-allowed}
+.seat-legend span{color:#61778c}
+.rear-label{color:#92764d}
+.demo-note{background:linear-gradient(145deg,#fff7e5,#f5e7c9);border:1px solid #ecd7ad;color:#79571f}
+.welcome-screen{
+  background:radial-gradient(ellipse at 80% 10%,#315b7b 0%,transparent 38%),linear-gradient(155deg,#071626 0%,#153a59 52%,#e9eef4 52%,#e9eef4 100%);
+}
+.welcome-top{color:#f5f8fc}
+.welcome-content{
+  background:linear-gradient(145deg,#ffffff,#e9eff5);border:1px solid #ffffff;
+  box-shadow:0 10px 0 #a9b8c5,0 24px 55px #0006,inset 0 2px 3px #fff;
+  border-radius:26px;
+}
+.welcome-content h1{color:#102943}
+.welcome-content h1 em{color:#c28a28}
+.welcome-content p{color:#63788d}
+.welcome-route{color:#29445f;border-color:#dce4ec}
+.welcome-screen>footer{color:#e5edf5}
+.admin-intro .eyebrow,.welcome-kicker{color:#f2bd50}
+.fare-row{border-color:#dce4eb}
+.fare-row>span{color:#29445f}
+.money-input{background:linear-gradient(145deg,#fff,#edf2f6);border-color:#cbd7e3;box-shadow:inset 0 2px 4px #17314a0b}
+.admin-actions .small-action,.small-action{
+  box-shadow:0 3px 0 #a87522,0 5px 10px #243b5215;
+}
+.small-action.secondary{box-shadow:0 3px 0 #bdc9d4}
+.small-action.danger{box-shadow:0 3px 0 #d6a5a5}
+.reservation-row,.message-row{
+  background:linear-gradient(145deg,#fff,#f0f4f8);border:1px solid #dce5ed;border-radius:15px;
+  box-shadow:0 5px 12px #20364d0d;
+}
+.driver-contact{
+  background:linear-gradient(145deg,#e8f1fb,#d6e5f5);
+  border:1px solid #c2d6ea;box-shadow:0 5px 0 #b4c9df,0 10px 18px #20364d13;
+}
+.contact-modal{
+  background:linear-gradient(145deg,#fff,#eaf0f6);border:1px solid #fff;
+  box-shadow:0 12px 0 #536a80,0 28px 70px #0008;
+}
+footer{color:#8ea4b8}
+@media(max-width:480px){
+  .app-shell{padding:0 12px 24px}
+  .booking-card{padding:19px 15px}
+  .hero{padding:30px 7px 25px}
+  .topbar{height:74px}
+  .bus-layout{box-shadow:0 7px 0 #9b815c,0 13px 25px #152a3d30,inset 0 2px 4px #fff}
+}
+@media(prefers-reduced-motion:reduce){
+  .seat,.continue-button,.welcome-start{transition:none!important}
+}
