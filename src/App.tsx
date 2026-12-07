@@ -18,6 +18,7 @@ type FareMap = Record<string, string>;
 const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
 export default function App() {
+  const [showWelcome, setShowWelcome] = useState(true);
   const [direction, setDirection] = useState<Direction>("ida");
   const [origin, setOrigin] = useState("Turushmalca");
   const [destination, setDestination] = useState("Huamachuco");
@@ -56,6 +57,23 @@ export default function App() {
     }
     alert("Vista de demostración: falta conectar Supabase para confirmar el asiento y habilitar pagos reales.");
   }
+
+
+  if (showWelcome && !adminOpen) return (
+    <main className="welcome-screen">
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small></header>
+      <section className="welcome-content">
+        <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
+        <div className="welcome-kicker">BIENVENIDO A BORDO</div>
+        <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
+        <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
+        <div className="welcome-route"><MapPin size={17}/><span>Turushmalca – Huamachuco</span><ShieldCheck size={18}/></div>
+        <button className="welcome-start" onClick={() => setShowWelcome(false)}>COMENZAR MI VIAJE <span>→</span></button>
+        <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
+      </section>
+      <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
+    </main>
+  );
 
   if (adminOpen) return (
     <main className="app-shell">
