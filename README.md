@@ -1,26 +1,26 @@
 # Rutas Turushmalca – Huamachuco
 
-Sistema de reservas de pasajes para web y Android, con Firebase Authentication y Cloud Firestore.
+Aplicación para pasajeros y administración de tarifas, preparada para web/PWA y Android con Capacitor. La conexión de datos y autenticación utiliza **Firebase**. Supabase ya no forma parte del proyecto.
 
-## Alcance del proyecto
-- Aplicación web adaptable e instalable (PWA) y Android mediante Capacitor.
-- Firebase Authentication: Google y correo electrónico/contraseña.
-- Cloud Firestore para tarifas, salidas, reservas y asientos.
-- 14 asientos reservables por salida; el asiento del conductor no se ofrece.
-- Ocho tarifas independientes: cuatro trayectos de ida y cuatro de retorno.
-- Panel administrativo privado y boleto digital previstos.
+## Funciones disponibles
+- Pantalla de bienvenida y selección de las ocho rutas (ida y retorno).
+- Selección visual de 14 asientos.
+- Consulta y sincronización de tarifas desde Cloud Firestore.
+- Acceso privado del administrador mediante Firebase Authentication.
+- El panel permite modificar las ocho tarifas; solo el UID autorizado puede escribirlas.
 
-## Configurar Firebase
-1. Crea el proyecto Firebase y una aplicación web.
-2. Activa Authentication > Google y Correo electrónico/Contraseña.
-3. Crea Cloud Firestore en modo producción.
-4. La configuración web que compartiste ya está incorporada en `src/lib/firebase.ts`.
-5. En Firebase Console abre Firestore Database > Rules y publica el contenido de `firestore.rules`.
-6. **Antes de permitir operaciones administrativas**, reemplaza `REEMPLAZAR_CON_UID_ADMIN` en las reglas por el UID real de tu usuario administrador, obtenido en Authentication > Users.
+## Configuración de Firebase
+La configuración web está en `src/lib/firebase.ts`. La clave web de Firebase identifica la aplicación; la protección real depende de Authentication y las reglas de Firestore.
 
-La configuración web de Firebase (incluida apiKey) identifica el proyecto, pero no sustituye las reglas de seguridad. Nunca publiques contraseñas, claves privadas ni credenciales de Admin SDK.
+En Firebase Console:
+1. Activa los métodos de acceso Correo electrónico/Contraseña y Google si deseas usar ambos.
+2. Crea Cloud Firestore.
+3. Publica las reglas del archivo `firestore.rules`.
+4. Verifica que el usuario administrador tenga el UID autorizado que aparece en las reglas y en `src/App.tsx`.
 
-## Desarrollo
+No compartas contraseñas ni claves privadas. No cambies el UID del administrador sin actualizar ambos lugares.
+
+## Desarrollo web
 ```bash
 npm install
 npm run dev
@@ -29,10 +29,13 @@ npm run build
 
 ## Android
 ```bash
+npm install
 npm run android:add
 npm run android:sync
 npm run android:open
 ```
 
-## Estado actual
-La conexión base de Firebase (inicialización de App, Authentication y Firestore) y una plantilla inicial de reglas estrictas están preparadas. La interfaz de reservas, el inicio de sesión, la gestión de tarifas, la retención de asientos, la sincronización y los boletos todavía deben conectarse e integrarse con Firestore y probarse antes de aceptar reservas reales o pagos. No se debe considerar activa la reserva en línea todavía.
+## Estado funcional actual
+La pantalla de bienvenida, navegación de rutas, selección visual de asientos, inicio de sesión administrativo y gestión/sincronización de tarifas están implementados. **La reserva todavía es una demostración:** no crea reservas reales, no bloquea asientos, no emite boletos QR ni procesa pagos. Esas funciones requieren completar el flujo seguro de reservas y salidas antes de ofrecer la aplicación al público.
+
+La APK de prueba se genera con GitHub Actions desde la rama `main`.
