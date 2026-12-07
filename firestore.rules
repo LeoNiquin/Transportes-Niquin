@@ -30,7 +30,7 @@ service cloud.firestore {
         && request.resource.data.status == "reserved_unpaid"
         && request.resource.data.seat is int
         && request.resource.data.seat >= 1
-        && request.resource.data.seat <= 14
+        && request.resource.data.seat <= 15
         && request.resource.data.date is string
         && request.resource.data.reservationId is string
         // A public seat lock must be paired with its matching reservation in the same atomic batch.
@@ -75,7 +75,7 @@ service cloud.firestore {
         && request.resource.data.phone.size() <= 20
         && request.resource.data.seat is int
         && request.resource.data.seat >= 1
-        && request.resource.data.seat <= 14
+        && request.resource.data.seat <= 15
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.status == "reserved_unpaid"
