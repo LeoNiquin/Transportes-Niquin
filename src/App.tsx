@@ -29,6 +29,49 @@ function getLimaDateTime(value: Date) {
   return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
 }
 
+
+function playReservationCelebration() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (AudioCtx) {
+      const audio = new AudioCtx();
+      const playTone = (frequency: number, start: number, duration: number) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, audio.currentTime + start);
+        gain.gain.setValueAtTime(0.0001, audio.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + start + duration);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start(audio.currentTime + start);
+        oscillator.stop(audio.currentTime + start + duration + 0.02);
+      };
+      void audio.resume().then(() => {
+        playTone(659.25, 0, 0.22);
+        playTone(783.99, 0.16, 0.25);
+        playTone(1046.5, 0.34, 0.42);
+        window.setTimeout(() => { void audio.close(); }, 1400);
+      });
+    }
+  } catch (error) { console.info("Audio de confirmación no disponible", error); }
+
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const greeting = new SpeechSynthesisUtterance(
+        "¡Muchas gracias por separar tu asiento con Rutas Turushmalca! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!"
+      );
+      greeting.lang = "es-PE";
+      greeting.rate = 0.94;
+      greeting.pitch = 1.04;
+      greeting.volume = 1;
+      window.speechSynthesis.speak(greeting);
+    }
+  } catch (error) { console.info("Voz de confirmación no disponible", error); }
+}
+
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [direction, setDirection] = useState<Direction>("ida");
@@ -49,6 +92,7 @@ export default function App() {
   const [phone, setPhone] = useState("");
   const [bookingMessage, setBookingMessage] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
+  const [reservationCelebration, setReservationCelebration] = useState(false);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
   const [departures, setDepartures] = useState<any[]>([]);
   const [clockNow, setClockNow] = useState(() => new Date());
@@ -321,6 +365,9 @@ export default function App() {
       });
       await batch.commit();
       setBookingMessage("¡Tu asiento quedó separado correctamente! No se realizó ningún pago. La empresa podrá confirmar o liberar la reserva.");
+      setReservationCelebration(true);
+      playReservationCelebration();
+      window.setTimeout(() => setReservationCelebration(false), 9000);
       setSelectedSeat(null);
       setPassenger("");
       setPhone("");
@@ -559,6 +606,14 @@ export default function App() {
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
+        {reservationCelebration && <div className="reservation-celebration" role="status" aria-live="polite">
+          <div className="celebration-glow"></div><div className="celebration-check">✓</div>
+          <span className="celebration-kicker">¡RESERVA EXITOSA!</span>
+          <h2>¡Muchas gracias!</h2>
+          <p>Gracias por separar tu asiento con <strong>Rutas Turushmalca</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
+          <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
+          <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
+        </div>}
         <div className="driver-contact">
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
           <p>Comunícate con el conductor por tu medio preferido.</p>
