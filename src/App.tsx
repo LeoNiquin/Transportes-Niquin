@@ -217,7 +217,7 @@ export default function App() {
     setBookingSaving(true);
     setBookingMessage("");
     try {
-      const reservationId = crypto.randomUUID();
+      const reservationId = doc(collection(db, "reservations")).id;
       const batch = writeBatch(db);
       batch.set(doc(db, "seatLocks", lockId), {
         route: `${origin} → ${destination}`, origin, destination, date,
@@ -235,8 +235,12 @@ export default function App() {
       setSelectedSeat(null);
       setPassenger("");
       setPhone("");
-    } catch {
-      setBookingMessage("No se pudo separar el asiento. Puede que otra persona lo haya separado primero; actualiza e inténtalo con otro asiento.");
+    } catch (error) {
+      const firebaseError = error as { code?: string; message?: string };
+      const code = firebaseError.code || "error-local";
+      const detail = firebaseError.message || "No se recibió detalle del error.";
+      console.error("Error al guardar la reserva:", code, detail);
+      setBookingMessage(`No se pudo separar el asiento (${code}). ${detail}`);
     } finally {
       setBookingSaving(false);
     }
