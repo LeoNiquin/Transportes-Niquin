@@ -395,7 +395,7 @@ export default function App() {
           <div className="reservation-top"><strong>{item.senderName || "Pasajero"}</strong><span className={item.status === "read" ? "message-read" : "status-pending"}>{item.status === "read" ? "LEÍDO" : "NUEVO"}</span></div>
           {item.phone && <p>Contacto: {item.phone}</p>}
           <p className="message-body">{item.message}</p>
-          <div className="admin-actions">{item.phone && <a className="small-action" href={`https://wa.me/51${item.phone.replace(/\\D/g, "").replace(/^51/, "")}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>}{item.status !== "read" && <button className="small-action secondary" onClick={() => markMessageRead(item)}><CheckCheck size={14}/> Marcar leído</button>}</div>
+          <div className="admin-actions">{item.phone && <a className="small-action" href={`https://wa.me/51${item.phone.replace(/\D/g, "").replace(/^51/, "")}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>}{item.status !== "read" && <button className="small-action secondary" onClick={() => markMessageRead(item)}><CheckCheck size={14}/> Marcar leído</button>}</div>
         </article>)}
       </section>
       <footer>Rutas Turushmalca – Huamachuco</footer>
