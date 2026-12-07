@@ -19,19 +19,22 @@ service cloud.firestore {
       }
     }
 
-    // Public availability only: no passenger names, phone numbers or payment data.
+    // Public availability includes the passenger display name; phone and private details stay in reservations.
     // A seat document can only be created once; this prevents simultaneous double-booking.
     match /seatLocks/{lockId} {
       allow read: if true;
       allow create: if !exists(/databases/$(database)/documents/seatLocks/$(lockId))
         && request.resource.data.keys().hasOnly([
-          "route", "origin", "destination", "date", "seat", "status", "reservationId", "createdAt"
+          "route", "origin", "destination", "date", "seat", "passenger", "status", "reservationId", "createdAt"
         ])
         && request.resource.data.status == "reserved_unpaid"
         && request.resource.data.seat is int
         && request.resource.data.seat >= 1
         && request.resource.data.seat <= 14
         && request.resource.data.date is string
+        && request.resource.data.passenger is string
+        && request.resource.data.passenger.size() >= 2
+        && request.resource.data.passenger.size() <= 100
         && request.resource.data.reservationId is string;
       allow update, delete: if isAdmin();
     }
