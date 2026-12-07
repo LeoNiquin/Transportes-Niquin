@@ -284,7 +284,7 @@ export default function App() {
         {adminPaymentRequests.filter(r => r.status === "awaiting_admin").map(r => <article className="reservation-row" key={r.id}>
           <strong>Solicitud de prioridad para pagar</strong>
           <p>{r.passenger} · {r.phone}</p><p>{r.route} · {r.date} · Asiento {r.seat}</p>
-          <button className="small-action" onClick={() => resolvePaymentRequest(r)}>Marcar revisada</button>
+          <button className="small-action" onClick={() => approvePriorityRequest(r)}>Dar prioridad y liberar asiento</button>
         </article>)}
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
         {adminReservations.map(item => <article className="reservation-row" key={item.id}>
