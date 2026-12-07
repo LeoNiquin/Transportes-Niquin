@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
-import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
@@ -104,10 +104,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    return onSnapshot(collection(db, "departures"), snapshot => {
+    // Los pasajeros consultan solo salidas activas: Firestore no aplica las reglas
+    // como filtros y rechaza consultas públicas sin where(active == true).
+    const departuresQuery = authUser?.uid === ADMIN_UID
+      ? collection(db, "departures")
+      : query(collection(db, "departures"), where("active", "==", true));
+    return onSnapshot(departuresQuery, snapshot => {
       setDepartures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     }, () => setBookingMessage("No se pudieron consultar las fechas de salida. Intenta nuevamente."));
-  }, []);
+  }, [authUser]);
 
   useEffect(() => {
     return onSnapshot(collection(db, "seatLocks"), snapshot => {
@@ -449,7 +454,7 @@ export default function App() {
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
         <p className="demo-note">Publica únicamente los días que habrá viaje. Horario de ida: 3:30 a. m. · Horario de retorno: 1:00 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{routePairs.map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.direction === "Ida" ? "3:30 a. m." : "1:00 p. m."}</option>)}</select></label>
-        <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={new Date().toISOString().slice(0,10)} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
+        <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
         {departureMessage && <p className="booking-feedback">{departureMessage}</p>}
         <h3 className="departure-list-title">Salidas programadas</h3>
