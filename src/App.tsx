@@ -43,7 +43,7 @@ export default function App() {
 
   function saveFares() {
     localStorage.setItem("rutas-fares", JSON.stringify(fares));
-    alert("Tarifas guardadas en este dispositivo. Para compartirlas con todos los pasajeros y dispositivos, falta conectarlas a Supabase.");
+    alert("Tarifas guardadas en este dispositivo. Para compartirlas con todos los pasajeros y dispositivos, falta conectarlas a Firebase.");
   }
 
   function submitBooking() {
@@ -55,7 +55,7 @@ export default function App() {
       alert("Este trayecto todavía no tiene una tarifa configurada. Comunícate con la empresa.");
       return;
     }
-    alert("Vista de demostración: falta conectar Supabase para confirmar el asiento y habilitar pagos reales.");
+    alert("Vista de demostración: falta conectar Firestore para confirmar el asiento y habilitar pagos reales.");
   }
 
 
@@ -132,7 +132,7 @@ export default function App() {
           <div className="seat-grid">{seats.map(n => <button key={n} className={selectedSeat === n ? "seat selected" : "seat"} onClick={() => setSelectedSeat(n)} aria-label={`Asiento ${n}`}><small>ASIENTO</small><b>{n.toString().padStart(2,"0")}</b></button>)}</div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
-        <p className="demo-note">La disponibilidad real y el bloqueo de asientos se habilitarán al conectar la base de datos. Esta vista todavía no confirma reservas.</p>
+        <p className="demo-note">La disponibilidad real y el bloqueo de asientos se habilitarán al conectar Firestore. Esta vista todavía no confirma reservas.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
