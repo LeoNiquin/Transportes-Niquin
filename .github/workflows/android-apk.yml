@@ -8,7 +8,6 @@ on:
       - "src/**"
       - "public/**"
       - "package.json"
-      - "package-lock.json"
       - "capacitor.config.ts"
       - ".github/workflows/android-apk.yml"
 
@@ -26,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -40,7 +38,7 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install
 
       - name: Compilar aplicacion web
         run: npm run build
