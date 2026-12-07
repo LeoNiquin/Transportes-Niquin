@@ -4,6 +4,8 @@ import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck } from "lucide-react";
 
+const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
+
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
 const seats = Array.from({ length: 15 }, (_, i) => i + 1);
@@ -112,6 +114,13 @@ export default function App() {
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
 
   useEffect(() => {
+    if (WEB_PASSENGER_ONLY) {
+      setAuthReady(true);
+      setAuthUser(null);
+      setAdminOpen(false);
+      setLoginOpen(false);
+      return;
+    }
     return onAuthStateChanged(auth, user => {
       setAuthUser(user);
       setAuthReady(true);
@@ -450,7 +459,7 @@ export default function App() {
 
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
-      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button></header>
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
         <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
@@ -555,7 +564,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
-        <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>
+        {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
