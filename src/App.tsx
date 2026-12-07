@@ -30,6 +30,19 @@ function getLimaDateTime(value: Date) {
 }
 
 
+function speakReservationThanks() {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const greeting = new SpeechSynthesisUtterance("¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!");
+    greeting.lang = "es-PE";
+    greeting.rate = 0.94;
+    greeting.pitch = 1.04;
+    greeting.volume = 1;
+    window.speechSynthesis.speak(greeting);
+  } catch (error) { console.info("Voz de confirmación no disponible", error); }
+}
+
 function playReservationCelebration() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -57,19 +70,7 @@ function playReservationCelebration() {
     }
   } catch (error) { console.info("Audio de confirmación no disponible", error); }
 
-  try {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const greeting = new SpeechSynthesisUtterance(
-        "¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!"
-      );
-      greeting.lang = "es-PE";
-      greeting.rate = 0.94;
-      greeting.pitch = 1.04;
-      greeting.volume = 1;
-      window.speechSynthesis.speak(greeting);
-    }
-  } catch (error) { console.info("Voz de confirmación no disponible", error); }
+  speakReservationThanks();
 }
 
 export default function App() {
@@ -612,6 +613,7 @@ export default function App() {
           <h2>¡Muchas gracias!</h2>
           <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
           <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
+          <button type="button" onClick={speakReservationThanks}>🔊 Escuchar agradecimiento</button>
           <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
         </div>}
         <div className="driver-contact">
