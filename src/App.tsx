@@ -1,7 +1,7 @@
-import "./lib/firebase";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
-import { auth, googleProvider } from "./lib/firebase";
+import { auth, googleProvider, db } from "./lib/firebase";
+import { collection, onSnapshot, doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
@@ -35,6 +35,8 @@ export default function App() {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [authError, setAuthError] = useState("");
+  const [fareMessage, setFareMessage] = useState("");
+  const [fareSaving, setFareSaving] = useState(false);
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
 
   useEffect(() => {
@@ -48,6 +50,22 @@ export default function App() {
     try { return { ...initialFares, ...JSON.parse(localStorage.getItem("rutas-fares") || "{}") }; }
     catch { return initialFares; }
   });
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "fares"), snapshot => {
+      if (snapshot.empty) return;
+      const sharedFares: FareMap = { ...initialFares };
+      snapshot.docs.forEach(item => {
+        const data = item.data();
+        if (typeof data.origin === "string" && typeof data.destination === "string" && typeof data.amount === "number") {
+          sharedFares[`${data.origin}|${data.destination}`] = String(data.amount);
+        }
+      });
+      setFares(sharedFares);
+      localStorage.setItem("rutas-fares", JSON.stringify(sharedFares));
+    }, () => setFareMessage("No se pudieron sincronizar las tarifas. Se muestran los últimos precios guardados en este dispositivo."));
+    return unsubscribe;
+  }, []);
   const currentFare = fares[`${origin}|${destination}`];
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
@@ -99,9 +117,27 @@ export default function App() {
     setLoginOpen(false);
   }
 
-  function saveFares() {
-    localStorage.setItem("rutas-fares", JSON.stringify(fares));
-    alert("Tarifas guardadas en este dispositivo. Para compartirlas con todos los pasajeros y dispositivos, falta conectarlas a Firebase.");
+  async function saveFares() {
+    setFareSaving(true);
+    setFareMessage("");
+    try {
+      await Promise.all(routePairs.map(route => {
+        const amount = Number(fares[route.key] || 0);
+        return setDoc(doc(db, "fares", route.key.replaceAll("|", "-").toLowerCase()), {
+          origin: route.origin,
+          destination: route.destination,
+          direction: route.direction,
+          amount,
+          updatedAt: serverTimestamp()
+        });
+      }));
+      localStorage.setItem("rutas-fares", JSON.stringify(fares));
+      setFareMessage("Tarifas guardadas y sincronizadas. Los pasajeros verán los precios actualizados al abrir la aplicación.");
+    } catch {
+      setFareMessage("No se pudieron guardar las tarifas. Verifica que hayas iniciado sesión como administrador y vuelve a intentarlo.");
+    } finally {
+      setFareSaving(false);
+    }
   }
 
   function submitBooking() {
@@ -177,8 +213,8 @@ export default function App() {
         {routePairs.filter(r => r.direction === "Ida").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
         <div className="section-heading fare-subheading"><div><span className="step">02</span><h2>Pasajes de retorno</h2></div><span className="muted">4 trayectos</span></div>
         {routePairs.filter(r => r.direction === "Retorno").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
-        <button className="continue-button save-fares" onClick={saveFares}><Save size={17}/> Guardar tarifas</button>
-        <p className="demo-note">Por ahora, los precios se guardan solamente en este dispositivo. La sincronización segura para todos los usuarios se activará al conectar Firebase y proteger el acceso del administrador.</p>
+        <button className="continue-button save-fares" onClick={saveFares} disabled={fareSaving}><Save size={17}/> {fareSaving ? "Guardando..." : "Guardar y sincronizar tarifas"}</button>
+        {fareMessage && <p className="demo-note" role="status">{fareMessage}</p>}
       </section>
       <footer>Rutas Turushmalca – Huamachuco</footer>
     </main>
@@ -210,14 +246,14 @@ export default function App() {
           <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><input type="date" value={date} min={new Date().toISOString().slice(0,10)} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}/></label>
         </div>
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
-        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos disponibles</span></div>
+        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos en la combi</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><div className="driver-seat">CONDUCTOR</div></div>
           <div className="seat-grid">{seats.map(n => <button key={n} className={selectedSeat === n ? "seat selected" : "seat"} onClick={() => setSelectedSeat(n)} aria-label={`Asiento ${n}`}><small>ASIENTO</small><b>{n.toString().padStart(2,"0")}</b></button>)}</div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
-        <p className="demo-note">La disponibilidad real y el bloqueo de asientos se habilitarán al conectar Firestore. Esta vista todavía no confirma reservas.</p>
+        <p className="demo-note">La selección de asiento es una vista previa. La reserva todavía no queda confirmada ni bloquea el asiento hasta activar el sistema de reservas.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
