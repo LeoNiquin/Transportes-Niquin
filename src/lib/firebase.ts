@@ -5,7 +5,7 @@ import { getFirestore } from "firebase/firestore";
 // Configuración web pública proporcionada desde Firebase Console.
 // La seguridad se aplica mediante Authentication y las reglas de Firestore.
 const firebaseConfig = {
-  apiKey: "AIzaSyDK9o82Qk2obQlrHXjGqMtbmnpgZbCPUD0",
+  apiKey: "AIzaSyDK9o82Qk2obQlrHXGqJqMtbmnpgZbCPUD0",
   authDomain: "rutas-turushmalca-huamachuco.firebaseapp.com",
   projectId: "rutas-turushmalca-huamachuco",
   storageBucket: "rutas-turushmalca-huamachuco.firebasestorage.app",
