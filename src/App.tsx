@@ -387,6 +387,11 @@ export default function App() {
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
+        <div className="driver-contact" style={{marginTop:18,padding:16,borderRadius:14,background:"#eef4ff",border:"1px solid #cbdcf7",textAlign:"center"}}>
+          <strong style={{display:"block",color:"#173b70",marginBottom:6}}>¿No puedes reservar tu asiento?</strong>
+          <span style={{display:"block",fontSize:13,color:"#40536d",marginBottom:10}}>Comunícate directamente con el conductor.</span>
+          <a href="tel:+51973036808" style={{display:"inline-block",fontWeight:700,color:"#174a91",fontSize:18,textDecoration:"none"}}>Llamar al +51 973 036 808</a>
+        </div>
         <p className="terms">Al continuar, tu asiento quedará separado sin pago.</p>
       </section>
       <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
