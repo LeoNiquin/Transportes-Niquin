@@ -2,19 +2,19 @@ import { initializeApp, getApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
+// Configuración web pública proporcionada desde Firebase Console.
+// La seguridad se aplica mediante Authentication y las reglas de Firestore.
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  apiKey: "AIzaSyDK9o82Qk2obQlrHXjGqMtbmnpgZbCPUD0",
+  authDomain: "rutas-turushmalca-huamachuco.firebaseapp.com",
+  projectId: "rutas-turushmalca-huamachuco",
+  storageBucket: "rutas-turushmalca-huamachuco.firebasestorage.app",
+  messagingSenderId: "141483992470",
+  appId: "1:141483992470:web:acb8fe7dcfb645a698e9b7",
+  measurementId: "G-3FY0P64RQJ",
 };
 
-const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
-export const firebaseApp = configured ? (getApps().length ? getApp() : initializeApp(firebaseConfig)) : null;
-export const auth = firebaseApp ? getAuth(firebaseApp) : null;
-export const db = firebaseApp ? getFirestore(firebaseApp) : null;
+export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const auth = getAuth(firebaseApp);
+export const db = getFirestore(firebaseApp);
 export const googleProvider = new GoogleAuthProvider();
-export const isFirebaseConfigured = configured;
