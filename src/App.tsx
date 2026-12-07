@@ -1,9 +1,21 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
-const stops = ["Turushmalca", "Mullate", "San Juan", "Llanten"];
+const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
 const seats = Array.from({ length: 14 }, (_, i) => i + 1);
+const routePairs = [
+  { key: "Turushmalca|Huamachuco", direction: "Ida", origin: "Turushmalca", destination: "Huamachuco" },
+  { key: "Llanten|Huamachuco", direction: "Ida", origin: "Llanten", destination: "Huamachuco" },
+  { key: "Mullate|Huamachuco", direction: "Ida", origin: "Mullate", destination: "Huamachuco" },
+  { key: "San Juan|Huamachuco", direction: "Ida", origin: "San Juan", destination: "Huamachuco" },
+  { key: "Huamachuco|Turushmalca", direction: "Retorno", origin: "Huamachuco", destination: "Turushmalca" },
+  { key: "Huamachuco|Llanten", direction: "Retorno", origin: "Huamachuco", destination: "Llanten" },
+  { key: "Huamachuco|Mullate", direction: "Retorno", origin: "Huamachuco", destination: "Mullate" },
+  { key: "Huamachuco|San Juan", direction: "Retorno", origin: "Huamachuco", destination: "San Juan" }
+];
+type FareMap = Record<string, string>;
+const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
 export default function App() {
   const [direction, setDirection] = useState<Direction>("ida");
@@ -12,7 +24,12 @@ export default function App() {
   const [date, setDate] = useState("");
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [passenger, setPassenger] = useState("");
-
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [fares, setFares] = useState<FareMap>(() => {
+    try { return { ...initialFares, ...JSON.parse(localStorage.getItem("rutas-fares") || "{}") }; }
+    catch { return initialFares; }
+  });
+  const currentFare = fares[`${origin}|${destination}`];
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
 
@@ -23,41 +40,73 @@ export default function App() {
     setSelectedSeat(null);
   }
 
+  function saveFares() {
+    localStorage.setItem("rutas-fares", JSON.stringify(fares));
+    alert("Tarifas guardadas en este dispositivo. Para compartirlas con todos los pasajeros y dispositivos, falta conectarlas a Supabase.");
+  }
+
   function submitBooking() {
     if (!passenger.trim() || !date || !selectedSeat) {
       alert("Completa tu nombre, fecha y elige un asiento.");
       return;
     }
-    alert("Esta es una vista de demostración. Las reservas se activarán al conectar Supabase y configurar los horarios.");
+    if (!currentFare || Number(currentFare) <= 0) {
+      alert("Este trayecto todavía no tiene una tarifa configurada. Comunícate con la empresa.");
+      return;
+    }
+    alert("Vista de demostración: falta conectar Supabase para confirmar el asiento y habilitar pagos reales.");
   }
+
+  if (adminOpen) return (
+    <main className="app-shell">
+      <header className="topbar">
+        <button className="back-button" onClick={() => setAdminOpen(false)}><ArrowLeft size={18}/> Volver</button>
+        <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
+        <div className="brand-mark"><Settings size={22}/></div>
+      </header>
+      <section className="admin-intro">
+        <div className="eyebrow">PANEL DE CONTROL</div>
+        <h1>Tarifas de <em>viaje</em></h1>
+        <p>Ingresa el precio que corresponde a cada recorrido. Puedes modificarlo cuando cambien tus tarifas.</p>
+      </section>
+      <section className="booking-card fare-card">
+        <div className="section-heading"><div><span className="step">01</span><h2>Pasajes de ida</h2></div><span className="muted">4 trayectos</span></div>
+        {routePairs.filter(r => r.direction === "Ida").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
+        <div className="section-heading fare-subheading"><div><span className="step">02</span><h2>Pasajes de retorno</h2></div><span className="muted">4 trayectos</span></div>
+        {routePairs.filter(r => r.direction === "Retorno").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
+        <button className="continue-button save-fares" onClick={saveFares}><Save size={17}/> Guardar tarifas</button>
+        <p className="demo-note">Por ahora, los precios se guardan solamente en este dispositivo. La sincronización segura para todos los usuarios se activará al conectar Supabase y proteger el acceso del administrador.</p>
+      </section>
+      <footer>Rutas Turushmalca – Huamachuco</footer>
+    </main>
+  );
 
   return (
     <main className="app-shell">
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
         <div><strong>RUTAS TURUSHMALCA</strong><span>Turushmalca – Huamachuco</span></div>
-        <span className="secure"><ShieldCheck size={15}/> Seguro</span>
+        <button className="admin-button" onClick={() => setAdminOpen(true)}><Settings size={15}/> Admin</button>
       </header>
-
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
         <div className="hero-route"><span>Turushmalca</span><span className="route-line"/><span>Huamachuco</span></div>
       </section>
-
       <section className="booking-card">
         <div className="section-heading"><div><span className="step">01</span><h2>Tu viaje</h2></div><span className="muted">Selecciona tu ruta</span></div>
         <div className="direction-switch">
           <button className={direction === "ida" ? "active" : ""} onClick={() => changeDirection("ida")}>IDA</button>
-          <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>VUELTA</button>
+          <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>RETORNO</button>
         </div>
         <div className="field-grid">
-          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => setOrigin(e.target.value)}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
-          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => setDestination(e.target.value)}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><input type="date" value={date} min={new Date().toISOString().slice(0,10)} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}/></label>
         </div>
+        <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos disponibles</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
@@ -68,7 +117,7 @@ export default function App() {
         <p className="demo-note">La disponibilidad real y el bloqueo de asientos se habilitarán al conectar la base de datos. Esta vista todavía no confirma reservas.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
-        <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div></div>
+        <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking}>Continuar con mi reserva <span>→</span></button>
         <p className="terms">Al continuar podrás revisar los datos de tu viaje y los medios de pago disponibles.</p>
       </section>
