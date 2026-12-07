@@ -1,5 +1,5 @@
 import "./lib/firebase";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider } from "./lib/firebase";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
@@ -59,7 +59,7 @@ export default function App() {
     setSelectedSeat(null);
   }
 
-  async function loginWithEmail(e: React.FormEvent<HTMLFormElement>) {
+  async function loginWithEmail(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setAuthError("");
     try {
