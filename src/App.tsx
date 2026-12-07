@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
-import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
@@ -89,6 +89,11 @@ export default function App() {
       setAdminReservations([]);
       return;
     }
+    // Remove passenger names left in older public seat-lock documents.
+    getDocs(collection(db, "seatLocks")).then(snapshot => Promise.all(
+      snapshot.docs.filter(item => Object.prototype.hasOwnProperty.call(item.data(), "passenger"))
+        .map(item => updateDoc(doc(db, "seatLocks", item.id), { passenger: deleteField() }))
+    )).catch(() => {});
     const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
       setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     });
@@ -216,7 +221,7 @@ export default function App() {
       const batch = writeBatch(db);
       batch.set(doc(db, "seatLocks", lockId), {
         route: `${origin} → ${destination}`, origin, destination, date,
-        seat: selectedSeat, passenger: passenger.trim(), status: "reserved_unpaid", reservationId,
+        seat: selectedSeat, status: "reserved_unpaid", reservationId,
         createdAt: serverTimestamp()
       });
       batch.set(doc(db, "reservations", reservationId), {
@@ -367,7 +372,7 @@ export default function App() {
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><div className="driver-seat">CONDUCTOR</div></div>
-          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n} ${blocked ? `separado por ${lock.passenger || "pasajero"}` : "disponible"}` }><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b>{blocked && <span className="seat-passenger" title={lock.passenger || "Pasajero"}>{lock.passenger || "Nombre no disponible"}</span>}</button>; })}</div>
+          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n} ${blocked ? "ocupado" : "disponible"}`}><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b></button>; })}</div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
         <p className="demo-note">Los asientos reservados se actualizan entre dispositivos. Los asientos separados quedan pendientes y el administrador controla su confirmación o liberación.</p>
