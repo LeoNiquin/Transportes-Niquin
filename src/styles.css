@@ -94,7 +94,7 @@ body{background:linear-gradient(125deg,#f7f3e9,#eef3f4,#f8eee1,#edf2f5);backgrou
 .driver-row{border:0;padding:0 2px 8px;margin:0 0 8px;justify-content:center;position:relative}
 .driver-row>span:first-child{font-size:9px;color:#9a7847;letter-spacing:1.4px}
 .driver-row .window-label{position:absolute;right:0;font-size:8px;color:#b59a70;letter-spacing:.8px}
-.front-seat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;position:relative}
+.front-seat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;position:relative}
 .driver-seat-card{min-height:59px;border:1px dashed #c9b99e;border-radius:11px;background:#ece7dd;color:#7b6d59;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .driver-seat-card svg{opacity:.7}.driver-seat-card strong{font-size:9px;letter-spacing:.5px}.driver-seat-card small{font-size:8px;color:#9b8d78}
 .front-seat-row .seat{min-height:59px}
