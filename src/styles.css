@@ -276,3 +276,61 @@ footer{color:#8ea4b8}
 @media(prefers-reduced-motion:reduce){
   .seat,.continue-button,.welcome-start{transition:none!important}
 }
+
+
+/* Celebración inmersiva 3D al completar una reserva */
+.reservation-celebration{
+  position:fixed;z-index:1200;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;overflow:hidden;
+  padding:28px 24px;color:#f7faff;
+  background:radial-gradient(circle at 50% 38%,#28577c 0%,#102d49 43%,#061321 100%);
+  animation:celebration-enter .65s cubic-bezier(.18,.85,.25,1) both;
+  perspective:1000px;
+}
+.reservation-celebration:before,.reservation-celebration:after{
+  content:"";position:absolute;width:260px;height:260px;border-radius:50%;
+  border:1px solid #f4c45b55;box-shadow:0 0 55px #f3bd4e25,inset 0 0 45px #f3bd4e18;
+  animation:celebration-orbit 9s linear infinite;pointer-events:none;
+}
+.reservation-celebration:after{width:340px;height:340px;animation-duration:14s;animation-direction:reverse;border-color:#9dc7e533}
+.celebration-glow{
+  position:absolute;width:230px;height:230px;border-radius:50%;
+  background:#f4bd4e24;filter:blur(38px);animation:celebration-pulse 2.4s ease-in-out infinite;
+}
+.celebration-check{
+  z-index:1;width:92px;height:92px;border-radius:28px;display:grid;place-items:center;
+  font-size:48px;font-weight:900;color:#19314a;
+  background:linear-gradient(145deg,#fff0b7,#f2bd4c 55%,#c9821c);
+  border:1px solid #fff0bd;box-shadow:0 9px 0 #946018,0 22px 38px #0007,inset 0 3px 5px #fff;
+  transform:rotateX(12deg);animation:check-pop .8s cubic-bezier(.2,1.5,.4,1) both;
+}
+.celebration-kicker{z-index:1;margin-top:30px;color:#f5c85f;font-size:10px;font-weight:900;letter-spacing:3px}
+.reservation-celebration h2{
+  z-index:1;margin:10px 0 8px;font:800 clamp(35px,9vw,52px)/1.05 Manrope,sans-serif;
+  letter-spacing:-1.8px;color:#fff;text-shadow:0 5px 25px #0006;
+}
+.reservation-celebration p{
+  z-index:1;max-width:410px;margin:8px auto 22px;color:#d5e2ee;
+  font-size:15px;line-height:1.7;
+}
+.reservation-celebration p strong{color:#ffda83}
+.celebration-ticket{
+  z-index:1;padding:11px 17px;border:1px solid #f2c45b88;border-radius:10px;
+  color:#ffda83;background:linear-gradient(145deg,#ffffff16,#ffffff08);
+  box-shadow:0 7px 18px #0003,inset 0 1px #ffffff25;
+  font-size:9px;font-weight:900;letter-spacing:1.8px;
+}
+.reservation-celebration button{
+  z-index:1;margin-top:28px;min-width:180px;height:48px;border:1px solid #ffe7a1;
+  border-radius:12px;color:#172c43;font-size:12px;font-weight:900;
+  background:linear-gradient(145deg,#ffe8a2,#f1b83f 55%,#d99527);
+  box-shadow:0 5px 0 #96631b,0 12px 24px #0005,inset 0 2px 3px #fff;
+  cursor:pointer;
+}
+@keyframes celebration-enter{from{opacity:0;transform:scale(.92) rotateX(8deg)}to{opacity:1;transform:scale(1) rotateX(0)}}
+@keyframes check-pop{0%{opacity:0;transform:translateY(35px) rotateY(80deg) scale(.3)}75%{transform:translateY(-5px) rotateY(-8deg) scale(1.08)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
+@keyframes celebration-orbit{from{transform:rotate(0) scale(.92)}to{transform:rotate(360deg) scale(1.08)}}
+@keyframes celebration-pulse{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1.18);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .reservation-celebration,.celebration-check,.celebration-glow,.reservation-celebration:before,.reservation-celebration:after{animation:none!important}
+}
