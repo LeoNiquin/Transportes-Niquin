@@ -367,7 +367,7 @@ export default function App() {
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><div className="driver-seat">CONDUCTOR</div></div>
-          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => setSelectedSeat(n)} aria-label={`Asiento ${n} ${blocked ? "reservado" : "disponible"}`}><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "RESERVADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b></button>; })}</div>
+          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n} ${blocked ? "reservado" : "disponible"}`}><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "RESERVADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b></button>; })}</div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
         <p className="demo-note">Los asientos reservados se actualizan entre dispositivos. Los asientos separados quedan pendientes y el administrador controla su confirmación o liberación.</p>
