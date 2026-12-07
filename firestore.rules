@@ -32,7 +32,13 @@ service cloud.firestore {
         && request.resource.data.seat >= 1
         && request.resource.data.seat <= 14
         && request.resource.data.date is string
-        && request.resource.data.reservationId is string;
+        && request.resource.data.reservationId is string
+        // A public seat lock must be paired with its matching reservation in the same atomic batch.
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.lockId == lockId
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.seat == request.resource.data.seat
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.date == request.resource.data.date
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.origin == request.resource.data.origin
+        && getAfter(/databases/$(database)/documents/reservations/$(request.resource.data.reservationId)).data.destination == request.resource.data.destination;
       allow update, delete: if isAdmin();
     }
 
@@ -74,7 +80,15 @@ service cloud.firestore {
         && request.resource.data.amount > 0
         && request.resource.data.status == "reserved_unpaid"
         && request.resource.data.paymentStatus == "unpaid"
-        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.reservationId == reservationId;
+        && request.resource.data.origin is string
+        && request.resource.data.destination is string
+        && request.resource.data.date is string
+        && request.resource.data.lockId is string
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.reservationId == reservationId
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.seat == request.resource.data.seat
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.date == request.resource.data.date
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.origin == request.resource.data.origin
+        && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.destination == request.resource.data.destination;
     }
 
     match /{document=**} {
