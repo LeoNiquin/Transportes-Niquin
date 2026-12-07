@@ -6,7 +6,7 @@ import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, 
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
-const seats = Array.from({ length: 14 }, (_, i) => i + 1);
+const seats = Array.from({ length: 15 }, (_, i) => i + 1);
 const routePairs = [
   { key: "Turushmalca|Huamachuco", direction: "Ida", origin: "Turushmalca", destination: "Huamachuco" },
   { key: "Llanten|Huamachuco", direction: "Ida", origin: "Llanten", destination: "Huamachuco" },
@@ -530,28 +530,28 @@ export default function App() {
         {availableDepartures.length === 0 && <p className="demo-note">{firstUpcomingDeparture?.date === limaNow.date && limaNow.time >= "12:30" && limaNow.time < "17:00" ? "Las reservas para la salida de hoy cerraron a las 12:30 p. m. La próxima fecha se habilitará a las 5:00 p. m." : "No hay una salida disponible para reservar en este momento. La próxima fecha aparecerá cuando se habilite el periodo de reservas."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
-        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">14 asientos en la combi</span></div>
+        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">15 asientos para pasajeros</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
           <div className="front-seat-row">
             <div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
-            {renderSeat(1, "COPILOTO")}
+            {renderSeat(1, "VENTANA")}{renderSeat(2, "PASILLO")}
           </div>
           <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
           <div className="rear-seating">
             <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(2, "VENTANA")}{renderSeat(3, "CENTRO")}{renderSeat(4, "VENTANA")}</div>
+            <div className="seat-grid-three">{renderSeat(3, "VENTANA IZQUIERDA")}{renderSeat(4, "CENTRO")}{renderSeat(5, "DERECHA")}</div>
             <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(5, "VENTANA")}{renderSeat(6, "CENTRO")}{renderSeat(7, "VENTANA")}</div>
+            <div className="seat-grid-three">{renderSeat(6, "VENTANA IZQUIERDA")}{renderSeat(7, "CENTRO")}{renderSeat(8, "DERECHA")}</div>
             <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(8, "VENTANA")}{renderSeat(9, "CENTRO")}{renderSeat(10, "VENTANA")}</div>
+            <div className="seat-grid-three">{renderSeat(9, "VENTANA IZQUIERDA")}{renderSeat(10, "CENTRO")}{renderSeat(11, "DERECHA")}</div>
             <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div>
-            <div className="seat-grid-four">{renderSeat(11, "VENTANA")}{renderSeat(12, "CENTRO")}{renderSeat(13, "CENTRO")}{renderSeat(14, "VENTANA")}</div>
+            <div className="seat-grid-four">{renderSeat(12, "VENTANA IZQUIERDA")}{renderSeat(13, "CENTRO")}{renderSeat(15, "CENTRO")}{renderSeat(14, "VENTANA DERECHA")}</div>
           </div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
-        <p className="demo-note">El asiento 01 es el copiloto. Detrás hay tres filas de 3 asientos y una última fila de 4. Las etiquetas VENTANA y CENTRO ayudan a elegir el lugar. Los asientos separados se actualizan automáticamente.</p>
+        <p className="demo-note">Los asientos 01 y 02 van junto al conductor. Detrás hay tres filas de 3 asientos y una última fila de 4. Los asientos 03, 06, 09 y 12 son ventana izquierda; 05, 08, 11 y 14 corresponden al lado derecho. Los asientos separados se actualizan automáticamente.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
