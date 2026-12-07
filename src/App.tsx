@@ -1,3 +1,4 @@
+import "./lib/firebase";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
