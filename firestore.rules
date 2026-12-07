@@ -27,7 +27,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           "route", "origin", "destination", "date", "seat", "status", "reservationId", "createdAt"
         ])
-        && request.resource.data.status in ["reserved_unpaid", "payment_pending"]
+        && request.resource.data.status == "reserved_unpaid"
         && request.resource.data.seat is int
         && request.resource.data.seat >= 1
         && request.resource.data.seat <= 14
@@ -57,21 +57,8 @@ service cloud.firestore {
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.status in ["reserved_unpaid", "payment_pending"]
-        && request.resource.data.paymentStatus in ["unpaid", "pending_validation"]
+        && request.resource.data.paymentStatus == "unpaid"
         && getAfter(/databases/$(database)/documents/seatLocks/$(request.resource.data.lockId)).data.reservationId == reservationId;
-    }
-
-    // A passenger may ask to pay for an unpaid hold; only the owner can review it.
-    match /paymentRequests/{requestId} {
-      allow read, update, delete: if isAdmin();
-      allow create: if request.resource.data.keys().hasOnly([
-          "lockId", "route", "date", "seat", "passenger", "phone",
-          "paymentMethod", "createdAt", "status"
-        ])
-        && request.resource.data.passenger is string
-        && request.resource.data.phone is string
-        && request.resource.data.seat is int
-        && request.resource.data.status == "awaiting_admin";
     }
 
     match /{document=**} {
