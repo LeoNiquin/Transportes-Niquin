@@ -19,3 +19,5 @@
 
 /* Acceso privado del administrador */
 .login-card{max-width:520px;margin:0 auto 20px}.login-card form{display:block}.login-card .continue-button{margin-top:18px}.login-divider{text-align:center;color:#91a0ad;font-size:11px;margin:18px 0 12px}.google-login{width:100%;height:47px;border:1px solid #dfe6ed;border-radius:10px;background:#fff;color:#31485d;font-size:12px;font-weight:800;cursor:pointer}.google-login:hover{background:#f7f9fb}.login-error{color:#a33232;background:#fff0f0;border:1px solid #f2d4d4;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.5}.login-card .demo-note{margin-top:16px}
+
+.welcome-admin-button{margin-left:8px;border:1px solid #ffffff55;background:#ffffff12;color:#fff;border-radius:8px;padding:8px 10px;font-size:9px;font-weight:800;letter-spacing:.8px;cursor:pointer}.welcome-admin-button:hover{background:#ffffff25}
