@@ -61,7 +61,7 @@ function playReservationCelebration() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const greeting = new SpeechSynthesisUtterance(
-        "¡Muchas gracias por separar tu asiento con Rutas Turushmalca! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!"
+        "¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!"
       );
       greeting.lang = "es-PE";
       greeting.rate = 0.94;
@@ -449,7 +449,7 @@ export default function App() {
 
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
-      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button></header>
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button></header>
       <section className="welcome-content">
         <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
@@ -459,7 +459,7 @@ export default function App() {
         <button className="welcome-start" onClick={() => setShowWelcome(false)}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
-      <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
+      <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
     </main>
   );
 
@@ -486,7 +486,7 @@ export default function App() {
         {authError && <p className="login-error" role="alert">{authError}</p>}
         <p className="demo-note">Acceso exclusivo del administrador. No existe registro público de pasajeros.</p>
       </section>
-      <footer>Rutas Turushmalca – Huamachuco</footer>
+      <footer>Transportes Niquin – Huamachuco</footer>
     </main>
   );
 
@@ -545,7 +545,7 @@ export default function App() {
           <div className="admin-actions">{item.phone && <a className="small-action" href={`https://wa.me/51${item.phone.replace(/\D/g, "").replace(/^51/, "")}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>}{item.status !== "read" && <button className="small-action secondary" onClick={() => markMessageRead(item)}><CheckCheck size={14}/> Marcar leído</button>}</div>
         </article>)}
       </section>
-      <footer>Rutas Turushmalca – Huamachuco</footer>
+      <footer>Transportes Niquin – Huamachuco</footer>
     </main>
   );
 
@@ -553,7 +553,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
-        <div><strong>RUTAS TURUSHMALCA</strong><span>Turushmalca – Huamachuco</span></div>
+        <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
         <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>
       </header>
       <section className="hero">
@@ -610,7 +610,7 @@ export default function App() {
           <div className="celebration-glow"></div><div className="celebration-check">✓</div>
           <span className="celebration-kicker">¡RESERVA EXITOSA!</span>
           <h2>¡Muchas gracias!</h2>
-          <p>Gracias por separar tu asiento con <strong>Rutas Turushmalca</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
+          <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
           <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
           <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
         </div>}
@@ -635,7 +635,7 @@ export default function App() {
         </div>}
         <p className="terms">Al continuar, tu asiento quedará separado sin pago.</p>
       </section>
-      <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
+      <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
     </main>
   );
 }
