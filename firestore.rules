@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Configure the administrator UID before enabling admin operations.
+    // Replace the placeholder with the UID from Firebase Authentication > Users.
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "REEMPLAZAR_CON_UID_ADMIN";
+    }
+
+    // Public can read published fares and active departures; only admin can change them.
+    match /fares/{fareId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /departures/{departureId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+      match /seats/{seatId} {
+        // Seat documents are private until the reservation workflow is connected.
+        allow read, write: if isAdmin();
+      }
+    }
+    match /reservations/{reservationId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
