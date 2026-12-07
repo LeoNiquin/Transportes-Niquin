@@ -145,8 +145,11 @@ export default function App() {
   const limaNow = getLimaDateTime(clockNow);
   const routeDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
   const firstUpcomingDeparture = routeDepartures.find(item => item.date >= limaNow.date);
+  const [limaYear, limaMonth, limaDay] = limaNow.date.split("-").map(Number);
+  const tomorrowLimaDate = new Date(Date.UTC(limaYear, limaMonth - 1, limaDay + 1)).toISOString().slice(0, 10);
   let availableDepartures: any[] = [];
-  if (firstUpcomingDeparture && firstUpcomingDeparture.date > limaNow.date) {
+  // Una salida futura se muestra desde el día anterior, no varios días antes.
+  if (firstUpcomingDeparture && firstUpcomingDeparture.date === tomorrowLimaDate) {
     availableDepartures = [firstUpcomingDeparture];
   } else if (firstUpcomingDeparture && firstUpcomingDeparture.date === limaNow.date) {
     if (limaNow.time < "12:30") availableDepartures = [firstUpcomingDeparture];
