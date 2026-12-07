@@ -334,3 +334,33 @@ footer{color:#8ea4b8}
 @media(prefers-reduced-motion:reduce){
   .reservation-celebration,.celebration-check,.celebration-glow,.reservation-celebration:before,.reservation-celebration:after{animation:none!important}
 }
+
+
+/* Experiencia inmersiva 3D para Transportes Niquin */
+@keyframes niquin-float { 0%,100%{transform:translate3d(0,0,0) rotateX(0deg)} 50%{transform:translate3d(0,-7px,0) rotateX(1.2deg)} }
+@keyframes niquin-glow { 0%,100%{box-shadow:0 12px 28px rgba(20,43,66,.09),0 0 0 rgba(234,177,61,0)} 50%{box-shadow:0 18px 38px rgba(20,43,66,.14),0 0 22px rgba(234,177,61,.17)} }
+@keyframes niquin-road-light { 0%{transform:translateX(-140%) skewX(-22deg);opacity:0} 20%{opacity:.55} 65%{opacity:.2} 100%{transform:translateX(240%) skewX(-22deg);opacity:0} }
+@keyframes niquin-mountain-drift { 0%,100%{transform:translateX(0) scale(1)} 50%{transform:translateX(9px) scale(1.035)} }
+@keyframes niquin-success-pop { 0%{transform:scale(.72) translateY(25px);opacity:0} 65%{transform:scale(1.035) translateY(-3px);opacity:1} 100%{transform:scale(1) translateY(0);opacity:1} }
+.app-shell{perspective:1200px}
+.topbar{position:relative}
+.brand-mark{box-shadow:0 7px 18px rgba(234,177,61,.24);transition:transform .35s ease,box-shadow .35s ease}
+.brand-mark:hover{transform:translateY(-3px) rotateY(18deg) rotateX(8deg);box-shadow:0 12px 24px rgba(234,177,61,.35)}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:0 0 22px 22px}
+.hero:after{content:"";position:absolute;z-index:-1;inset:-30%;background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.15) 49%,transparent 56%);animation:niquin-road-light 9s ease-in-out infinite}
+.booking-card{transform-style:preserve-3d;transition:transform .4s ease,box-shadow .4s ease}
+.booking-card:hover{transform:translateY(-3px) rotateX(.35deg);box-shadow:0 22px 52px rgba(20,43,66,.13)}
+.welcome-content{transform-style:preserve-3d;animation:niquin-float 7s ease-in-out infinite,niquin-glow 7s ease-in-out infinite}
+.welcome-photo{box-shadow:inset 0 0 45px rgba(12,31,44,.18)}
+.welcome-mountains:before,.welcome-mountains:after{animation:niquin-mountain-drift 12s ease-in-out infinite}
+.welcome-road{overflow:hidden}
+.welcome-road:before{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:niquin-road-light 6s ease-in-out infinite}
+.welcome-start,.continue-button{position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,filter .25s ease}
+.welcome-start:after,.continue-button:after{content:"";position:absolute;inset:-20% auto -20% -45%;width:32%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);transform:skewX(-22deg);animation:niquin-road-light 5.5s ease-in-out infinite}
+.welcome-start:hover,.continue-button:hover:not(:disabled){transform:translateY(-3px) scale(1.012);box-shadow:0 12px 24px rgba(190,133,35,.28);filter:saturate(1.08)}
+.seat{transform-style:preserve-3d;box-shadow:0 3px 0 rgba(36,56,77,.07);transition:transform .24s ease,box-shadow .24s ease,background .24s ease}
+.seat:hover:not(.occupied){transform:translateY(-5px) rotateX(8deg) scale(1.035);box-shadow:0 9px 15px rgba(36,56,77,.16)}
+.seat.selected{transform:translateY(-3px) rotateX(5deg);box-shadow:0 8px 17px rgba(211,154,39,.28)}
+.reservation-celebration{transform-origin:center;animation:niquin-success-pop .65s cubic-bezier(.2,.85,.25,1) both}
+.reservation-celebration .celebration-check{animation:niquin-float 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
