@@ -67,3 +67,15 @@
   justify-content: center;
   gap: 2px;
 }
+
+
+/* Contacto directo y mensajería interna */
+.driver-contact{margin-top:18px;padding:18px;border-radius:16px;background:#eef4ff;border:1px solid #cbdcf7;text-align:center;display:grid;gap:10px}
+.driver-contact strong{color:#173b70}.driver-contact p{margin:0;color:#40536d;font-size:13px}
+.contact-whatsapp,.contact-inapp{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px 16px;border-radius:12px;font-weight:800;text-decoration:none;font:inherit;cursor:pointer}
+.contact-whatsapp{background:#168a50;color:white}.contact-inapp{background:#173b70;color:white;border:0}
+.contact-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(5,18,38,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.contact-modal{position:relative;width:min(100%,460px);max-height:90vh;overflow:auto;background:white;border-radius:22px;padding:24px;color:#17304f;box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.contact-modal h2{margin:8px 0;color:#173b70}.contact-modal>p{color:#53657b;font-size:14px;margin:0 0 18px}.contact-modal .passenger-field{display:block;margin:12px 0}.contact-modal textarea{width:100%;resize:vertical;box-sizing:border-box;border:1px solid #cad5e4;border-radius:10px;padding:12px;font:inherit}
+.contact-modal-icon{width:48px;height:48px;border-radius:14px;background:#eaf1fc;color:#174a91;display:grid;place-items:center}.contact-close{position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:28px;color:#607086;cursor:pointer}
+.message-row{padding:14px 0;border-top:1px solid #e3eaf2}.message-row p{margin:7px 0;color:#53657b;font-size:14px}.message-row .message-body{white-space:pre-wrap;color:#243b59;background:#f3f6fa;padding:12px;border-radius:10px}.message-read{font-size:11px;font-weight:800;color:#28734c;background:#e5f5eb;padding:5px 8px;border-radius:20px}
