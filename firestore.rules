@@ -38,6 +38,22 @@ service cloud.firestore {
 
     // Passenger details are private. Anonymous passengers may create a booking,
     // but cannot read, update or delete reservations.
+    // Passenger messages are write-only for the public; only the owner can read or manage them.
+    match /contactMessages/{messageId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          "senderName", "phone", "message", "status", "createdAt"
+        ])
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 1
+        && request.resource.data.message.size() <= 1500
+        && request.resource.data.status == "new";
+      allow read, update, delete: if isAdmin();
+    }
+
     match /reservations/{reservationId} {
       allow read, update, delete: if isAdmin();
       allow create: if request.resource.data.keys().hasOnly([
