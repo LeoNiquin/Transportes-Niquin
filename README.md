@@ -1,30 +1,30 @@
 # Rutas Turushmalca – Huamachuco
 
-Sistema de reservas de pasajes para web y Android, con inventario de asientos compartido.
+Sistema de reservas de pasajes para web y Android, con Firebase Authentication y Cloud Firestore.
 
-## Alcance
-- Web adaptable e instalable (PWA) y Android mediante Capacitor.
-- Backend Supabase para autenticación administrativa, datos y sincronización.
+## Alcance del proyecto
+- Aplicación web adaptable e instalable (PWA) y Android mediante Capacitor.
+- Firebase Authentication: Google y correo electrónico/contraseña.
+- Cloud Firestore para tarifas, salidas, reservas y asientos.
 - 14 asientos reservables por salida; el asiento del conductor no se ofrece.
-- Ocho tarifas: cuatro trayectos de ida y cuatro de retorno.
-- Ida y retorno con salidas independientes.
-- Retención temporal de asientos durante 8 minutos.
-- Control de asientos por tramos: impide que el mismo asiento se asigne a dos pasajeros cuyos recorridos se solapan.
+- Ocho tarifas independientes: cuatro trayectos de ida y cuatro de retorno.
+- Panel administrativo privado y boleto digital previstos.
 
-## Configurar Supabase
-1. Crea un proyecto Supabase independiente para Transportes Niquin.
-2. En el SQL Editor ejecuta el archivo `supabase/migrations/001_initial_schema.sql`.
-3. En Project Settings > API copia Project URL y la clave pública (anon/publishable).
-4. Crea un archivo local `.env` a partir de `.env.example` y pega esos dos valores.
-5. En Authentication crea el usuario administrador. Luego crea/actualiza su perfil con rol `admin` usando el UUID de ese usuario.
-6. Desde el panel se ingresarán las ocho tarifas y los horarios de salida.
+## Configurar Firebase
+1. Crea el proyecto Firebase y una aplicación web.
+2. Activa Authentication > Google y Correo electrónico/Contraseña.
+3. Crea Cloud Firestore en modo producción.
+4. Copia la configuración web en un archivo local `.env` usando los nombres de `.env.example`.
+5. En Firebase Console abre Firestore Database > Rules y publica el contenido de `firestore.rules`.
+6. **Antes de permitir operaciones administrativas**, reemplaza `REEMPLAZAR_CON_UID_ADMIN` en las reglas por el UID real de tu usuario administrador, obtenido en Authentication > Users.
 
-**Nunca uses la service_role/secret key en el navegador, APK, GitHub ni en el archivo .env del frontend.** Solo se utiliza la clave pública junto con RLS y funciones seguras.
+La configuración web de Firebase (incluida apiKey) identifica el proyecto, pero no sustituye las reglas de seguridad. Nunca publiques contraseñas, claves privadas ni credenciales de Admin SDK.
 
 ## Desarrollo
 ```bash
 npm install
 npm run dev
+npm run build
 ```
 
 ## Android
@@ -34,4 +34,5 @@ npm run android:sync
 npm run android:open
 ```
 
-La migración crea la estructura de datos y las funciones seguras para retener y confirmar asientos. La interfaz de reservas y el panel administrativo aún deben conectarse a estas funciones y probarse contra el proyecto Supabase antes de aceptar reservas reales o pagos.
+## Estado actual
+La conexión base de Firebase (inicialización de App, Authentication y Firestore) y una plantilla inicial de reglas estrictas están preparadas. La interfaz de reservas, el inicio de sesión, la gestión de tarifas, la retención de asientos, la sincronización y los boletos todavía deben conectarse e integrarse con Firestore y probarse antes de aceptar reservas reales o pagos. No se debe considerar activa la reserva en línea todavía.
