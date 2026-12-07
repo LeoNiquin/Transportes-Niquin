@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
@@ -616,14 +617,14 @@ export default function App() {
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
-        {reservationCelebration && <div className="reservation-celebration" role="status" aria-live="polite">
+        {reservationCelebration && createPortal(<div className="reservation-celebration" role="status" aria-live="polite">
           <div className="celebration-glow"></div><div className="celebration-check">✓</div>
           <span className="celebration-kicker">¡RESERVA EXITOSA!</span>
           <h2>¡Muchas gracias!</h2>
           <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
           <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
           <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
-        </div>}
+        </div>, document.body)}
         <div className="driver-contact">
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
           <p>Comunícate con el conductor por tu medio preferido.</p>
