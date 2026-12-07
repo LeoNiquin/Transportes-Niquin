@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
-import { collection, onSnapshot, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft } from "lucide-react";
 
 type Direction = "ida" | "vuelta";
@@ -37,6 +37,15 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [fareMessage, setFareMessage] = useState("");
   const [fareSaving, setFareSaving] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [bookingMode, setBookingMode] = useState<"separate" | "pay">("separate");
+  const [paymentMethod, setPaymentMethod] = useState("Yape");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [bookingSaving, setBookingSaving] = useState(false);
+  const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
+  const [adminReservations, setAdminReservations] = useState<any[]>([]);
+  const [adminPaymentRequests, setAdminPaymentRequests] = useState<any[]>([]);
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
 
   useEffect(() => {
@@ -71,7 +80,32 @@ export default function App() {
     }, () => setFareMessage("No se pudieron sincronizar las tarifas. Se muestran los últimos precios guardados en este dispositivo."));
     return unsubscribe;
   }, []);
+  useEffect(() => {
+    return onSnapshot(collection(db, "seatLocks"), snapshot => {
+      const next: Record<string, any> = {};
+      snapshot.docs.forEach(item => { next[item.id] = item.data(); });
+      setSeatLocks(next);
+    }, () => setBookingMessage("No se pudo actualizar la disponibilidad. Comprueba tu conexión."));
+  }, []);
+
+  useEffect(() => {
+    if (authUser?.uid !== ADMIN_UID) {
+      setAdminReservations([]);
+      setAdminPaymentRequests([]);
+      return;
+    }
+    const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
+      setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+    });
+    const stopRequests = onSnapshot(collection(db, "paymentRequests"), snapshot => {
+      setAdminPaymentRequests(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+    });
+    return () => { stopReservations(); stopRequests(); };
+  }, [authUser]);
+
   const currentFare = fares[`${origin}|${destination}`];
+  const tripKey = `${origin}-${destination}-${date}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
 
@@ -245,6 +279,26 @@ export default function App() {
         <button className="continue-button save-fares" onClick={saveFares} disabled={fareSaving}><Save size={17}/> {fareSaving ? "Guardando..." : "Guardar y sincronizar tarifas"}</button>
         {fareMessage && <p className="demo-note" role="status">{fareMessage}</p>}
       </section>
+      <section className="booking-card admin-bookings">
+        <div className="section-heading"><div><span className="step">03</span><h2>Reservas y pagos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
+        {adminPaymentRequests.filter(r => r.status === "awaiting_admin").map(r => <article className="reservation-row" key={r.id}>
+          <strong>Solicitud de prioridad para pagar</strong>
+          <p>{r.passenger} · {r.phone}</p><p>{r.route} · {r.date} · Asiento {r.seat}</p>
+          <button className="small-action" onClick={() => resolvePaymentRequest(r)}>Marcar revisada</button>
+        </article>)}
+        {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
+        {adminReservations.map(item => <article className="reservation-row" key={item.id}>
+          <div className="reservation-top"><strong>{item.passenger}</strong><span className={item.paymentStatus === "verified" ? "status-good" : "status-pending"}>{item.paymentStatus === "verified" ? "PAGO VALIDADO" : item.paymentStatus === "unpaid" ? "SIN PAGO" : "PAGO POR REVISAR"}</span></div>
+          <p>{item.route} · {item.date} · Asiento {item.seat}</p>
+          <p>{item.phone} · S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentMethod}</p>
+          {item.paymentReference && <p>Referencia: {item.paymentReference}</p>}
+          <div className="admin-actions">
+            <button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Validar pago y confirmar</button>
+            <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
+            <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
+          </div>
+        </article>)}
+      </section>
       <footer>Rutas Turushmalca – Huamachuco</footer>
     </main>
   );
@@ -279,14 +333,26 @@ export default function App() {
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><div className="driver-seat">CONDUCTOR</div></div>
-          <div className="seat-grid">{seats.map(n => <button key={n} className={selectedSeat === n ? "seat selected" : "seat"} onClick={() => setSelectedSeat(n)} aria-label={`Asiento ${n}`}><small>ASIENTO</small><b>{n.toString().padStart(2,"0")}</b></button>)}</div>
+          <div className="seat-grid">{seats.map(n => { const lockId = `${tripKey}-seat-${n}`; const lock = seatLocks[lockId]; const blocked = !!lock; return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => setSelectedSeat(n)} aria-label={`Asiento ${n} ${blocked ? "reservado" : "disponible"}`}><small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "RESERVADO") : "ASIENTO"}</small><b>{n.toString().padStart(2,"0")}</b></button>; })}</div>
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
-        <p className="demo-note">La selección de asiento es una vista previa. La reserva todavía no queda confirmada ni bloquea el asiento hasta activar el sistema de reservas.</p>
+        <p className="demo-note">Los asientos reservados se actualizan entre dispositivos. Si un asiento está separado sin pago, puedes solicitar prioridad para pagarlo y el administrador decidirá.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
+        <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
+        <div className="booking-choice">
+          <strong>¿Cómo deseas reservar?</strong>
+          <label className="choice-option"><input type="radio" name="bookingMode" checked={bookingMode === "separate"} onChange={() => setBookingMode("separate")}/> <span>Solo separar — pagar después</span></label>
+          <label className="choice-option"><input type="radio" name="bookingMode" checked={bookingMode === "pay"} onChange={() => setBookingMode("pay")}/> <span>Pagar ahora — pendiente de validación</span></label>
+        </div>
+        {bookingMode === "pay" && <div className="payment-fields">
+          <label className="passenger-field"><span>Medio de pago</span><select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}><option>Yape</option><option>Plin</option><option>Transferencia bancaria</option><option>Efectivo al abordar</option></select></label>
+          <label className="passenger-field"><span>Número de operación o referencia (si ya pagaste)</span><input value={paymentReference} onChange={e => setPaymentReference(e.target.value)} placeholder="Opcional; el administrador verificará el pago"/></label>
+          <p className="demo-note">Enviar la reserva no confirma el pago. El administrador debe verificarlo. El QR y los datos de cobro se configurarán cuando la empresa proporcione sus datos.</p>
+        </div>}
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
-        <button className="continue-button" onClick={submitBooking}>Continuar con mi reserva <span>→</span></button>
+        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving}>{bookingSaving ? "Registrando..." : bookingMode === "pay" ? "Enviar reserva y pago" : "Separar mi asiento"} <span>→</span></button>
+        {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
         <p className="terms">Al continuar podrás revisar los datos de tu viaje y los medios de pago disponibles.</p>
       </section>
       <footer>© {new Date().getFullYear()} Rutas Turushmalca – Huamachuco</footer>
