@@ -14,7 +14,7 @@ Sistema de reservas de pasajes para web y Android, con Firebase Authentication y
 1. Crea el proyecto Firebase y una aplicación web.
 2. Activa Authentication > Google y Correo electrónico/Contraseña.
 3. Crea Cloud Firestore en modo producción.
-4. Copia la configuración web en un archivo local `.env` usando los nombres de `.env.example`.
+4. La configuración web que compartiste ya está incorporada en `src/lib/firebase.ts`.
 5. En Firebase Console abre Firestore Database > Rules y publica el contenido de `firestore.rules`.
 6. **Antes de permitir operaciones administrativas**, reemplaza `REEMPLAZAR_CON_UID_ADMIN` en las reglas por el UID real de tu usuario administrador, obtenido en Authentication > Users.
 
