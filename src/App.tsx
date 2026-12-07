@@ -176,7 +176,7 @@ export default function App() {
 
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
-      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMIN</button></header>
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>RUTAS TURUSHMALCA</strong><small>HUAMACHUCO</small><button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button></header>
       <section className="welcome-content">
         <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
