@@ -35,6 +35,7 @@ jobs:
         run: npm run build
         env:
           WEB_PREVIEW: "true"
+          VITE_WEB_PASSENGER_ONLY: "true"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
