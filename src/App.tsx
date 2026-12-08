@@ -494,6 +494,19 @@ export default function App() {
     }
   }
 
+  async function deleteReservation(item: any) {
+    const passengerName = item.passenger || "este pasajero";
+    if (!window.confirm(`¿Eliminar definitivamente la reserva de ${passengerName}, asiento ${item.seat}? Esta acción no se puede deshacer.`)) return;
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, "reservations", item.id));
+      if (item.lockId) batch.delete(doc(db, "seatLocks", item.lockId));
+      await batch.commit();
+    } catch {
+      alert("No se pudo eliminar la reserva. Comprueba que has iniciado sesión como administrador.");
+    }
+  }
+
   async function changeReservationStatus(item: any, status: string) {
     try {
       if (status === "cancelled") {
@@ -608,6 +621,7 @@ export default function App() {
             <button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
+            <button className="small-action danger" onClick={() => deleteReservation(item)}>Eliminar reserva</button>
           </div>
         </article>)}
       </section>
