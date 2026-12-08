@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
-import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2 } from "lucide-react";
+import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight } from "lucide-react";
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 
@@ -130,6 +130,7 @@ export default function App() {
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [passenger, setPassenger] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
+  const [activeAdminSection, setActiveAdminSection] = useState("inicio");
   const [loginOpen, setLoginOpen] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -690,12 +691,26 @@ export default function App() {
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
         <div className="brand-mark"><Settings size={22}/></div>
       </header>
-      <section className="admin-intro">
+      {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
+      <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
+        <div className="admin-home-heading"><span className="eyebrow">CENTRO DE OPERACIONES</span><h1>Panel de <em>control</em></h1><p>Selecciona un módulo para administrar tu empresa.</p></div>
+        <div className="admin-module-grid">
+          <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("salidas")}><span className="admin-module-icon"><Route size={25}/></span><strong>Salidas y rutas</strong><small>Programar viajes y horarios</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-qr" onClick={() => setActiveAdminSection("qr")}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Compartir por QR</strong><small>Acceso a reservas web</small><ChevronRight size={17} className="module-arrow"/></button>
+        </div>
+        <div className="admin-home-footer"><ShieldCheck size={16}/> Administración privada · Transportes Niquin</div>
+      </section>
+      <section className="admin-intro" style={{display: activeAdminSection === "tarifas" ? "block" : "none"}}>
         <div className="eyebrow">PANEL DE CONTROL</div>
         <h1>Tarifas de <em>viaje</em></h1>
         <p>Ingresa el precio que corresponde a cada recorrido. Puedes modificarlo cuando cambien tus tarifas.</p>
       </section>
-      <section className="booking-card fare-card">
+      <section className="booking-card fare-card" style={{display: activeAdminSection === "tarifas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">01</span><h2>Pasajes de ida</h2></div><span className="muted">4 trayectos</span></div>
         {routePairs.filter(r => r.direction === "Ida").map(route => <label className="fare-row" key={route.key}><span>{route.origin} <b>→</b> {route.destination}</span><div className="money-input"><span>S/</span><input aria-label={`Precio ${route.origin} a ${route.destination}`} type="number" min="0" step="0.50" placeholder="0.00" value={fares[route.key]} onChange={e => setFares(old => ({...old,[route.key]:e.target.value}))}/></div></label>)}
         <div className="section-heading fare-subheading"><div><span className="step">02</span><h2>Pasajes de retorno</h2></div><span className="muted">4 trayectos</span></div>
@@ -703,7 +718,7 @@ export default function App() {
         <button className="continue-button save-fares" onClick={saveFares} disabled={fareSaving}><Save size={17}/> {fareSaving ? "Guardando..." : "Guardar y sincronizar tarifas"}</button>
         {fareMessage && <p className="demo-note" role="status">{fareMessage}</p>}
       </section>
-      <section className="booking-card fare-card admin-departures">
+      <section className="booking-card fare-card admin-departures" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
         <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:50 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
@@ -715,14 +730,14 @@ export default function App() {
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
 
-      <section className="booking-card share-qr-card">
+      <section className="booking-card share-qr-card" style={{display: activeAdminSection === "qr" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">04</span><h2>Compartir reservas por QR</h2></div><span className="muted">Acceso para pasajeros</span></div>
         <div className="share-qr-content">
           <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=https%3A%2F%2Fleoniquin.github.io%2FTransportes-Niquin%2F" alt="Código QR para abrir las reservas de Transportes Niquin" loading="lazy"/>
           <div><strong>Escanea y reserva tu asiento</strong><p>Este código abre directamente la página web de Transportes Niquin. Puedes mostrarlo en el terminal, imprimirlo o compartirlo.</p><a href="https://leoniquin.github.io/Transportes-Niquin/" target="_blank" rel="noreferrer">Abrir página de reservas</a></div>
         </div>
       </section>
-      <section className="booking-card cash-dashboard" id="cash-report">
+      <section className="booking-card cash-dashboard" id="cash-report" style={{display: activeAdminSection === "caja" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">04</span><h2><Wallet size={20}/> Caja y movimientos</h2></div><span className="muted">Control diario</span></div>
         {(() => {
           const today=cashMovements.filter(item=>item.date===limaNow.date);
@@ -758,8 +773,8 @@ export default function App() {
           </>;
         })()}
       </section>
-      <section className="booking-card admin-bookings">
-        <div className="section-heading"><div><span className="step">05</span><h2>Reservas de asientos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
+      <section className="booking-card admin-bookings" style={{display: activeAdminSection === "pasajeros" ? "block" : "none"}}>
+        <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{adminReservations.length} registros</span></div>
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
         {adminReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
@@ -773,7 +788,7 @@ export default function App() {
           </div>
         </article>)}
       </section>
-      <section className="booking-card admin-bookings admin-messages">
+      <section className="booking-card admin-bookings admin-messages" style={{display: activeAdminSection === "mensajes" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">06</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
         {adminMessages.length === 0 && <p className="demo-note">Todavía no hay mensajes recibidos.</p>}
         {adminMessages.map(item => <article className="message-row" key={item.id}>
@@ -782,6 +797,10 @@ export default function App() {
           <p className="message-body">{item.message}</p>
           <div className="admin-actions">{item.phone && <a className="small-action" href={`https://wa.me/51${item.phone.replace(/\D/g, "").replace(/^51/, "")}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>}{item.status !== "read" && <button className="small-action secondary" onClick={() => markMessageRead(item)}><CheckCheck size={14}/> Marcar leído</button>}</div>
         </article>)}
+      </section>
+      <section className="booking-card admin-history-card" style={{display: activeAdminSection === "historial" ? "block" : "none"}}>
+        <div className="section-heading"><div><span className="step">08</span><h2><History size={20}/> Historial de viajes</h2></div><span className="muted">{departures.filter(item => item.active !== true).length} anteriores</span></div>
+        {departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).length === 0 ? <p className="demo-note">Todavía no hay viajes anteriores. Las salidas desactivadas aparecerán aquí.</p> : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
       </section>
       <footer>Transportes Niquin – Huamachuco</footer>
     </main>
