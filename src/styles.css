@@ -364,3 +364,12 @@ footer{color:#8ea4b8}
 .reservation-celebration{transform-origin:center;animation:niquin-success-pop .65s cubic-bezier(.2,.85,.25,1) both}
 .reservation-celebration .celebration-check{animation:niquin-float 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Fotografía real del autobús de Transportes Niquin */
+.welcome-photo{background:#17283b;perspective:900px;isolation:isolate}
+.welcome-bus-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center 56%;transform:scale(1.035);animation:niquin-bus-arrive 1.15s cubic-bezier(.2,.8,.2,1) both,niquin-bus-float 7s ease-in-out 1.15s infinite;filter:saturate(1.04) contrast(1.02)}
+.welcome-photo:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(7,18,29,.42));pointer-events:none;z-index:1}
+.welcome-photo-caption{z-index:2}
+@keyframes niquin-bus-arrive{from{opacity:0;transform:translateX(42px) scale(1.12);filter:blur(5px)}to{opacity:1;transform:translateX(0) scale(1.035);filter:blur(0)}}
+@keyframes niquin-bus-float{0%,100%{transform:scale(1.035) translateY(0)}50%{transform:scale(1.055) translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.welcome-bus-image{animation:none;transform:none}}

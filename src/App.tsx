@@ -462,7 +462,7 @@ export default function App() {
     <main className="welcome-screen">
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
-        <div className="welcome-photo"><div className="welcome-mountains"/><div className="welcome-road"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
+        <div className="welcome-photo"><img className="welcome-bus-image" src="./niquin-bus.webp" alt="Autobús Toyota blanco de Transportes Niquin"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
