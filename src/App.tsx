@@ -684,6 +684,13 @@ export default function App() {
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
 
+      <section className="booking-card share-qr-card">
+        <div className="section-heading"><div><span className="step">04</span><h2>Compartir reservas por QR</h2></div><span className="muted">Acceso para pasajeros</span></div>
+        <div className="share-qr-content">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data=https%3A%2F%2Fleoniquin.github.io%2FTransportes-Niquin%2F" alt="Código QR para abrir las reservas de Transportes Niquin" loading="lazy"/>
+          <div><strong>Escanea y reserva tu asiento</strong><p>Este código abre directamente la página web de Transportes Niquin. Puedes mostrarlo en el terminal, imprimirlo o compartirlo.</p><a href="https://leoniquin.github.io/Transportes-Niquin/" target="_blank" rel="noreferrer">Abrir página de reservas</a></div>
+        </div>
+      </section>
       <section className="booking-card cash-dashboard" id="cash-report">
         <div className="section-heading"><div><span className="step">04</span><h2><Wallet size={20}/> Caja y movimientos</h2></div><span className="muted">Control diario</span></div>
         {(() => {
