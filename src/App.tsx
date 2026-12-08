@@ -46,6 +46,28 @@ function speakReservationThanks() {
   } catch (error) { console.info("Voz de confirmación no disponible", error); }
 }
 
+function playDepartureNoticeSound() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const audio = new AudioCtx();
+    const notes = [587.33, 783.99, 987.77];
+    notes.forEach((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const start = audio.currentTime + index * 0.12;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+      oscillator.connect(gain); gain.connect(audio.destination);
+      oscillator.start(start); oscillator.stop(start + 0.27);
+    });
+    window.setTimeout(() => { void audio.close(); }, 900);
+  } catch (error) { console.info("Sonido de salida no disponible", error); }
+}
+
 function playReservationCelebration() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -225,25 +247,28 @@ export default function App() {
     return departureDateValue === now.date && now.time >= "05:00" && now.time <= "12:50";
   };
   const availableDepartures = routeDepartures.filter(item => isReservationWindowOpen(item.date));
-  const selectedDeparture = availableDepartures.find(item => item.date === date);
-  const departureTime = origin === "Huamachuco" ? "1:00 p. m." : "3:30 a. m.";
-  const tripKey = `${origin}-${destination}-${date}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  const nextPublishedDeparture = routeDepartures.find(item => item.date >= limaNow.date);
+  const selectedDeparture = availableDepartures.find(item => item.date === date) || availableDepartures[0];
+  const bookingDate = selectedDeparture?.date || date;
+  const tripKey = `${origin}-${destination}-${bookingDate}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
 
   useEffect(() => {
-    if (date && !availableDepartures.some(item => item.date === date)) {
-      setDate("");
+    const automaticDate = availableDepartures[0]?.date || "";
+    if (date !== automaticDate) {
+      setDate(automaticDate);
       setSelectedSeat(null);
     }
-  }, [date, availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time]);
+  }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction]);
 
   function changeDirection(next: Direction) {
     setDirection(next);
     setOrigin(next === "ida" ? "Turushmalca" : "Huamachuco");
     setDestination(next === "ida" ? "Huamachuco" : "Turushmalca");
     setSelectedSeat(null);
+    playDepartureNoticeSound();
   }
 
   async function loginWithEmail(e: FormEvent<HTMLFormElement>) {
@@ -353,12 +378,12 @@ export default function App() {
   }
 
   async function submitBooking() {
-    if (!passenger.trim() || !phone.trim() || !date || !selectedSeat) {
+    if (!passenger.trim() || !phone.trim() || !bookingDate || !selectedSeat) {
       alert("Completa tu nombre, teléfono, fecha y elige un asiento.");
       return;
     }
     const bookingCheckTime = getLimaDateTime(new Date());
-    if (!selectedDeparture || !isReservationWindowOpen(date, bookingCheckTime)) {
+    if (!selectedDeparture || !isReservationWindowOpen(bookingDate, bookingCheckTime)) {
       alert(direction === "ida"
         ? "Las reservas de ida se pueden hacer desde el día anterior y cierran a las 5:00 a. m. del día de salida."
         : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 12:50 p. m. del día publicado.");
@@ -598,7 +623,17 @@ export default function App() {
           <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
           <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
-          <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><select value={date} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}><option value="">Selecciona una fecha disponible</option>{availableDepartures.map(item => <option key={item.id} value={item.date}>{new Date(item.date + "T12:00:00").toLocaleDateString("es-PE")} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</option>)}</select></label>
+          <div className="date-field departure-notice">
+            <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
+            {nextPublishedDeparture ? <>
+              <div className="departure-notice-card">
+                <span className="departure-notice-kicker">PRÓXIMA SALIDA PROGRAMADA</span>
+                <strong>{new Date(nextPublishedDeparture.date + "T12:00:00").toLocaleDateString("es-PE", { day: "numeric", month: "long" })}</strong>
+                <b>{direction === "ida" ? "¡Este día tendremos salida de ruta!" : "¡Este día tendremos viaje de retorno!"}</b>
+                <small>Hora de salida: {nextPublishedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</small>
+              </div>
+            </> : <div className="departure-notice-card no-departure"><strong>Aún no hay fecha publicada</strong><small>La empresa anunciará aquí la próxima salida.</small></div>}
+          </div>
         </div>
         {availableDepartures.length === 0 && <p className="demo-note">{direction === "ida"
           ? "La ida se habilita desde el día anterior y se cierra a las 5:00 a. m. del día de salida. Revisa las fechas publicadas."
