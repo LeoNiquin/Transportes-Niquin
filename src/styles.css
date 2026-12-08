@@ -522,3 +522,29 @@ footer{color:#8ea4b8}
 @keyframes admin-home-in{from{opacity:0;transform:translateY(15px) rotateX(2deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
 @media(max-width:390px){.admin-module-grid{gap:10px}.admin-module-card{min-height:140px;padding:15px 12px}.admin-module-card strong{font-size:12px}.admin-module-card small{font-size:9px}.admin-module-icon{width:43px;height:43px}}
 @media(prefers-reduced-motion:reduce){.admin-module-home,.admin-module-card,.admin-back-home{animation:none!important;transition:none!important}}
+
+
+/* Acabado 3D y efectos sonoros visuales para la experiencia web de pasajeros */
+.sound-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 11px;border:1px solid #d9e4ee;border-radius:12px;color:#1b3c58;background:linear-gradient(145deg,#fff,#eaf1f7);box-shadow:0 3px 0 #cbd7e1,0 7px 13px #18334d14,inset 0 1px #fff;font-size:9px;font-weight:900;letter-spacing:.7px;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.sound-toggle:active{transform:translateY(2px);box-shadow:0 1px 0 #cbd7e1}
+.app-shell{transform-style:preserve-3d;overflow:hidden}
+.hero{transform-style:preserve-3d;box-shadow:0 13px 30px #142b4017}
+.hero h1{animation:web-title-arrive .8s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 4px 20px #10283b16}
+.hero-route{transform:translateZ(16px);animation:niquin-float 6s ease-in-out infinite}
+.booking-card{position:relative;isolation:isolate;overflow:hidden;box-shadow:0 7px 0 #dce4eb,0 15px 30px #1b354b12,inset 0 1px #fff}
+.booking-card:before{content:"";position:absolute;z-index:-1;inset:-60% auto -60% -55%;width:24%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff90,transparent);transform:skewX(-22deg);opacity:0;transition:opacity .25s ease}
+.booking-card:hover:before{opacity:.75;animation:web-card-glint 1.15s ease}
+.direction-switch button,.continue-button,.contact-whatsapp,.contact-inapp{transform:translateZ(12px);transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.direction-switch button:hover,.continue-button:hover:not(:disabled),.contact-whatsapp:hover,.contact-inapp:hover{transform:translateY(-3px) translateZ(16px);filter:brightness(1.06);box-shadow:0 10px 20px #18334d22}
+.seat{position:relative;overflow:hidden;box-shadow:0 4px 0 #d5dee7,0 8px 13px #20374b12,inset 0 1px #fff}
+.seat:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,#ffffff55,transparent 55%);opacity:.55;pointer-events:none}
+.seat.selected{box-shadow:0 5px 0 #b98120,0 12px 22px #d99e363d,inset 0 1px #fff}
+.seat.occupied{box-shadow:0 3px 0 #b9c4cf,inset 0 1px #fff}
+.bus-layout{transform-style:preserve-3d;box-shadow:0 12px 25px #1a354b14,inset 0 1px #fff;animation:bus-layout-breathe 8s ease-in-out infinite}
+.departure-notice-card{box-shadow:0 6px 0 #091b2c,0 16px 28px #0b1e3038,inset 0 1px #ffffff30}
+.selection-summary{box-shadow:0 6px 0 #d8e1e9,0 12px 22px #1c344b14,inset 0 1px #fff}
+@keyframes web-title-arrive{from{opacity:0;transform:translateY(18px) rotateX(12deg);filter:blur(4px)}to{opacity:1;transform:translateY(0) rotateX(0);filter:blur(0)}}
+@keyframes web-card-glint{0%{left:-55%}100%{left:135%}}
+@keyframes bus-layout-breathe{0%,100%{transform:perspective(1000px) rotateX(0deg)}50%{transform:perspective(1000px) rotateX(.55deg)}}
+@media(max-width:480px){.sound-toggle{min-width:39px;padding:0 9px}.sound-toggle span{font-size:8px}.topbar{gap:9px}.topbar>div:nth-child(2){min-width:0}.topbar>div:nth-child(2) strong{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.hero h1,.hero-route,.booking-card,.bus-layout{animation:none!important}.booking-card:before{display:none}.sound-toggle,.direction-switch button,.continue-button,.contact-whatsapp,.contact-inapp{transition:none!important}}
