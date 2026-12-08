@@ -128,7 +128,8 @@ export default function App() {
   const [origin, setOrigin] = useState("Turushmalca");
   const [destination, setDestination] = useState("Huamachuco");
   const [date, setDate] = useState("");
-  const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
+  const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
+  const [passengerNames, setPassengerNames] = useState<Record<number, string>>({});
   const [passenger, setPassenger] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
   const [activeAdminSection, setActiveAdminSection] = useState("inicio");
@@ -324,7 +325,7 @@ export default function App() {
   const selectedDeparture = availableDepartures.find(item => item.date === date) || availableDepartures[0];
   const bookingDate = selectedDeparture?.date || date;
   const tripKey = journeyLockPrefix(origin, destination, bookingDate);
-  const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
+
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
 
@@ -333,17 +334,17 @@ export default function App() {
       setDirection("vuelta");
       setOrigin("Huamachuco");
       setDestination("Turushmalca");
-      setSelectedSeat(null);
+      setSelectedSeats([]);
     } else if (showIdaOption && direction !== "ida") {
       setDirection("ida");
       setOrigin("Turushmalca");
       setDestination("Huamachuco");
-      setSelectedSeat(null);
+      setSelectedSeats([]);
     }
     const automaticDate = availableDepartures[0]?.date || "";
     if (date !== automaticDate) {
       setDate(automaticDate);
-      setSelectedSeat(null);
+      setSelectedSeats([]);
     }
   }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction, showIdaOption, showReturnOption]);
 
@@ -351,7 +352,7 @@ export default function App() {
     setDirection(next);
     setOrigin(next === "ida" ? "Turushmalca" : "Huamachuco");
     setDestination(next === "ida" ? "Huamachuco" : "Turushmalca");
-    setSelectedSeat(null);
+    setSelectedSeats([]);
     playUiTapSound(); playDepartureNoticeSound();
   }
 
@@ -467,8 +468,8 @@ export default function App() {
   }
 
   async function submitBooking() {
-    if (!passenger.trim() || !phone.trim() || !bookingDate || !selectedSeat) {
-      alert("Completa tu nombre, teléfono, fecha y elige un asiento.");
+    if (!passenger.trim() || !phone.trim() || !bookingDate || selectedSeats.length === 0) {
+      alert("Completa el nombre del responsable, teléfono, fecha y elige al menos un asiento.");
       return;
     }
     const bookingCheckTime = getLimaDateTime(new Date());
@@ -482,33 +483,43 @@ export default function App() {
       alert("Este trayecto todavía no tiene una tarifa configurada. Comunícate con la empresa.");
       return;
     }
-    const lockId = `${tripKey}-seat-${selectedSeat}`;
-    if (seatLocks[lockId] || findJourneySeatLock(selectedSeat, bookingDate, origin, destination)) {
-      setBookingMessage("Este asiento ya está separado en este viaje. Por favor, elige otro.");
+    const occupiedSeats = selectedSeats.filter(seat => {
+      const lockId = `${tripKey}-seat-${seat}`;
+      return seatLocks[lockId] || findJourneySeatLock(seat, bookingDate, origin, destination);
+    });
+    if (occupiedSeats.length) {
+      setBookingMessage(`Los asientos ${occupiedSeats.join(", ")} ya fueron ocupados. Actualiza tu selección.`);
+      setSelectedSeats(current => current.filter(seat => !occupiedSeats.includes(seat)));
       return;
     }
+    const missingNames = selectedSeats.filter((seat, index) => !(passengerNames[seat]?.trim() || (index === 0 ? passenger.trim() : "")));
+    if (missingNames.length) { setBookingMessage(`Escribe el nombre del pasajero para los asientos ${missingNames.join(", ")}.`); return; }
     setBookingSaving(true);
     setBookingMessage("");
     try {
-      const reservationId = doc(collection(db, "reservations")).id;
       const batch = writeBatch(db);
-      batch.set(doc(db, "seatLocks", lockId), {
-        route: `${origin} → ${destination}`, origin, destination, date: bookingDate,
-        seat: selectedSeat, status: "reserved_unpaid", reservationId,
-        createdAt: serverTimestamp()
-      });
-      batch.set(doc(db, "reservations", reservationId), {
-        passenger: passenger.trim(), phone: phone.trim(), origin, destination,
-        route: `${origin} → ${destination}`, date: bookingDate, seat: selectedSeat,
-        amount: Number(currentFare), status: "reserved_unpaid",
-        paymentStatus: "unpaid", lockId, createdAt: serverTimestamp()
+      selectedSeats.forEach((seat, index) => {
+        const reservationId = doc(collection(db, "reservations")).id;
+        const lockId = `${tripKey}-seat-${seat}`;
+        const passengerName = passengerNames[seat]?.trim() || (index === 0 ? passenger.trim() : "");
+        batch.set(doc(db, "seatLocks", lockId), {
+          route: `${origin} → ${destination}`, origin, destination, date: bookingDate,
+          seat, status: "reserved_unpaid", reservationId, createdAt: serverTimestamp()
+        });
+        batch.set(doc(db, "reservations", reservationId), {
+          passenger: passengerName, bookingContact: passenger.trim(), phone: phone.trim(), origin, destination,
+          route: `${origin} → ${destination}`, date: bookingDate, seat,
+          amount: Number(currentFare), status: "reserved_unpaid", paymentStatus: "unpaid", lockId,
+          groupBooking: selectedSeats.length > 1, groupSize: selectedSeats.length, createdAt: serverTimestamp()
+        });
       });
       await batch.commit();
-      setBookingMessage("¡Tu asiento quedó separado correctamente! No se realizó ningún pago. La empresa podrá confirmar o liberar la reserva.");
+      setBookingMessage(`¡Se separaron correctamente ${selectedSeats.length} asiento(s)! Total: S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}. No se realizó ningún pago.`);
       setReservationCelebration(true);
       playReservationCelebration();
       window.setTimeout(() => setReservationCelebration(false), 9000);
-      setSelectedSeat(null);
+      setSelectedSeats([]);
+      setPassengerNames({});
       setPassenger("");
       setPhone("");
     } catch (error) {
@@ -658,8 +669,8 @@ export default function App() {
     const lockId = `${tripKey}-seat-${n}`;
     const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
     const blocked = !!lock;
-    return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeat(n); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : "disponible"}`}>
-      <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : position}</small>
+    return <button key={n} className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeats(current => current.includes(n) ? current.filter(seat => seat !== n) : [...current, n].sort((a,b) => a-b)); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}>
+      <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : selectedSeats.includes(n) ? "ELEGIDO" : position}</small>
       <b>{n.toString().padStart(2,"0")}</b>
     </button>;
   };
@@ -851,9 +862,9 @@ export default function App() {
           {!showIdaOption && !showReturnOption && <span className="demo-note">Las reservas están temporalmente cerradas.</span>}
         </div>
         <div className="field-grid">
-          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);playUiTapSound(); playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
-          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);playUiTapSound(); playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
@@ -875,7 +886,7 @@ export default function App() {
               : "No hay una salida de retorno publicada para hoy."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
-        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">15 asientos para pasajeros</span></div>
+        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige uno o varios asientos</h2></div><span className="muted">15 asientos para pasajeros</span></div>
         <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
         <div className="bus-layout">
           <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
@@ -898,10 +909,11 @@ export default function App() {
         </div>
         <p className="demo-note">Los asientos 01 y 02 van junto al conductor. Detrás hay tres filas de 3 asientos y una última fila de 4. Los asientos 03, 06, 09 y 12 son ventana izquierda; 05, 08, 11 y 14 corresponden al lado derecho. Los asientos separados se actualizan automáticamente.</p>
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
-        <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
+        <label className="passenger-field"><span>Nombre del responsable de la reserva</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
-        <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
-        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
+        <div className="group-passenger-fields">{selectedSeats.length > 0 && <><div className="group-selection-title"><strong>{selectedSeats.length} asiento(s) seleccionados</strong><span>Indica quién ocupará cada asiento.</span></div>{selectedSeats.map((seat, index) => <label className="passenger-field" key={seat}><span>Pasajero del asiento {seat.toString().padStart(2,"0")}</span><input value={passengerNames[seat] ?? (index === 0 ? passenger : "")} onChange={e => setPassengerNames(current => ({...current, [seat]: e.target.value}))} placeholder="Nombre completo del pasajero"/></label>)}</>}</div>
+        <div className="selection-summary"><div><span>Asientos elegidos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total ({selectedSeats.length} × S/ {Number(currentFare || 0).toFixed(2)})</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? `S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}` : "Por confirmar"}</strong></div></div>
+        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : `Separar ${selectedSeats.length || ""} asiento(s)`} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
         {reservationCelebration && createPortal(<div className="reservation-celebration" role="status" aria-live="polite">
           <div className="celebration-content">
