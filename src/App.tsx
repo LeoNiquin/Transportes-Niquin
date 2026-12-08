@@ -214,20 +214,17 @@ export default function App() {
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
   const routeDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
-  const firstUpcomingDeparture = routeDepartures.find(item => item.date >= limaNow.date);
-  const [limaYear, limaMonth, limaDay] = limaNow.date.split("-").map(Number);
-  const tomorrowLimaDate = new Date(Date.UTC(limaYear, limaMonth - 1, limaDay + 1)).toISOString().slice(0, 10);
-  let availableDepartures: any[] = [];
-  // Una salida futura se muestra desde el día anterior, no varios días antes.
-  if (firstUpcomingDeparture && firstUpcomingDeparture.date === tomorrowLimaDate) {
-    availableDepartures = [firstUpcomingDeparture];
-  } else if (firstUpcomingDeparture && firstUpcomingDeparture.date === limaNow.date) {
-    if (limaNow.time < "12:30") availableDepartures = [firstUpcomingDeparture];
-    else if (limaNow.time >= "17:00") {
-      const nextDeparture = routeDepartures.find(item => item.date > limaNow.date);
-      if (nextDeparture) availableDepartures = [nextDeparture];
+  const isReservationWindowOpen = (departureDateValue: string, now = limaNow) => {
+    if (direction === "ida") {
+      const [year, month, day] = now.date.split("-").map(Number);
+      const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+      // Ida: disponible desde el día anterior y hasta antes de las 5:00 a. m. del día de salida.
+      return departureDateValue === tomorrow || (departureDateValue === now.date && now.time < "05:00");
     }
-  }
+    // Retorno: solo el mismo día publicado, entre las 5:00 a. m. y las 12:50 p. m.
+    return departureDateValue === now.date && now.time >= "05:00" && now.time <= "12:50";
+  };
+  const availableDepartures = routeDepartures.filter(item => isReservationWindowOpen(item.date));
   const selectedDeparture = availableDepartures.find(item => item.date === date);
   const departureTime = origin === "Huamachuco" ? "1:00 p. m." : "3:30 a. m.";
   const tripKey = `${origin}-${destination}-${date}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
@@ -360,8 +357,11 @@ export default function App() {
       alert("Completa tu nombre, teléfono, fecha y elige un asiento.");
       return;
     }
-    if (!selectedDeparture) {
-      alert(limaNow.time >= "12:30" && limaNow.time < "17:00" ? "Las reservas de hoy están cerradas. La próxima fecha se habilitará a las 5:00 p. m." : "No hay una salida abierta para esa ruta y fecha. Elige la fecha disponible.");
+    const bookingCheckTime = getLimaDateTime(new Date());
+    if (!selectedDeparture || !isReservationWindowOpen(date, bookingCheckTime)) {
+      alert(direction === "ida"
+        ? "Las reservas de ida se pueden hacer desde el día anterior y cierran a las 5:00 a. m. del día de salida."
+        : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 12:50 p. m. del día publicado.");
       return;
     }
     if (!currentFare || Number(currentFare) <= 0) {
@@ -538,7 +538,7 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures">
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica únicamente los días que habrá viaje. Horario de ida: 3:30 a. m. · Horario de retorno: 1:00 p. m.</p>
+        <p className="demo-note">Publica las fechas de cada ruta. La ida se reserva desde el día anterior hasta las 5:00 a. m. del día de salida. El retorno se habilita ese mismo día de 5:00 a. m. a 12:50 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{routePairs.map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.direction === "Ida" ? "3:30 a. m." : "1:00 p. m."}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
@@ -600,7 +600,13 @@ export default function App() {
           <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <label className="date-field"><span><CalendarDays size={15}/> Fecha de viaje</span><select value={date} onChange={e => {setDate(e.target.value);setSelectedSeat(null);}}><option value="">Selecciona una fecha disponible</option>{availableDepartures.map(item => <option key={item.id} value={item.date}>{new Date(item.date + "T12:00:00").toLocaleDateString("es-PE")} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</option>)}</select></label>
         </div>
-        {availableDepartures.length === 0 && <p className="demo-note">{firstUpcomingDeparture?.date === limaNow.date && limaNow.time >= "12:30" && limaNow.time < "17:00" ? "Las reservas para la salida de hoy cerraron a las 12:30 p. m. La próxima fecha se habilitará a las 5:00 p. m." : "No hay una salida disponible para reservar en este momento. La próxima fecha aparecerá cuando se habilite el periodo de reservas."}</p>}
+        {availableDepartures.length === 0 && <p className="demo-note">{direction === "ida"
+          ? "La ida se habilita desde el día anterior y se cierra a las 5:00 a. m. del día de salida. Revisa las fechas publicadas."
+          : limaNow.time < "05:00"
+            ? "Las reservas de retorno se abrirán a las 5:00 a. m. del día publicado."
+            : limaNow.time > "12:50"
+              ? "Las reservas de retorno cerraron a las 12:50 p. m. Revisa la próxima fecha publicada."
+              : "No hay una salida de retorno publicada para hoy."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige tu asiento</h2></div><span className="muted">15 asientos para pasajeros</span></div>
