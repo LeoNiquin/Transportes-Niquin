@@ -404,13 +404,13 @@ export default function App() {
       const reservationId = doc(collection(db, "reservations")).id;
       const batch = writeBatch(db);
       batch.set(doc(db, "seatLocks", lockId), {
-        route: `${origin} → ${destination}`, origin, destination, date,
+        route: `${origin} → ${destination}`, origin, destination, date: bookingDate,
         seat: selectedSeat, status: "reserved_unpaid", reservationId,
         createdAt: serverTimestamp()
       });
       batch.set(doc(db, "reservations", reservationId), {
         passenger: passenger.trim(), phone: phone.trim(), origin, destination,
-        route: `${origin} → ${destination}`, date, seat: selectedSeat,
+        route: `${origin} → ${destination}`, date: bookingDate, seat: selectedSeat,
         amount: Number(currentFare), status: "reserved_unpaid",
         paymentStatus: "unpaid", lockId, createdAt: serverTimestamp()
       });
@@ -620,9 +620,9 @@ export default function App() {
           <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>RETORNO</button>
         </div>
         <div className="field-grid">
-          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
-          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
