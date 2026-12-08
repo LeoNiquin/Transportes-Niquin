@@ -669,7 +669,6 @@ export default function App() {
         <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
         <label className="passenger-field"><span>Nombre completo</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
-        <div className="booking-choice"><strong>Modalidad de reserva</strong><p>Por ahora, la aplicación permite únicamente separar el asiento sin realizar ningún pago. El pago se coordinará posteriormente con la empresa.</p></div>
         <div className="selection-summary"><div><span>Tu asiento</span><strong>{selectedSeat ? `N.º ${selectedSeat.toString().padStart(2,"0")}` : "Sin elegir"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Importe</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
