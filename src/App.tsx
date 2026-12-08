@@ -459,8 +459,8 @@ export default function App() {
       return;
     }
     const lockId = `${tripKey}-seat-${selectedSeat}`;
-    if (seatLocks[lockId]) {
-      setBookingMessage("Este asiento ya está separado. Por favor, elige otro.");
+    if (seatLocks[lockId] || findJourneySeatLock(selectedSeat, bookingDate, origin, destination)) {
+      setBookingMessage("Este asiento ya está separado en este viaje. Por favor, elige otro.");
       return;
     }
     setBookingSaving(true);
@@ -564,7 +564,7 @@ export default function App() {
     const tripKey=journeyLockPrefix(saleOrigin,saleDestination,cashSaleDate);
     const lockId=`${tripKey}-seat-${seat}`;
     if(!cashSaleDate || !cashSalePassenger.trim() || !Number.isInteger(seat) || seat<1 || seat>15 || !Number.isFinite(amount) || amount<=0){setCashSaleFeedback("Completa fecha, pasajero, asiento e importe válido.");return;}
-    if(seatLocks[lockId]){setCashSaleFeedback("Ese asiento ya está ocupado o reservado para esa ruta y fecha.");return;}
+    if(seatLocks[lockId] || findJourneySeatLock(seat,cashSaleDate,saleOrigin,saleDestination)){setCashSaleFeedback("Ese asiento ya está ocupado o reservado en este viaje y fecha.");return;}
     if(!window.confirm(`¿Registrar la venta del asiento ${seat} a ${cashSalePassenger.trim()} por S/ ${amount.toFixed(2)}?`))return;
     setCashSaleSaving(true);setCashSaleFeedback("");
     try{
@@ -621,9 +621,18 @@ export default function App() {
   }
 
 
+  const findJourneySeatLock = (seat: number, tripDate: string, tripOrigin: string, tripDestination: string) => {
+    const wantedDirection = journeyDirection(tripOrigin, tripDestination);
+    return Object.entries(seatLocks).find(([, lock]: [string, any]) =>
+      lock.date === tripDate && Number(lock.seat) === seat &&
+      typeof lock.origin === "string" && typeof lock.destination === "string" &&
+      journeyDirection(lock.origin, lock.destination) === wantedDirection
+    )?.[1];
+  };
+
   const renderSeat = (n: number, position: string) => {
     const lockId = `${tripKey}-seat-${n}`;
-    const lock = seatLocks[lockId];
+    const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
     const blocked = !!lock;
     return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : "disponible"}`}>
       <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : position}</small>
