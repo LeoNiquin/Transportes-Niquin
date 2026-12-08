@@ -23,6 +23,19 @@ const routePairs = [
 type FareMap = Record<string, string>;
 const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
+// Todos los puntos intermedios comparten el mismo viaje y los mismos 15 asientos.
+function journeyDirection(origin: string, destination: string): Direction {
+  return origin === "Huamachuco" ? "vuelta" : "ida";
+}
+function journeyLockPrefix(origin: string, destination: string, date: string) {
+  const direction = journeyDirection(origin, destination);
+  const route = direction === "ida" ? "Turushmalca-Huamachuco" : "Huamachuco-Turushmalca";
+  return `${route}-${date}`.toLowerCase();
+}
+function journeyDepartureId(origin: string, destination: string, date: string) {
+  return journeyLockPrefix(origin, destination, date);
+}
+
 function getLimaDateTime(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
@@ -253,7 +266,11 @@ export default function App() {
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
-  const routeDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
+  const routeDepartures = departures.filter(item => item.active === true &&
+    item.date &&
+    ((direction === "ida" && item.origin === "Turushmalca" && item.destination === "Huamachuco") ||
+     (direction === "vuelta" && item.origin === "Huamachuco" && item.destination === "Turushmalca"))
+  ).sort((a,b) => a.date.localeCompare(b.date));
   const isReservationWindowOpen = (departureDateValue: string, now = limaNow, reservationDirection: Direction = direction) => {
     if (reservationDirection === "ida") {
       const [year, month, day] = now.date.split("-").map(Number);
@@ -282,7 +299,7 @@ export default function App() {
   const nextPublishedDeparture = routeDepartures.find(item => item.date >= limaNow.date);
   const selectedDeparture = availableDepartures.find(item => item.date === date) || availableDepartures[0];
   const bookingDate = selectedDeparture?.date || date;
-  const tripKey = `${origin}-${destination}-${bookingDate}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  const tripKey = journeyLockPrefix(origin, destination, bookingDate);
   const seatLockId = selectedSeat ? `${tripKey}-seat-${selectedSeat}` : "";
   const routeOptions = useMemo(() => direction === "ida" ? stops : ["Huamachuco"], [direction]);
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
@@ -404,11 +421,16 @@ export default function App() {
   async function saveDeparture() {
     if (!departureDate) { setDepartureMessage("Selecciona la fecha de salida."); return; }
     const [departureOrigin, departureDestination] = departureRoute.split("|");
-    const id = `${departureOrigin}-${departureDestination}-${departureDate}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const isReturn = departureOrigin === "Huamachuco";
+    const journeyOrigin = isReturn ? "Huamachuco" : "Turushmalca";
+    const journeyDestination = isReturn ? "Turushmalca" : "Huamachuco";
+    const id = journeyDepartureId(journeyOrigin, journeyDestination, departureDate);
     setDepartureSaving(true); setDepartureMessage("");
     try {
-      await setDoc(doc(db, "departures", id), { origin: departureOrigin, destination: departureDestination, route: `${departureOrigin} → ${departureDestination}`, date: departureDate, time: departureOrigin === "Huamachuco" ? "13:00" : "03:30", active: true, updatedAt: serverTimestamp() });
-      setDepartureMessage("Salida publicada. Ya está disponible para que los pasajeros puedan reservar.");
+      await setDoc(doc(db, "departures", id), { origin: journeyOrigin, destination: journeyDestination, route: `${journeyOrigin} → ${journeyDestination}`, date: departureDate, time: isReturn ? "13:00" : "03:30", active: true, stops: isReturn ? ["Huamachuco", ...stops] : [...stops, "Huamachuco"], updatedAt: serverTimestamp() });
+      setDepartureMessage(isReturn
+        ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 15 asientos."
+        : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 15 asientos.");
       setDepartureDate("");
     } catch (error) { setDepartureMessage(`No se pudo publicar la salida: ${(error as {code?:string}).code || "error"}.`); }
     finally { setDepartureSaving(false); }
@@ -539,7 +561,7 @@ export default function App() {
   async function registerWalkInSale() {
     const amount=Number(cashSaleAmount || fares[cashSaleRoute] || 0), seat=Number(cashSaleSeat);
     const [saleOrigin,saleDestination]=cashSaleRoute.split("|");
-    const tripKey=`${saleOrigin}-${saleDestination}-${cashSaleDate}`.toLowerCase().replace(/[^a-z0-9-]/g,"-");
+    const tripKey=journeyLockPrefix(saleOrigin,saleDestination,cashSaleDate);
     const lockId=`${tripKey}-seat-${seat}`;
     if(!cashSaleDate || !cashSalePassenger.trim() || !Number.isInteger(seat) || seat<1 || seat>15 || !Number.isFinite(amount) || amount<=0){setCashSaleFeedback("Completa fecha, pasajero, asiento e importe válido.");return;}
     if(seatLocks[lockId]){setCashSaleFeedback("Ese asiento ya está ocupado o reservado para esa ruta y fecha.");return;}
@@ -674,8 +696,8 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures">
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica las fechas de cada ruta. La ida se reserva desde el día anterior hasta las 5:00 a. m. del día de salida. El retorno se habilita ese mismo día de 5:00 a. m. a 12:50 p. m.</p>
-        <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{routePairs.map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.direction === "Ida" ? "3:30 a. m." : "1:00 p. m."}</option>)}</select></label>
+        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:50 p. m.</p>
+        <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
         {departureMessage && <p className="booking-feedback">{departureMessage}</p>}
