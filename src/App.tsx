@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
-import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck } from "lucide-react";
+import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2 } from "lucide-react";
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 
@@ -138,6 +138,22 @@ export default function App() {
   const [departureMessage, setDepartureMessage] = useState("");
   const [adminReservations, setAdminReservations] = useState<any[]>([]);
   const [adminMessages, setAdminMessages] = useState<any[]>([]);
+  const [cashMovements, setCashMovements] = useState<any[]>([]);
+  const [cashClosures, setCashClosures] = useState<any[]>([]);
+  const [cashType, setCashType] = useState<"income" | "expense">("income");
+  const [cashCategory, setCashCategory] = useState("Otros ingresos");
+  const [cashDescription, setCashDescription] = useState("");
+  const [cashAmount, setCashAmount] = useState("");
+  const [cashSaving, setCashSaving] = useState(false);
+  const [cashFeedback, setCashFeedback] = useState("");
+  const [cashSaleRoute, setCashSaleRoute] = useState(routePairs[0].key);
+  const [cashSaleDate, setCashSaleDate] = useState(() => getLimaDateTime(new Date()).date);
+  const [cashSaleSeat, setCashSaleSeat] = useState("1");
+  const [cashSalePassenger, setCashSalePassenger] = useState("");
+  const [cashSalePhone, setCashSalePhone] = useState("");
+  const [cashSaleAmount, setCashSaleAmount] = useState("");
+  const [cashSaleSaving, setCashSaleSaving] = useState(false);
+  const [cashSaleFeedback, setCashSaleFeedback] = useState("");
   const [contactOpen, setContactOpen] = useState(false);
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -227,10 +243,12 @@ export default function App() {
     const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
       setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
     });
+    const stopCash = onSnapshot(collection(db, "cashMovements"), snapshot => setCashMovements(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
+    const stopClosures = onSnapshot(collection(db, "cashClosures"), snapshot => setCashClosures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
     const stopMessages = onSnapshot(collection(db, "contactMessages"), snapshot => {
       setAdminMessages(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as any)).sort((a: any,b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
     });
-    return () => { stopReservations(); stopMessages(); };
+    return () => { stopReservations(); stopMessages(); stopCash(); stopClosures(); };
   }, [authUser]);
 
   const currentFare = fares[`${origin}|${destination}`];
@@ -494,6 +512,60 @@ export default function App() {
     }
   }
 
+
+  async function addCashMovement() {
+    const amount = Number(cashAmount);
+    if (!cashDescription.trim() || !Number.isFinite(amount) || amount <= 0) { setCashFeedback("Escribe el concepto y un importe válido mayor que cero."); return; }
+    setCashSaving(true); setCashFeedback("");
+    try {
+      await setDoc(doc(collection(db, "cashMovements")), { type: cashType, category: cashCategory, description: cashDescription.trim(), amount, date: limaNow.date, source: "manual", createdAt: serverTimestamp(), createdBy: authUser?.uid || "" });
+      setCashDescription(""); setCashAmount(""); setCashFeedback("Movimiento registrado correctamente.");
+    } catch { setCashFeedback("No se pudo guardar. Verifica los permisos de Firestore."); }
+    finally { setCashSaving(false); }
+  }
+
+  async function registerReservationPayment(item: any) {
+    if (item.paymentStatus === "paid") return;
+    if (!window.confirm(`¿Registrar el pago de S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger}?`)) return;
+    try {
+      const batch = writeBatch(db), movementRef = doc(collection(db, "cashMovements"));
+      batch.set(movementRef, { type:"income", category:"Pasaje", description:`Pago de reserva · ${item.passenger} · ${item.route} · Asiento ${item.seat}`, amount:Number(item.amount||0), date:limaNow.date, source:"reservation_payment", reservationId:item.id, passenger:item.passenger, route:item.route, seat:item.seat, createdAt:serverTimestamp(), createdBy:authUser?.uid||"" });
+      batch.update(doc(db,"reservations",item.id), { paymentStatus:"paid", status:"confirmed", paymentRecordedAt:serverTimestamp(), updatedAt:serverTimestamp() });
+      await batch.commit();
+    } catch { alert("No se pudo registrar el pago. Comprueba la conexión y los permisos."); }
+  }
+
+  async function registerWalkInSale() {
+    const amount=Number(cashSaleAmount || fares[cashSaleRoute] || 0), seat=Number(cashSaleSeat);
+    const [saleOrigin,saleDestination]=cashSaleRoute.split("|");
+    const tripKey=`${saleOrigin}-${saleDestination}-${cashSaleDate}`.toLowerCase().replace(/[^a-z0-9-]/g,"-");
+    const lockId=`${tripKey}-seat-${seat}`;
+    if(!cashSaleDate || !cashSalePassenger.trim() || !Number.isInteger(seat) || seat<1 || seat>15 || !Number.isFinite(amount) || amount<=0){setCashSaleFeedback("Completa fecha, pasajero, asiento e importe válido.");return;}
+    if(seatLocks[lockId]){setCashSaleFeedback("Ese asiento ya está ocupado o reservado para esa ruta y fecha.");return;}
+    if(!window.confirm(`¿Registrar la venta del asiento ${seat} a ${cashSalePassenger.trim()} por S/ ${amount.toFixed(2)}?`))return;
+    setCashSaleSaving(true);setCashSaleFeedback("");
+    try{
+      const reservationRef=doc(collection(db,"reservations")), movementRef=doc(collection(db,"cashMovements")), batch=writeBatch(db);
+      batch.set(doc(db,"seatLocks",lockId),{route:`${saleOrigin} → ${saleDestination}`,origin:saleOrigin,destination:saleDestination,date:cashSaleDate,seat,status:"confirmed",reservationId:reservationRef.id,source:"walk_in",createdAt:serverTimestamp()});
+      batch.set(reservationRef,{passenger:cashSalePassenger.trim(),phone:cashSalePhone.trim(),origin:saleOrigin,destination:saleDestination,route:`${saleOrigin} → ${saleDestination}`,date:cashSaleDate,seat,amount,status:"confirmed",paymentStatus:"paid",lockId,source:"walk_in",createdAt:serverTimestamp(),paymentRecordedAt:serverTimestamp()});
+      batch.set(movementRef,{type:"income",category:"Pasaje",description:`Venta directa · ${cashSalePassenger.trim()} · ${saleOrigin} → ${saleDestination} · Asiento ${seat}`,amount,date:limaNow.date,source:"walk_in",reservationId:reservationRef.id,passenger:cashSalePassenger.trim(),route:`${saleOrigin} → ${saleDestination}`,seat,createdAt:serverTimestamp(),createdBy:authUser?.uid||""});
+      await batch.commit();setCashSalePassenger("");setCashSalePhone("");setCashSaleAmount("");setCashSaleFeedback("Venta directa registrada. El asiento quedó ocupado y el dinero ingresó a caja.");
+    }catch{setCashSaleFeedback("No se pudo registrar. Verifica permisos de Firestore.");}finally{setCashSaleSaving(false);}
+  }
+
+  async function closeCashDay() {
+    const rows=cashMovements.filter(item=>item.date===limaNow.date), income=rows.filter(item=>item.type==="income").reduce((n,item)=>n+Number(item.amount||0),0), expense=rows.filter(item=>item.type==="expense").reduce((n,item)=>n+Number(item.amount||0),0);
+    if(!window.confirm(`¿Cerrar caja? Ingresos S/ ${income.toFixed(2)} · Egresos S/ ${expense.toFixed(2)} · Saldo S/ ${(income-expense).toFixed(2)}`))return;
+    try{await setDoc(doc(db,"cashClosures",limaNow.date),{date:limaNow.date,income,expense,balance:income-expense,movementCount:rows.length,closedAt:serverTimestamp(),closedBy:authUser?.uid||""});setCashFeedback("Cierre diario guardado.");}catch{setCashFeedback("No se pudo guardar el cierre. Revisa permisos.");}
+  }
+
+  function exportCashCsv() {
+    const rows=[["Fecha","Tipo","Categoría","Concepto","Importe (S/)","Origen"],...cashMovements.map(item=>[item.date||"",item.type==="income"?"Ingreso":"Egreso",item.category||"",item.description||"",Number(item.amount||0).toFixed(2),item.source||"manual"])];
+    const csv="\\uFEFF"+rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(";")).join("\\r\\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");a.href=url;a.download=`caja-transportes-niquin-${limaNow.date}.csv`;a.click();URL.revokeObjectURL(url);
+  }
+  async function deleteCashMovement(item:any){if(!window.confirm("¿Eliminar este movimiento? El saldo se recalculará."))return;try{await deleteDoc(doc(db,"cashMovements",item.id));}catch{alert("No se pudo eliminar el movimiento.");}}
+
   async function deleteReservation(item: any) {
     const passengerName = item.passenger || "este pasajero";
     if (!window.confirm(`¿Eliminar definitivamente la reserva de ${passengerName}, asiento ${item.seat}? Esta acción no se puede deshacer.`)) return;
@@ -610,15 +682,52 @@ export default function App() {
         {departures.filter(item => item.active === true).sort((a,b) => a.date.localeCompare(b.date)).map(item => <div className="departure-row" key={item.id}><div><strong>{item.route}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><button className="small-action danger" onClick={() => removeDeparture(item)}>Desactivar</button></div>)}
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
+
+      <section className="booking-card cash-dashboard" id="cash-report">
+        <div className="section-heading"><div><span className="step">04</span><h2><Wallet size={20}/> Caja y movimientos</h2></div><span className="muted">Control diario</span></div>
+        {(() => {
+          const today=cashMovements.filter(item=>item.date===limaNow.date);
+          const income=today.filter(item=>item.type==="income").reduce((n,item)=>n+Number(item.amount||0),0);
+          const expense=today.filter(item=>item.type==="expense").reduce((n,item)=>n+Number(item.amount||0),0);
+          const allIncome=cashMovements.filter(item=>item.type==="income").reduce((n,item)=>n+Number(item.amount||0),0);
+          const allExpense=cashMovements.filter(item=>item.type==="expense").reduce((n,item)=>n+Number(item.amount||0),0);
+          return <>
+            <div className="cash-summary-grid"><article><span>Ingresos de hoy</span><strong>S/ {income.toFixed(2)}</strong></article><article><span>Egresos de hoy</span><strong>S/ {expense.toFixed(2)}</strong></article><article><span>Saldo de hoy</span><strong>S/ {(income-expense).toFixed(2)}</strong></article><article><span>Saldo acumulado</span><strong>S/ {(allIncome-allExpense).toFixed(2)}</strong></article></div>
+            <div className="cash-subpanel"><h3><PlusCircle size={17}/> Registrar ingreso o egreso</h3>
+              <div className="cash-form-grid">
+                <label className="passenger-field"><span>Movimiento</span><select value={cashType} onChange={e=>{const v=e.target.value as "income"|"expense";setCashType(v);setCashCategory(v==="income"?"Otros ingresos":"Combustible");}}><option value="income">Ingreso</option><option value="expense">Egreso</option></select></label>
+                <label className="passenger-field"><span>Categoría</span><select value={cashCategory} onChange={e=>setCashCategory(e.target.value)}>{(cashType==="income"?["Otros ingresos","Pasaje","Encomiendas","Otros cobros"]:["Combustible","Mantenimiento","Alimentación","Peajes","Repuestos","Otros gastos"]).map(v=><option key={v}>{v}</option>)}</select></label>
+                <label className="passenger-field"><span>Concepto / detalle</span><input value={cashDescription} onChange={e=>setCashDescription(e.target.value)} placeholder="Ej. compra de aceite"/></label>
+                <label className="passenger-field"><span>Importe (S/)</span><input type="number" min="0.01" step="0.01" value={cashAmount} onChange={e=>setCashAmount(e.target.value)} placeholder="0.00"/></label>
+              </div><button className="continue-button" onClick={addCashMovement} disabled={cashSaving}>{cashSaving?"Guardando...":"Guardar movimiento"}</button>{cashFeedback&&<p className="booking-feedback" role="status">{cashFeedback}</p>}
+            </div>
+            <div className="cash-subpanel"><h3><BusFront size={17}/> Venta directa de pasaje (sin reserva web)</h3><p className="demo-note">Registra al pasajero que llegó directamente. El pago entra a caja y el asiento queda ocupado para evitar una doble venta.</p>
+              <div className="cash-form-grid">
+                <label className="passenger-field"><span>Ruta</span><select value={cashSaleRoute} onChange={e=>{setCashSaleRoute(e.target.value);setCashSaleAmount(fares[e.target.value]||"");}}>{routePairs.map(route=><option key={route.key} value={route.key}>{route.origin} → {route.destination}</option>)}</select></label>
+                <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={cashSaleDate} onChange={e=>setCashSaleDate(e.target.value)}/></label>
+                <label className="passenger-field"><span>Asiento</span><select value={cashSaleSeat} onChange={e=>setCashSaleSeat(e.target.value)}>{seats.map(n=><option key={n} value={n}>Asiento {n}</option>)}</select></label>
+                <label className="passenger-field"><span>Nombre del pasajero</span><input value={cashSalePassenger} onChange={e=>setCashSalePassenger(e.target.value)} placeholder="Nombre completo"/></label>
+                <label className="passenger-field"><span>Teléfono (opcional)</span><input value={cashSalePhone} onChange={e=>setCashSalePhone(e.target.value)} placeholder="Celular"/></label>
+                <label className="passenger-field"><span>Pasaje cobrado (S/)</span><input type="number" min="0.01" step="0.01" value={cashSaleAmount} onChange={e=>setCashSaleAmount(e.target.value)} placeholder={fares[cashSaleRoute]||"0.00"}/></label>
+              </div><button className="continue-button" onClick={registerWalkInSale} disabled={cashSaleSaving}>{cashSaleSaving?"Registrando...":"Registrar venta e ingresar a caja"}</button>{cashSaleFeedback&&<p className="booking-feedback" role="status">{cashSaleFeedback}</p>}
+            </div>
+            <div className="cash-toolbar"><button className="small-action" onClick={closeCashDay}><Wallet size={14}/> Cerrar caja del día</button><button className="small-action secondary" onClick={exportCashCsv}><FileSpreadsheet size={14}/> Exportar Excel (CSV)</button><button className="small-action secondary" onClick={()=>window.print()}><Printer size={14}/> Imprimir / PDF</button></div>
+            <h3 className="departure-list-title">Historial de movimientos</h3>
+            {cashMovements.length===0?<p className="demo-note">Todavía no hay movimientos en caja.</p>:cashMovements.map(item=><article className="cash-movement-row" key={item.id}><div><strong>{item.description||item.category}</strong><span>{item.date} · {item.category} · {item.type==="income"?"Ingreso":"Egreso"}</span></div><b className={item.type==="income"?"cash-positive":"cash-negative"}>{item.type==="income"?"+":"−"} S/ {Number(item.amount||0).toFixed(2)}</b><button className="small-action danger" onClick={()=>deleteCashMovement(item)} aria-label="Eliminar movimiento"><Trash2 size={14}/></button></article>)}
+            <h3 className="departure-list-title">Cierres diarios</h3>
+            {cashClosures.length===0?<p className="demo-note">Todavía no se ha cerrado ninguna caja.</p>:cashClosures.map(item=><div className="cash-closure-row" key={item.id}><strong>{item.date}</strong><span>Ingresos S/ {Number(item.income||0).toFixed(2)} · Egresos S/ {Number(item.expense||0).toFixed(2)} · Saldo S/ {Number(item.balance||0).toFixed(2)}</span></div>)}
+          </>;
+        })()}
+      </section>
       <section className="booking-card admin-bookings">
-        <div className="section-heading"><div><span className="step">04</span><h2>Reservas de asientos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
+        <div className="section-heading"><div><span className="step">05</span><h2>Reservas de asientos</h2></div><span className="muted">{adminReservations.length} registros</span></div>
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
         {adminReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
-          <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · Sin pago registrado</p>
+          <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "Pendiente de pago"}</p>
           <div className="admin-actions">
-            <button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
+            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Registrar pago en caja</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
             <button className="small-action danger" onClick={() => deleteReservation(item)}>Eliminar reserva</button>
@@ -626,7 +735,7 @@ export default function App() {
         </article>)}
       </section>
       <section className="booking-card admin-bookings admin-messages">
-        <div className="section-heading"><div><span className="step">05</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
+        <div className="section-heading"><div><span className="step">06</span><h2>Mensajes de pasajeros</h2></div><span className="muted">{adminMessages.filter(item => item.status !== "read").length} nuevos</span></div>
         {adminMessages.length === 0 && <p className="demo-note">Todavía no hay mensajes recibidos.</p>}
         {adminMessages.map(item => <article className="message-row" key={item.id}>
           <div className="reservation-top"><strong>{item.senderName || "Pasajero"}</strong><span className={item.status === "read" ? "message-read" : "status-pending"}>{item.status === "read" ? "LEÍDO" : "NUEVO"}</span></div>
