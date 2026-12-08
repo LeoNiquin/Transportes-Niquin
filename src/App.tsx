@@ -468,8 +468,8 @@ export default function App() {
   }
 
   async function submitBooking() {
-    if (!passenger.trim() || !phone.trim() || !bookingDate || selectedSeats.length === 0) {
-      alert("Completa el nombre del responsable, teléfono, fecha y elige al menos un asiento.");
+    if (!phone.trim() || !bookingDate || selectedSeats.length === 0) {
+      alert("Completa el teléfono de contacto, fecha y elige al menos un asiento. Escribe el nombre de cada pasajero.");
       return;
     }
     const bookingCheckTime = getLimaDateTime(new Date());
@@ -507,7 +507,7 @@ export default function App() {
           seat, status: "reserved_unpaid", reservationId, createdAt: serverTimestamp()
         });
         batch.set(doc(db, "reservations", reservationId), {
-          passenger: passengerName, bookingContact: passenger.trim(), phone: phone.trim(), origin, destination,
+          passenger: passengerName, bookingContact: passenger.trim() || passengerName, phone: phone.trim(), origin, destination,
           route: `${origin} → ${destination}`, date: bookingDate, seat,
           amount: Number(currentFare), status: "reserved_unpaid", paymentStatus: "unpaid", lockId,
           groupBooking: selectedSeats.length > 1, groupSize: selectedSeats.length, createdAt: serverTimestamp()
@@ -908,8 +908,8 @@ export default function App() {
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
         <p className="demo-note">Los asientos 01 y 02 van junto al conductor. Detrás hay tres filas de 3 asientos y una última fila de 4. Los asientos 03, 06, 09 y 12 son ventana izquierda; 05, 08, 11 y 14 corresponden al lado derecho. Los asientos separados se actualizan automáticamente.</p>
-        <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos del pasajero</h2></div></div>
-        <label className="passenger-field"><span>Nombre del responsable de la reserva</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
+        <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos de los pasajeros</h2></div></div>
+        <label className="passenger-field"><span>Nombre de quien realiza la reserva (opcional)</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
         <div className="group-passenger-fields">{selectedSeats.length > 0 && <><div className="group-selection-title"><strong>{selectedSeats.length} asiento(s) seleccionados</strong><span>Indica quién ocupará cada asiento.</span></div>{selectedSeats.map((seat, index) => <label className="passenger-field" key={seat}><span>Pasajero del asiento {seat.toString().padStart(2,"0")}</span><input value={passengerNames[seat] ?? (index === 0 ? passenger : "")} onChange={e => setPassengerNames(current => ({...current, [seat]: e.target.value}))} placeholder="Nombre completo del pasajero"/></label>)}</>}</div>
         <div className="selection-summary"><div><span>Asientos elegidos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total ({selectedSeats.length} × S/ {Number(currentFare || 0).toFixed(2)})</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? `S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}` : "Por confirmar"}</strong></div></div>
