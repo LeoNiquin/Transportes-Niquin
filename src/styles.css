@@ -548,3 +548,11 @@ footer{color:#8ea4b8}
 @keyframes bus-layout-breathe{0%,100%{transform:perspective(1000px) rotateX(0deg)}50%{transform:perspective(1000px) rotateX(.55deg)}}
 @media(max-width:480px){.sound-toggle{min-width:39px;padding:0 9px}.sound-toggle span{font-size:8px}.topbar{gap:9px}.topbar>div:nth-child(2){min-width:0}.topbar>div:nth-child(2) strong{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.hero h1,.hero-route,.booking-card,.bus-layout{animation:none!important}.booking-card:before{display:none}.sound-toggle,.direction-switch button,.continue-button,.contact-whatsapp,.contact-inapp{transition:none!important}}
+
+
+.group-passenger-fields{display:grid;gap:12px;margin:16px 0}
+.group-selection-title{display:flex;flex-direction:column;gap:4px;padding:13px 15px;border:1px solid rgba(201,163,83,.35);border-radius:14px;background:linear-gradient(135deg,rgba(18,42,72,.06),rgba(201,163,83,.12))}
+.group-selection-title strong{color:#173451;font-size:.94rem}
+.group-selection-title span{font-size:.82rem;color:#64748b}
+.group-passenger-fields .passenger-field{margin:0}
+.group-passenger-fields .passenger-field input{border-color:rgba(201,163,83,.42)}
