@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
-import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight } from "lucide-react";
+import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight, Volume2, VolumeX } from "lucide-react";
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 
@@ -113,6 +113,7 @@ function playReservationCelebration() {
 
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [scriptureIndex, setScriptureIndex] = useState(0);
   const welcomeVerses = [
     { text: "Jehová guardará tu salida y tu entrada", reference: "SALMO 121:8" },
@@ -175,6 +176,28 @@ export default function App() {
   const [contactSaving, setContactSaving] = useState(false);
   const [contactFeedback, setContactFeedback] = useState("");
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
+
+  function playUiTapSound(kind: "tap" | "seat" = "tap") {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const audio = new AudioCtx();
+      const notes = kind === "seat" ? [740, 988] : [523.25, 659.25];
+      notes.forEach((frequency, index) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const start = audio.currentTime + index * 0.075;
+        oscillator.type = "sine"; oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(kind === "seat" ? 0.075 : 0.045, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+        oscillator.connect(gain); gain.connect(audio.destination);
+        oscillator.start(start); oscillator.stop(start + 0.15);
+      });
+      window.setTimeout(() => { void audio.close(); }, 420);
+    } catch (error) { console.info("Sonido de interfaz no disponible", error); }
+  }
 
   useEffect(() => {
     if (WEB_PASSENGER_ONLY) {
@@ -329,7 +352,7 @@ export default function App() {
     setOrigin(next === "ida" ? "Turushmalca" : "Huamachuco");
     setDestination(next === "ida" ? "Huamachuco" : "Turushmalca");
     setSelectedSeat(null);
-    playDepartureNoticeSound();
+    playUiTapSound(); playDepartureNoticeSound();
   }
 
   async function loginWithEmail(e: FormEvent<HTMLFormElement>) {
@@ -635,7 +658,7 @@ export default function App() {
     const lockId = `${tripKey}-seat-${n}`;
     const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
     const blocked = !!lock;
-    return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) setSelectedSeat(n); }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : "disponible"}`}>
+    return <button key={n} className={selectedSeat === n ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeat(n); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : "disponible"}`}>
       <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : position}</small>
       <b>{n.toString().padStart(2,"0")}</b>
     </button>;
@@ -650,7 +673,7 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
-        <button className="welcome-start" onClick={() => setShowWelcome(false)}>COMENZAR MI VIAJE <span>→</span></button>
+        <button className="welcome-start" onClick={() => { playUiTapSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
       <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
@@ -811,6 +834,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
+        {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-label={soundEnabled ? "Desactivar sonidos" : "Activar sonidos"} title={soundEnabled ? "Sonidos activados" : "Sonidos desactivados"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       <section className="hero">
@@ -827,9 +851,9 @@ export default function App() {
           {!showIdaOption && !showReturnOption && <span className="demo-note">Las reservas están temporalmente cerradas.</span>}
         </div>
         <div className="field-grid">
-          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);playUiTapSound(); playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
-          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeat(null);playUiTapSound(); playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
@@ -893,11 +917,11 @@ export default function App() {
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
           <p>Comunícate con el conductor por tu medio preferido.</p>
           <a className="contact-whatsapp" href="https://wa.me/51973036808?text=Hola%2C%20necesito%20informaci%C3%B3n%20sobre%20mi%20viaje." target="_blank" rel="noreferrer"><MessageCircle size={18}/> Contactar por WhatsApp</a>
-          <button className="contact-inapp" onClick={() => { setContactFeedback(""); setContactOpen(true); }}><MessageSquare size={18}/> Enviar mensaje desde la app</button>
+          <button className="contact-inapp" onClick={() => { playUiTapSound(); setContactFeedback(""); setContactOpen(true); }}><MessageSquare size={18}/> Enviar mensaje desde la app</button>
         </div>
         {contactOpen && <div className="contact-modal-backdrop" role="presentation" onClick={() => setContactOpen(false)}>
           <section className="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-title" onClick={e => e.stopPropagation()}>
-            <button className="contact-close" onClick={() => setContactOpen(false)} aria-label="Cerrar">×</button>
+            <button className="contact-close" onClick={() => { playUiTapSound(); setContactOpen(false); }} aria-label="Cerrar">×</button>
             <div className="contact-modal-icon"><MessageSquare size={24}/></div>
             <h2 id="contact-title">Escríbenos</h2>
             <p>Tu mensaje llegará directamente al panel privado de la empresa.</p>
