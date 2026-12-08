@@ -618,12 +618,14 @@ export default function App() {
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture}>{bookingSaving ? "Separando..." : "Separar mi asiento"} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
         {reservationCelebration && createPortal(<div className="reservation-celebration" role="status" aria-live="polite">
-          <div className="celebration-glow"></div><div className="celebration-check">✓</div>
-          <span className="celebration-kicker">¡RESERVA EXITOSA!</span>
-          <h2>¡Muchas gracias!</h2>
-          <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
-          <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
-          <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
+          <div className="celebration-content">
+            <div className="celebration-glow"></div><div className="celebration-check">✓</div>
+            <span className="celebration-kicker">¡RESERVA EXITOSA!</span>
+            <h2>¡Muchas gracias!</h2>
+            <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
+            <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
+            <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
+          </div>
         </div>, document.body)}
         <div className="driver-contact">
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
