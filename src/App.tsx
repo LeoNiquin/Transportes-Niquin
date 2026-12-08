@@ -236,8 +236,8 @@ export default function App() {
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
   const routeDepartures = departures.filter(item => item.active === true && item.origin === origin && item.destination === destination).sort((a,b) => a.date.localeCompare(b.date));
-  const isReservationWindowOpen = (departureDateValue: string, now = limaNow) => {
-    if (direction === "ida") {
+  const isReservationWindowOpen = (departureDateValue: string, now = limaNow, reservationDirection: Direction = direction) => {
+    if (reservationDirection === "ida") {
       const [year, month, day] = now.date.split("-").map(Number);
       const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
       // Ida: disponible desde el día anterior y hasta antes de las 5:00 a. m. del día de salida.
@@ -246,6 +246,20 @@ export default function App() {
     // Retorno: solo el mismo día publicado, entre las 5:00 a. m. y las 12:50 p. m.
     return departureDateValue === now.date && now.time >= "05:00" && now.time <= "12:50";
   };
+  const hasIdaReservations = departures.some(item =>
+    item.active === true &&
+    routePairs.some(route => route.direction === "Ida" && route.origin === item.origin && route.destination === item.destination) &&
+    isReservationWindowOpen(item.date, limaNow, "ida")
+  );
+  const hasReturnReservations = departures.some(item =>
+    item.active === true &&
+    routePairs.some(route => route.direction === "Retorno" && route.origin === item.origin && route.destination === item.destination) &&
+    isReservationWindowOpen(item.date, limaNow, "vuelta")
+  );
+  // Si coinciden una ida para mañana y un retorno para hoy, se prioriza el retorno
+  // durante su horario para que solo haya una modalidad visible a la vez.
+  const showIdaOption = hasIdaReservations && !hasReturnReservations;
+  const showReturnOption = hasReturnReservations;
   const availableDepartures = routeDepartures.filter(item => isReservationWindowOpen(item.date));
   const nextPublishedDeparture = routeDepartures.find(item => item.date >= limaNow.date);
   const selectedDeparture = availableDepartures.find(item => item.date === date) || availableDepartures[0];
@@ -256,12 +270,23 @@ export default function App() {
   const destinationOptions = useMemo(() => direction === "ida" ? ["Huamachuco"] : stops, [direction]);
 
   useEffect(() => {
+    if (showReturnOption && direction !== "vuelta") {
+      setDirection("vuelta");
+      setOrigin("Huamachuco");
+      setDestination("Turushmalca");
+      setSelectedSeat(null);
+    } else if (showIdaOption && direction !== "ida") {
+      setDirection("ida");
+      setOrigin("Turushmalca");
+      setDestination("Huamachuco");
+      setSelectedSeat(null);
+    }
     const automaticDate = availableDepartures[0]?.date || "";
     if (date !== automaticDate) {
       setDate(automaticDate);
       setSelectedSeat(null);
     }
-  }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction]);
+  }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction, showIdaOption, showReturnOption]);
 
   function changeDirection(next: Direction) {
     setDirection(next);
@@ -616,8 +641,9 @@ export default function App() {
       <section className="booking-card">
         <div className="section-heading"><div><span className="step">01</span><h2>Tu viaje</h2></div><span className="muted">Selecciona tu ruta</span></div>
         <div className="direction-switch">
-          <button className={direction === "ida" ? "active" : ""} onClick={() => changeDirection("ida")}>IDA</button>
-          <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>RETORNO</button>
+          {showIdaOption && <button className={direction === "ida" ? "active" : ""} onClick={() => changeDirection("ida")}>IDA</button>}
+          {showReturnOption && <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>RETORNO</button>}
+          {!showIdaOption && !showReturnOption && <span className="demo-note">Las reservas están temporalmente cerradas.</span>}
         </div>
         <div className="field-grid">
           <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeat(null);playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
