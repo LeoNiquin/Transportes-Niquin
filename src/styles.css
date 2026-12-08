@@ -481,3 +481,13 @@ footer{color:#8ea4b8}
   #cash-report .cash-summary-grid{grid-template-columns:repeat(4,1fr)}
   #cash-report .cash-movement-row,#cash-report .cash-closure-row{break-inside:avoid;box-shadow:none}
 }
+
+
+/* Código QR para compartir la página pública de reservas */
+.share-qr-content{display:flex;align-items:center;gap:20px;padding:18px;border:1px solid #d9e3ed;border-radius:16px;background:linear-gradient(145deg,#f9fbfd,#e9f0f6);color:#183049}
+.share-qr-content img{display:block;width:148px;height:148px;object-fit:contain;padding:8px;background:#fff;border-radius:12px;box-shadow:0 5px 0 #c7d2de,0 10px 20px #142b401c}
+.share-qr-content strong{font-size:15px;color:#183049}
+.share-qr-content p{font-size:12px;line-height:1.6;color:#52677d}
+.share-qr-content a{display:inline-block;color:#174d82;font-size:12px;font-weight:800;text-decoration:underline}
+@media(max-width:480px){.share-qr-content{flex-direction:column;text-align:center}.share-qr-content img{width:166px;height:166px}}
+@media print{.share-qr-card{display:none!important}}
