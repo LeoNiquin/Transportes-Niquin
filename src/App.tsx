@@ -530,6 +530,7 @@ export default function App() {
     try {
       const batch = writeBatch(db), movementRef = doc(collection(db, "cashMovements"));
       batch.set(movementRef, { type:"income", category:"Pasaje", description:`Pago de reserva · ${item.passenger} · ${item.route} · Asiento ${item.seat}`, amount:Number(item.amount||0), date:limaNow.date, source:"reservation_payment", reservationId:item.id, passenger:item.passenger, route:item.route, seat:item.seat, createdAt:serverTimestamp(), createdBy:authUser?.uid||"" });
+      if (item.lockId) batch.update(doc(db,"seatLocks",item.lockId), { status:"confirmed", updatedAt:serverTimestamp() });
       batch.update(doc(db,"reservations",item.id), { paymentStatus:"paid", status:"confirmed", paymentRecordedAt:serverTimestamp(), updatedAt:serverTimestamp() });
       await batch.commit();
     } catch { alert("No se pudo registrar el pago. Comprueba la conexión y los permisos."); }
@@ -561,7 +562,7 @@ export default function App() {
 
   function exportCashCsv() {
     const rows=[["Fecha","Tipo","Categoría","Concepto","Importe (S/)","Origen"],...cashMovements.map(item=>[item.date||"",item.type==="income"?"Ingreso":"Egreso",item.category||"",item.description||"",Number(item.amount||0).toFixed(2),item.source||"manual"])];
-    const csv="\\uFEFF"+rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(";")).join("\\r\\n");
+    const csv="\uFEFF"+rows.map(row=>row.map(value=>`"${String(value).replace(/"/g,'""')}"`).join(";")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");a.href=url;a.download=`caja-transportes-niquin-${limaNow.date}.csv`;a.click();URL.revokeObjectURL(url);
   }
   async function deleteCashMovement(item:any){if(!window.confirm("¿Eliminar este movimiento? El saldo se recalculará."))return;try{await deleteDoc(doc(db,"cashMovements",item.id));}catch{alert("No se pudo eliminar el movimiento.");}}
