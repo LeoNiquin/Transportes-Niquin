@@ -491,3 +491,34 @@ footer{color:#8ea4b8}
 .share-qr-content a{display:inline-block;color:#174d82;font-size:12px;font-weight:800;text-decoration:underline}
 @media(max-width:480px){.share-qr-content{flex-direction:column;text-align:center}.share-qr-content img{width:166px;height:166px}}
 @media print{.share-qr-card{display:none!important}}
+
+
+/* Panel administrativo modular 3D - Transportes Niquin */
+.admin-module-home{padding:22px 0 30px;animation:admin-home-in .55s cubic-bezier(.2,.8,.2,1) both;perspective:1100px}
+.admin-home-heading{padding:12px 4px 22px}
+.admin-home-heading h1{margin:7px 0 8px;color:#17334d;font-size:clamp(29px,7vw,39px);letter-spacing:-1.5px}
+.admin-home-heading h1 em{color:#bd8426;font-style:normal}
+.admin-home-heading p{margin:0;color:#6a7e91;font-size:13px;line-height:1.6}
+.admin-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-module-card{position:relative;isolation:isolate;min-height:148px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:9px;padding:18px 16px 17px;border:1px solid #ffffff;border-radius:19px;text-align:left;color:#f7faff;background:linear-gradient(145deg,#173c5b,#102a43 70%,#0c2137);box-shadow:0 6px 0 #091b2b,0 13px 23px #122b421f,inset 0 1px #ffffff30;transform-style:preserve-3d;transition:transform .32s ease,box-shadow .32s ease,filter .32s ease;overflow:hidden;cursor:pointer}
+.admin-module-card:before{content:"";position:absolute;z-index:-1;inset:-50% auto -50% -45%;width:35%;background:linear-gradient(90deg,transparent,#ffffff20,transparent);transform:skewX(-22deg);transition:left .65s ease}
+.admin-module-card:hover{transform:translateY(-5px) rotateX(3deg) rotateY(-2deg);box-shadow:0 10px 0 #091b2b,0 22px 35px #122b4230,inset 0 1px #ffffff45;filter:brightness(1.08)}
+.admin-module-card:hover:before{left:130%}
+.admin-module-card:active{transform:translateY(1px) scale(.985);box-shadow:0 3px 0 #091b2b,0 7px 13px #122b421f}
+.admin-module-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;color:#f7d58b;background:linear-gradient(145deg,#ffffff25,#ffffff09);border:1px solid #f6d28c55;box-shadow:0 5px 0 #091d31,inset 0 1px #ffffff50;transform:translateZ(18px)}
+.admin-module-card strong{font-size:14px;line-height:1.2;font-weight:850;letter-spacing:.05px}
+.admin-module-card small{max-width:95%;color:#c2d2df;font-size:10px;line-height:1.4}
+.admin-module-card .module-arrow{position:absolute;right:14px;bottom:14px;color:#e9bd65;opacity:.85}
+.module-fares .admin-module-icon,.module-history .admin-module-icon{color:#f3cf83}
+.module-cash .admin-module-icon{color:#9de0bd}
+.module-passengers .admin-module-icon{color:#9bd4f5}
+.module-messages .admin-module-icon{color:#d3b8ff}
+.module-qr .admin-module-icon{color:#a8e3df}
+.admin-home-footer{display:flex;align-items:center;gap:8px;margin-top:20px;padding:13px 15px;border:1px solid #dce5ed;border-radius:14px;color:#526a80;background:linear-gradient(145deg,#fff,#edf2f7);font-size:11px;font-weight:750;box-shadow:0 4px 0 #d4dee7}
+.admin-back-home{display:inline-flex;align-items:center;gap:8px;margin:16px 0 3px;padding:10px 14px;border:1px solid #cbd8e4;border-radius:12px;color:#24435e;background:linear-gradient(145deg,#fff,#eaf0f6);font-size:12px;font-weight:800;box-shadow:0 4px 0 #cbd7e1,0 8px 14px #1d344a12;cursor:pointer;transition:transform .2s ease}
+.admin-back-home:active{transform:translateY(2px);box-shadow:0 2px 0 #cbd7e1}
+.admin-history-card .history-status{align-self:center;padding:6px 9px;border-radius:999px;background:#e8eef4;color:#63778a;font-size:9px;font-weight:850;letter-spacing:.4px}
+.admin-history-card .section-heading h2{display:flex;align-items:center;gap:8px}
+@keyframes admin-home-in{from{opacity:0;transform:translateY(15px) rotateX(2deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
+@media(max-width:390px){.admin-module-grid{gap:10px}.admin-module-card{min-height:140px;padding:15px 12px}.admin-module-card strong{font-size:12px}.admin-module-card small{font-size:9px}.admin-module-icon{width:43px;height:43px}}
+@media(prefers-reduced-motion:reduce){.admin-module-home,.admin-module-card,.admin-back-home{animation:none!important;transition:none!important}}
