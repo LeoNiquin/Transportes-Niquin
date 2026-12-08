@@ -648,7 +648,7 @@ export default function App() {
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
-        <div className="welcome-route"><MapPin size={17}/><span>Turushmalca – Huamachuco</span><ShieldCheck size={18}/></div>
+        <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
         <button className="welcome-start" onClick={() => setShowWelcome(false)}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
@@ -798,7 +798,7 @@ export default function App() {
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
-        <div className="hero-route"><span>Turushmalca</span><span className="route-line"/><span>Huamachuco</span></div>
+        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
       </section>
       <section className="booking-card">
         <div className="section-heading"><div><span className="step">01</span><h2>Tu viaje</h2></div><span className="muted">Selecciona tu ruta</span></div>
