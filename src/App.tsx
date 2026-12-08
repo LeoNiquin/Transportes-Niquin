@@ -78,6 +78,16 @@ function playReservationCelebration() {
 
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
+  const [scriptureIndex, setScriptureIndex] = useState(0);
+  const welcomeVerses = [
+    { text: "Jehová guardará tu salida y tu entrada", reference: "SALMO 121:8" },
+    { text: "El Señor es mi pastor; nada me faltará", reference: "SALMO 23:1" },
+    { text: "Fíate de Jehová de todo tu corazón", reference: "PROVERBIOS 3:5" },
+    { text: "No temas, porque yo estoy contigo", reference: "ISAÍAS 41:10" },
+    { text: "Encomienda a Jehová tu camino", reference: "SALMO 37:5" },
+    { text: "El camino de Dios es perfecto", reference: "SALMO 18:30" }
+  ];
+  const currentVerse = welcomeVerses[scriptureIndex];
   const [direction, setDirection] = useState<Direction>("ida");
   const [origin, setOrigin] = useState("Turushmalca");
   const [destination, setDestination] = useState("Huamachuco");
@@ -153,6 +163,11 @@ export default function App() {
     }, () => setFareMessage("No se pudieron sincronizar las tarifas. Se muestran los últimos precios guardados en este dispositivo."));
     return unsubscribe;
   }, []);
+  useEffect(() => {
+    const verseTimer = window.setInterval(() => setScriptureIndex(index => (index + 1) % welcomeVerses.length), 5200);
+    return () => window.clearInterval(verseTimer);
+  }, []);
+
   useEffect(() => {
     const clock = window.setInterval(() => setClockNow(new Date()), 15000);
     return () => window.clearInterval(clock);
@@ -462,7 +477,7 @@ export default function App() {
     <main className="welcome-screen">
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
-        <div className="welcome-photo"><img className="welcome-bus-image" src="./niquin-bus.webp" alt="Autobús Toyota blanco de Transportes Niquin"/><span className="welcome-photo-caption">CONECTANDO NUESTROS DESTINOS</span></div>
+        <div className="welcome-scripture" key={scriptureIndex} aria-live="polite"><span className="scripture-ornament">✦</span><p>“{currentVerse.text}”</p><strong>{currentVerse.reference}</strong><span className="scripture-subtitle">QUE DIOS ACOMPAÑE CADA CAMINO</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
