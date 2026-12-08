@@ -423,3 +423,30 @@ footer{color:#8ea4b8}
 @keyframes scripture-atmosphere{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1%,2%,0) scale(1.07)}}
 @media(max-width:480px){.welcome-scripture{min-height:170px;margin-bottom:18px;padding:22px 15px}.welcome-scripture p{font-size:21px!important}}
 @media(prefers-reduced-motion:reduce){.welcome-screen:before,.welcome-scripture,.welcome-scripture *{animation:none!important}}
+
+
+/* Aviso destacado de fecha publicada para pasajeros */
+.departure-notice{grid-column:1/-1;margin-top:3px;gap:9px}
+.departure-notice-card{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  padding:17px 18px;border-radius:16px;overflow:hidden;
+  color:#f7faff;background:linear-gradient(135deg,#102b45 0%,#1d496b 58%,#10243a 100%);
+  border:1px solid #dcae4e;box-shadow:0 5px 0 #091b2c,0 12px 22px #0b1e3030,inset 0 1px #ffffff25;
+  animation:departure-card-enter .55s cubic-bezier(.2,.8,.2,1) both;
+}
+.departure-notice-card:after{
+  content:"";position:absolute;inset:-40% auto -40% -35%;width:25%;
+  background:linear-gradient(90deg,transparent,#ffffff20,transparent);
+  transform:skewX(-20deg);animation:departure-card-shine 5s ease-in-out infinite;
+  pointer-events:none
+}
+.departure-notice-kicker{font-size:9px!important;letter-spacing:1.8px!important;font-weight:900!important;color:#f6cd76!important}
+.departure-notice-card strong{font:800 clamp(25px,6vw,32px)/1.1 Manrope,sans-serif;color:#fff;letter-spacing:-.6px;text-transform:capitalize}
+.departure-notice-card b{font-size:13px;line-height:1.4;color:#ffdf91}
+.departure-notice-card small{font-size:11px;color:#c9d8e6}
+.departure-notice-card.no-departure{background:linear-gradient(135deg,#263d53,#172b40);border-color:#536a80}
+.departure-notice-card.no-departure strong{font-size:15px}
+.departure-notice-card.no-departure small{line-height:1.45}
+@keyframes departure-card-enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes departure-card-shine{0%,55%{left:-35%}100%{left:130%}}
+@media(prefers-reduced-motion:reduce){.departure-notice-card,.departure-notice-card:after{animation:none!important}}
