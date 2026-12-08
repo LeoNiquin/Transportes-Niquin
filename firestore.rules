@@ -74,7 +74,7 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly([
           "passenger", "phone", "origin", "destination", "route", "date", "seat",
           "amount", "status", "paymentStatus",
-          "lockId", "createdAt"
+          "lockId", "createdAt", "bookingContact", "groupBooking", "groupSize"
         ])
         && request.resource.data.passenger is string
         && request.resource.data.passenger.size() >= 2
