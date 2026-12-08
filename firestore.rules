@@ -45,6 +45,15 @@ service cloud.firestore {
     // Passenger details are private. Anonymous passengers may create a booking,
     // but cannot read, update or delete reservations.
     // Passenger messages are write-only for the public; only the owner can read or manage them.
+    // Caja: solo el administrador puede consultar y modificar ingresos, egresos y cierres.
+    match /cashMovements/{movementId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /cashClosures/{closureId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     match /contactMessages/{messageId} {
       allow create: if request.resource.data.keys().hasOnly([
           "senderName", "phone", "message", "status", "createdAt"
