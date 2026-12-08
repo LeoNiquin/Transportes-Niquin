@@ -129,7 +129,6 @@ export default function App() {
   const [destination, setDestination] = useState("Huamachuco");
   const [date, setDate] = useState("");
   const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
-  const [passengerNames, setPassengerNames] = useState<Record<number, string>>({});
   const [passenger, setPassenger] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
   const [activeAdminSection, setActiveAdminSection] = useState("inicio");
@@ -468,8 +467,8 @@ export default function App() {
   }
 
   async function submitBooking() {
-    if (!phone.trim() || !bookingDate || selectedSeats.length === 0) {
-      alert("Completa el teléfono de contacto, fecha y elige al menos un asiento. Escribe el nombre de cada pasajero.");
+    if (!passenger.trim() || !phone.trim() || !bookingDate || selectedSeats.length === 0) {
+      alert("Completa el nombre de la familia, teléfono de contacto, fecha y elige al menos un asiento.");
       return;
     }
     const bookingCheckTime = getLimaDateTime(new Date());
@@ -492,16 +491,14 @@ export default function App() {
       setSelectedSeats(current => current.filter(seat => !occupiedSeats.includes(seat)));
       return;
     }
-    const missingNames = selectedSeats.filter((seat, index) => !(passengerNames[seat]?.trim() || (index === 0 ? passenger.trim() : "")));
-    if (missingNames.length) { setBookingMessage(`Escribe el nombre del pasajero para los asientos ${missingNames.join(", ")}.`); return; }
     setBookingSaving(true);
     setBookingMessage("");
     try {
       const batch = writeBatch(db);
-      selectedSeats.forEach((seat, index) => {
+      selectedSeats.forEach((seat) => {
         const reservationId = doc(collection(db, "reservations")).id;
         const lockId = `${tripKey}-seat-${seat}`;
-        const passengerName = passengerNames[seat]?.trim() || (index === 0 ? passenger.trim() : "");
+        const passengerName = passenger.trim();
         batch.set(doc(db, "seatLocks", lockId), {
           route: `${origin} → ${destination}`, origin, destination, date: bookingDate,
           seat, status: "reserved_unpaid", reservationId, createdAt: serverTimestamp()
@@ -519,7 +516,6 @@ export default function App() {
       playReservationCelebration();
       window.setTimeout(() => setReservationCelebration(false), 9000);
       setSelectedSeats([]);
-      setPassengerNames({});
       setPassenger("");
       setPhone("");
     } catch (error) {
@@ -908,10 +904,9 @@ export default function App() {
           <div className="rear-label">PARTE POSTERIOR</div>
         </div>
         <p className="demo-note">Los asientos 01 y 02 van junto al conductor. Detrás hay tres filas de 3 asientos y una última fila de 4. Los asientos 03, 06, 09 y 12 son ventana izquierda; 05, 08, 11 y 14 corresponden al lado derecho. Los asientos separados se actualizan automáticamente.</p>
-        <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos de los pasajeros</h2></div></div>
-        <label className="passenger-field"><span>Nombre de quien realiza la reserva (opcional)</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre y apellido"/></label>
+        <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos de la reserva</h2></div></div>
+        <label className="passenger-field"><span>Nombre o apellido de la familia</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Ej. Familia Pérez"/></label>
         <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
-        <div className="group-passenger-fields">{selectedSeats.length > 0 && <><div className="group-selection-title"><strong>{selectedSeats.length} asiento(s) seleccionados</strong><span>Indica quién ocupará cada asiento.</span></div>{selectedSeats.map((seat, index) => <label className="passenger-field" key={seat}><span>Pasajero del asiento {seat.toString().padStart(2,"0")}</span><input value={passengerNames[seat] ?? (index === 0 ? passenger : "")} onChange={e => setPassengerNames(current => ({...current, [seat]: e.target.value}))} placeholder="Nombre completo del pasajero"/></label>)}</>}</div>
         <div className="selection-summary"><div><span>Asientos elegidos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total ({selectedSeats.length} × S/ {Number(currentFare || 0).toFixed(2)})</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? `S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}` : "Por confirmar"}</strong></div></div>
         <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : `Separar ${selectedSeats.length || ""} asiento(s)`} <span>→</span></button>
         {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
