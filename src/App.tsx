@@ -523,7 +523,7 @@ export default function App() {
       setBookingMessage(`¡Se separaron correctamente ${selectedSeats.length} asiento(s)! Total: S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}. No se realizó ningún pago.`);
       setReservationCelebration(true);
       playReservationCelebration();
-      window.setTimeout(() => setReservationCelebration(false), 9000);
+      // El pasajero cierra el comprobante cuando termine de descargar sus boletos.
       setSelectedSeats([]);
       setPassenger("");
       setPhone("");
