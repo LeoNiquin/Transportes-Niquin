@@ -65,16 +65,29 @@ function speakReservationThanks() {
   } catch (error) { console.info("Voz de confirmación no disponible", error); }
 }
 
-function speakScannerMessage(message: string) {
+type ScannerVoiceProfile = "femenina" | "masculina" | "juvenil";
+
+function speakScannerMessage(message: string, profile: ScannerVoiceProfile = "femenina") {
   try {
     if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
     const utterance = new SpeechSynthesisUtterance(message);
-    utterance.lang = "es-PE";
-    utterance.rate = 0.92;
-    utterance.pitch = 1;
+    const voices = synth.getVoices();
+    const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+    const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|female|femenina/i;
+    const maleNames = /pablo|jorge|diego|raul|ra[uú]l|andres|andr[eé]s|alvaro|[áa]lvaro|carlos|juan|miguel|male|masculina/i;
+    const preferred = profile === "femenina"
+      ? spanishVoices.find(voice => femaleNames.test(voice.name))
+      : profile === "masculina"
+        ? spanishVoices.find(voice => maleNames.test(voice.name))
+        : spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name));
+    if (preferred) utterance.voice = preferred;
+    utterance.lang = preferred?.lang || "es-PE";
+    utterance.rate = profile === "juvenil" ? 1.04 : profile === "masculina" ? 0.90 : 0.94;
+    utterance.pitch = profile === "juvenil" ? 1.22 : profile === "masculina" ? 0.86 : 1.12;
     utterance.volume = 1;
-    window.speechSynthesis.speak(utterance);
+    synth.speak(utterance);
   } catch (error) { console.info("Voz del escáner no disponible", error); }
 }
 function playDepartureNoticeSound() {
@@ -167,6 +180,12 @@ export default function App() {
   const [ticketCodeInput, setTicketCodeInput] = useState("");
   const [scannedReservation, setScannedReservation] = useState<any>(null);
   const [scannerFeedback, setScannerFeedback] = useState("");
+  const [scannerVoiceProfile, setScannerVoiceProfile] = useState<ScannerVoiceProfile>(() => {
+    try {
+      const saved = localStorage.getItem("niquin-scanner-voice");
+      return saved === "masculina" || saved === "juvenil" ? saved : "femenina";
+    } catch { return "femenina"; }
+  });
   const [boardingSaving, setBoardingSaving] = useState(false);
   const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
@@ -727,25 +746,25 @@ export default function App() {
     if (!code) {
       setScannedReservation(null);
       setScannerFeedback("Escribe o escanea el código del boleto.");
-      speakScannerMessage("No se detectó ningún código. Inténtelo nuevamente.");
+      speakScannerMessage("No se detectó ningún código. Inténtelo nuevamente.", scannerVoiceProfile);
       return;
     }
     if (!item) {
       setScannedReservation(null);
       setScannerFeedback("BOLETO NO VÁLIDO · RESERVA NO ENCONTRADA.");
-      speakScannerMessage("Atención. Boleto no válido. Verifique la reserva.");
+      speakScannerMessage("Atención. Boleto no válido. Verifique la reserva.", scannerVoiceProfile);
       return;
     }
     setScannedReservation(item);
     if (item.status === "cancelled") {
       setScannerFeedback("RESERVA CANCELADA · NO PERMITIR ABORDAJE.");
-      speakScannerMessage("Atención. Esta reserva está cancelada. No permita el abordaje.");
+      speakScannerMessage("Atención. Esta reserva está cancelada. No permita el abordaje.", scannerVoiceProfile);
     } else if (item.boardingStatus === "boarded") {
       setScannerFeedback("BOLETO YA UTILIZADO · ESTE PASAJERO YA FUE REGISTRADO.");
-      speakScannerMessage("Atención. El boleto del asiento " + item.seat + " ya fue utilizado.");
+      speakScannerMessage("Atención. El boleto del asiento " + item.seat + " ya fue utilizado.", scannerVoiceProfile);
     } else {
       setScannerFeedback("RESERVA VÁLIDA · ASIENTO " + item.seat + ". Verifica el pago y confirma el abordaje.");
-      speakScannerMessage("Reserva válida. Asiento " + item.seat + ". Verifique el pago y confirme el abordaje.");
+      speakScannerMessage("Reserva válida. Asiento " + item.seat + ". Verifique el pago y confirme el abordaje.", scannerVoiceProfile);
     }
   }
 
@@ -777,7 +796,7 @@ export default function App() {
       await batch.commit();
       setScannedReservation((current: any) => current ? { ...current, status: "confirmed", paymentStatus: "paid", boardingStatus: "boarded" } : current);
       setScannerFeedback("ASIENTO " + scannedReservation.seat + " CONFIRMADO · PAGO REGISTRADO · ABORDAJE COMPLETADO. Este boleto ya no podrá reutilizarse.");
-      speakScannerMessage("¡Asiento " + scannedReservation.seat + " confirmado! Pago registrado. ¡Buen viaje!");
+      speakScannerMessage("¡Asiento " + scannedReservation.seat + " confirmado! Pago registrado. ¡Buen viaje!", scannerVoiceProfile);
     } catch { setScannerFeedback("No se pudo registrar el abordaje y el cobro. Comprueba la conexión."); }
     finally { setBoardingSaving(false); }
   }
@@ -1112,7 +1131,15 @@ export default function App() {
       </section>
       <section className="booking-card" style={{display: activeAdminSection === "scanner" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">07</span><h2>Escanear boleto digital</h2></div><span className="muted">Control de abordaje</span></div>
-        <p className="demo-note">Escanea el QR del boleto o escribe el código de reserva. La consulta se valida contra las reservas privadas de Firebase.</p>
+        <p className="demo-note">Escanea el QR del boleto o escribe el código de reserva. La consulta se valida contra las reservas privadas de Firebase. El sistema anunciará el resultado en voz alta.</p>
+        <div className="passenger-field" style={{marginBottom:14}}>
+          <span>Voz para anunciar los asientos</span>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+            {([{id:"femenina",label:"Femenina"},{id:"masculina",label:"Masculina"},{id:"juvenil",label:"Juvenil"}] as const).map(option => <button key={option.id} type="button" className="small-action" aria-pressed={scannerVoiceProfile === option.id} onClick={() => { setScannerVoiceProfile(option.id); try { localStorage.setItem("niquin-scanner-voice", option.id); } catch {} }} style={{background:scannerVoiceProfile === option.id ? "#172b43" : undefined,color:scannerVoiceProfile === option.id ? "#fff" : undefined,border:scannerVoiceProfile === option.id ? "2px solid #d7a84b" : undefined}}>{scannerVoiceProfile === option.id ? "✓ " : ""}{option.label}</button>)}
+          </div>
+          <button type="button" className="small-action" style={{marginTop:9}} onClick={() => speakScannerMessage("Prueba de voz de Transportes Niquin. Escaneo de asiento listo.", scannerVoiceProfile)}><Volume2 size={15}/> Probar voz seleccionada</button>
+          <small style={{display:"block",marginTop:6}}>La voz femenina queda seleccionada por defecto. Las opciones disponibles dependen de las voces instaladas en Android.</small>
+        </div>
         <button className="continue-button" onClick={() => { setScannerFeedback(""); setScannerActive(value => !value); }}><QrCode size={18}/>{scannerActive ? "Detener cámara" : "Abrir escáner con cámara"}</button>
         {scannerActive && <video ref={scannerVideoRef} playsInline muted style={{width:"100%",maxHeight:360,objectFit:"cover",borderRadius:16,marginTop:14,background:"#101820"}}/>}
         <label className="passenger-field" style={{marginTop:16}}><span>Código del boleto (si no puedes escanear)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="Pega aquí el código NIQUIN:..."/></label>
