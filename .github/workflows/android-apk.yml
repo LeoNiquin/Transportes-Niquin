@@ -10,7 +10,8 @@ on:
       - "package.json"
       - "capacitor.config.ts"
       - "google-services.json"
-      - "scripts/**"\n      - ".github/workflows/android-apk.yml"
+      - "scripts/**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -56,7 +57,10 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Aplicar icono moderno de combi Transportes Niquin\n        run: python3 scripts/create-android-icon.py\n\n      - name: Habilitar permiso de cámara en Android
+      - name: Aplicar icono moderno de combi Transportes Niquin
+        run: python3 scripts/create-android-icon.py
+
+      - name: Habilitar permiso de cámara en Android
         run: |
           python3 - <<'PY'
           from pathlib import Path
