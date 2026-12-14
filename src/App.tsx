@@ -155,6 +155,8 @@ export default function App() {
   const [departures, setDepartures] = useState<any[]>([]);
   const [clockNow, setClockNow] = useState(() => new Date());
   const [departureDate, setDepartureDate] = useState("");
+  const [adminAvailabilityDate, setAdminAvailabilityDate] = useState(() => getLimaDateTime(new Date()).date);
+  const [adminAvailabilityRoute, setAdminAvailabilityRoute] = useState("Turushmalca|Huamachuco");
   const [departureRoute, setDepartureRoute] = useState(routePairs[0].key);
   const [departureSaving, setDepartureSaving] = useState(false);
   const [departureMessage, setDepartureMessage] = useState("");
@@ -825,6 +827,7 @@ export default function App() {
           <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("salidas")}><span className="admin-module-icon"><Route size={25}/></span><strong>Salidas y rutas</strong><small>Programar viajes y horarios</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("disponibilidad")}><span className="admin-module-icon"><BusFront size={25}/></span><strong>Asientos disponibles</strong><small>Ver los lugares libres por salida</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-qr" onClick={() => { setScannedReservation(null); setScannerFeedback(""); setActiveAdminSection("scanner"); }}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Escanear boleto</strong><small>Verificar reserva y abordaje</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
@@ -858,6 +861,44 @@ export default function App() {
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
 
+      <section className="booking-card admin-availability" style={{display: activeAdminSection === "disponibilidad" ? "block" : "none"}}>
+        {(() => {
+          const [availabilityOrigin, availabilityDestination] = adminAvailabilityRoute.split("|");
+          const locks = seats.map(seat => ({ seat, lock: findJourneySeatLock(seat, adminAvailabilityDate, availabilityOrigin, availabilityDestination) }));
+          const occupied = locks.filter(item => !!item.lock).length;
+          const free = seats.length - occupied;
+          const seatButton = (seat: number) => {
+            const lock = locks.find(item => item.seat === seat)?.lock;
+            const status = !lock ? "DISPONIBLE" : lock.status === "in_process" ? "EN PROCESO" : lock.status === "confirmed" ? "CONFIRMADO" : "RESERVADO";
+            return <div key={seat} className={`seat admin-seat ${!lock ? "admin-seat-free" : "occupied"}`} aria-label={`Asiento ${seat}: ${status}`}>
+              <small>{status}</small><b>{String(seat).padStart(2,"0")}</b>
+            </div>;
+          };
+          return <>
+            <div className="section-heading"><div><span className="step">09</span><h2><BusFront size={20}/> Asientos disponibles</h2></div><span className="muted">Control de la combi</span></div>
+            <p className="demo-note">Consulta en tiempo real qué asientos están libres, reservados o confirmados. La disponibilidad se comparte entre todos los puntos intermedios del mismo viaje.</p>
+            <div className="cash-form-grid">
+              <label className="passenger-field"><span>Salida</span><select value={adminAvailabilityRoute} onChange={e => setAdminAvailabilityRoute(e.target.value)}><option value="Turushmalca|Huamachuco">Turushmalca → Huamachuco · Ida</option><option value="Huamachuco|Turushmalca">Huamachuco → Turushmalca · Retorno</option></select></label>
+              <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
+            </div>
+            <div className="cash-summary-grid admin-seat-summary"><article><span>Disponibles</span><strong>{free} / 15</strong></article><article><span>Ocupados o reservados</span><strong>{occupied} / 15</strong></article></div>
+            <div className="seat-legend"><span><i className="free"/> Disponible</span><span><i className="taken"/> Reservado / confirmado</span></div>
+            <div className="bus-layout admin-bus-layout">
+              <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
+              <div className="front-seat-row"><div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>{seatButton(1)}{seatButton(2)}</div>
+              <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
+              <div className="rear-seating">
+                <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(3)}{seatButton(4)}{seatButton(5)}</div>
+                <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(6)}{seatButton(7)}{seatButton(8)}</div>
+                <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(9)}{seatButton(10)}{seatButton(11)}</div>
+                <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{seatButton(12)}{seatButton(13)}{seatButton(15)}{seatButton(14)}</div>
+              </div>
+              <div className="rear-label">PARTE POSTERIOR</div>
+            </div>
+            <p className="demo-note">Los asientos se actualizan automáticamente cuando entra una reserva, una venta directa o se libera un asiento. No se muestran nombres ni teléfonos en este resumen.</p>
+          </>;
+        })()}
+      </section>
       <section className="booking-card" style={{display: activeAdminSection === "scanner" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">07</span><h2>Escanear boleto digital</h2></div><span className="muted">Control de abordaje</span></div>
         <p className="demo-note">Escanea el QR del boleto o escribe el código de reserva. La consulta se valida contra las reservas privadas de Firebase.</p>
