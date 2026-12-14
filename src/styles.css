@@ -556,3 +556,12 @@ footer{color:#8ea4b8}
 .group-selection-title span{font-size:.82rem;color:#64748b}
 .group-passenger-fields .passenger-field{margin:0}
 .group-passenger-fields .passenger-field input{border-color:rgba(201,163,83,.42)}
+
+/* Panel de disponibilidad de asientos para administración */
+.admin-seat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:default;min-width:0}
+.admin-seat small{font-size:7px;line-height:1.1;text-align:center;letter-spacing:.15px}
+.admin-seat-free{background:linear-gradient(145deg,#e2f5e9,#c9ead6);border-color:#9bcdae;color:#21653b}
+.admin-seat-free small{color:#347b4c}
+.admin-seat-summary{margin:14px 0}
+.admin-bus-layout{margin-top:14px}
+@media(max-width:380px){.admin-seat small{font-size:6px}}
