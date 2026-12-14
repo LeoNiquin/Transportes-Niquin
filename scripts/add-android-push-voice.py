@@ -17,7 +17,7 @@ if "com.google.gms:google-services" not in root_text:
     if "dependencies {" in root_text:
         root_text = root_text.replace(
             "dependencies {",
-            "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'",
+            "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
             1,
         )
     else:
@@ -26,13 +26,13 @@ if "com.google.gms:google-services" not in root_text:
 
 app_text = app_gradle.read_text(encoding="utf-8")
 if "com.google.gms.google-services" not in app_text:
-    app_text += "\\napply plugin: 'com.google.gms.google-services'\\n"
+    app_text += "\napply plugin: 'com.google.gms.google-services'\n"
 if "com.google.firebase:firebase-messaging" not in app_text:
     if "dependencies {" not in app_text:
         raise SystemExit("No se encontró dependencies en android/app/build.gradle")
     app_text = app_text.replace(
         "dependencies {",
-        "dependencies {\\n    implementation 'com.google.firebase:firebase-messaging:24.1.2'",
+        "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:24.1.2'",
         1,
     )
 app_gradle.write_text(app_text, encoding="utf-8")
