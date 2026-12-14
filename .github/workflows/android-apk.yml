@@ -49,6 +49,21 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+      - name: Habilitar permiso de cámara en Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />\\n'
+          feature = '    <uses-feature android:name="android.hardware.camera" android:required="false" />\\n'
+          if "android.permission.CAMERA" not in content:
+              content = content.replace("<manifest", "<manifest", 1)
+              close = content.find(">", content.find("<manifest")) + 1
+              content = content[:close] + "\\n" + permission + feature + content[close:]
+              manifest.write_text(content)
+          PY
+
       - name: Generar APK de prueba
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
