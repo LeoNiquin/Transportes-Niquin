@@ -456,8 +456,15 @@ export default function App() {
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
-  // Una reserva deja de estar pendiente al terminar su fecha de viaje (hora de Lima).
-  const isPastReservation = (item: any) => Boolean(item.date && item.date < limaNow.date);
+  // La ida deja de aparecer en pendientes cuando termina su horario de salida (5:00 a. m.).
+  // Así, al abrirse el retorno, la lista muestra únicamente los pasajeros del viaje correspondiente.
+  // Los registros se conservan en Firestore y pasan a la sección de historial.
+  const isPastReservation = (item: any) => {
+    if (!item.date) return false;
+    if (item.date < limaNow.date) return true;
+    const isOutbound = item.origin ? item.origin !== "Huamachuco" : !String(item.route || "").startsWith("Huamachuco");
+    return item.date === limaNow.date && isOutbound && limaNow.time >= "05:00";
+  };
   const isCompletedReservation = (item: any) => item.boardingStatus === "boarded" && item.paymentStatus === "paid";
   const activeReservations = adminReservations.filter(item => !isPastReservation(item) && !isCompletedReservation(item));
   const expiredReservations = adminReservations.filter(item => isPastReservation(item) && !isCompletedReservation(item));
