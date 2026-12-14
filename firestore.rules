@@ -48,7 +48,8 @@ service cloud.firestore {
     // Caja: solo el administrador puede consultar y modificar ingresos, egresos y cierres.
     // Tokens FCM exclusivos del dispositivo del administrador.
     match /adminDevices/{deviceId} {
-      allow read, create, update, delete: if isAdmin()
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
         && request.resource.data.uid == request.auth.uid;
     }
 
