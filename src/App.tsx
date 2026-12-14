@@ -149,6 +149,7 @@ export default function App() {
   const [ticketCodeInput, setTicketCodeInput] = useState("");
   const [scannedReservation, setScannedReservation] = useState<any>(null);
   const [scannerFeedback, setScannerFeedback] = useState("");
+  const [boardingSaving, setBoardingSaving] = useState(false);
   const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
   const [departures, setDepartures] = useState<any[]>([]);
@@ -619,12 +620,35 @@ export default function App() {
   }
 
   async function confirmPassengerBoarding() {
-    if (!scannedReservation || scannedReservation.status === "cancelled" || scannedReservation.boardingStatus === "boarded") return;
+    if (!scannedReservation || scannedReservation.status === "cancelled" || scannedReservation.boardingStatus === "boarded" || boardingSaving) return;
+    if (!window.confirm(`¿Confirmas que ${scannedReservation.passenger} abordó y que recibiste S/ ${Number(scannedReservation.amount || 0).toFixed(2)}?`)) return;
+    setBoardingSaving(true);
     try {
-      await updateDoc(doc(db, "reservations", scannedReservation.id), { boardingStatus: "boarded", boardedAt: serverTimestamp(), boardedBy: authUser?.uid || "" });
-      setScannedReservation((current: any) => current ? { ...current, boardingStatus: "boarded" } : current);
-      setScannerFeedback("ABORDAJE REGISTRADO. Este boleto ya no podrá utilizarse otra vez.");
-    } catch { setScannerFeedback("No se pudo registrar el abordaje. Comprueba la conexión."); }
+      const batch = writeBatch(db);
+      const reservationRef = doc(db, "reservations", scannedReservation.id);
+      const lockRef = scannedReservation.lockId ? doc(db, "seatLocks", scannedReservation.lockId) : null;
+      if (scannedReservation.paymentStatus !== "paid") {
+        const movementRef = doc(collection(db, "cashMovements"));
+        batch.set(movementRef, {
+          type: "income", category: "Pasaje",
+          description: `Cobro al abordar · ${scannedReservation.passenger} · ${scannedReservation.route} · Asiento ${scannedReservation.seat}`,
+          amount: Number(scannedReservation.amount || 0), date: limaNow.date, source: "boarding_payment",
+          reservationId: scannedReservation.id, passenger: scannedReservation.passenger,
+          route: scannedReservation.route, seat: scannedReservation.seat,
+          createdAt: serverTimestamp(), createdBy: authUser?.uid || ""
+        });
+      }
+      batch.update(reservationRef, {
+        status: "confirmed", paymentStatus: "paid", paymentRecordedAt: serverTimestamp(),
+        boardingStatus: "boarded", boardedAt: serverTimestamp(), boardedBy: authUser?.uid || "",
+        updatedAt: serverTimestamp()
+      });
+      if (lockRef) batch.update(lockRef, { status: "confirmed", boardingStatus: "boarded", updatedAt: serverTimestamp() });
+      await batch.commit();
+      setScannedReservation((current: any) => current ? { ...current, status: "confirmed", paymentStatus: "paid", boardingStatus: "boarded" } : current);
+      setScannerFeedback("ABORDAJE Y COBRO REGISTRADOS. El ingreso ya figura en caja y el boleto no podrá reutilizarse.");
+    } catch { setScannerFeedback("No se pudo registrar el abordaje y el cobro. Comprueba la conexión."); }
+    finally { setBoardingSaving(false); }
   }
 
   useEffect(() => {
@@ -842,7 +866,7 @@ export default function App() {
         <label className="passenger-field" style={{marginTop:16}}><span>Código del boleto (si no puedes escanear)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="Pega aquí el código NIQUIN:..."/></label>
         <button className="small-action" onClick={() => findTicketFromCode(ticketCodeInput)}>Verificar código</button>
         {scannerFeedback && <p className="booking-feedback" role="status">{scannerFeedback}</p>}
-        {scannedReservation && <article className="reservation-row"><strong>{scannedReservation.passenger}</strong><p>{scannedReservation.route} · {scannedReservation.date} · Asiento {scannedReservation.seat}</p><p>Pago: {scannedReservation.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p><p>Reserva: {scannedReservation.status === "cancelled" ? "CANCELADA" : scannedReservation.boardingStatus === "boarded" ? "YA ABORDÓ" : "VÁLIDA"}</p>{scannedReservation.status !== "cancelled" && scannedReservation.boardingStatus !== "boarded" && <button className="continue-button" onClick={confirmPassengerBoarding}>Confirmar abordaje</button>}</article>}
+        {scannedReservation && <article className="reservation-row"><strong>{scannedReservation.passenger}</strong><p>{scannedReservation.route} · {scannedReservation.date} · Asiento {scannedReservation.seat}</p><p>Pago: {scannedReservation.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p><p>Reserva: {scannedReservation.status === "cancelled" ? "CANCELADA" : scannedReservation.boardingStatus === "boarded" ? "YA ABORDÓ" : "VÁLIDA"}</p>{scannedReservation.status !== "cancelled" && scannedReservation.boardingStatus !== "boarded" && <button className="continue-button" disabled={boardingSaving} onClick={confirmPassengerBoarding}>{boardingSaving ? "Registrando..." : scannedReservation.paymentStatus === "paid" ? "Confirmar abordaje" : "Cobrar y confirmar abordaje"}</button>}</article>}
       </section>
       <section className="booking-card share-qr-card" style={{display: activeAdminSection === "qr" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">04</span><h2>Compartir reservas por QR</h2></div><span className="muted">Acceso para pasajeros</span></div>
