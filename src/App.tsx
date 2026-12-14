@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { BrowserMultiFormatReader } from "@zxing/browser";
+import QRCode from "qrcode";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
@@ -591,10 +596,10 @@ export default function App() {
 
   async function downloadReservationTicket(item: any) {
     const payload = `NIQUIN:${item.id}`;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=${encodeURIComponent(payload)}`;
     try {
-      const qr = new Image(); qr.crossOrigin = "anonymous";
-      await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo cargar el QR")); qr.src = qrUrl; });
+      const qrDataUrl = await QRCode.toDataURL(payload, { width: 360, margin: 2, errorCorrectionLevel: "H" });
+      const qr = new Image();
+      await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo preparar el QR")); qr.src = qrDataUrl; });
       const canvas = document.createElement("canvas"); canvas.width = 900; canvas.height = 1200;
       const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Canvas no disponible");
       ctx.fillStyle = "#f7f8fb"; ctx.fillRect(0,0,900,1200);
@@ -606,11 +611,21 @@ export default function App() {
       ctx.font = "28px Arial"; ctx.fillText(`Fecha: ${item.date}`,450,395);
       ctx.font = "bold 44px Arial"; ctx.fillText(`ASIENTO ${String(item.seat).padStart(2,"0")}`,450,475);
       ctx.drawImage(qr,270,520,360,360);
-      ctx.fillStyle = "#9a5b00"; ctx.font = "bold 32px Arial"; ctx.fillText("PENDIENTE · PAGA AL ABORDAR",450,950);
+      ctx.fillStyle = "#9a5b00"; ctx.font = "bold 32px Arial"; ctx.fillText(item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR",450,950);
       ctx.fillStyle = "#526173"; ctx.font = "24px Arial"; ctx.fillText("Presenta este boleto al conductor",450,1010);
       ctx.font = "18px Arial"; ctx.fillText("El QR identifica tu reserva. No es comprobante de pago.",450,1070);
-      const link = document.createElement("a"); link.download = `boleto-niquin-asiento-${item.seat}.png`; link.href = canvas.toDataURL("image/png"); link.click();
-    } catch { alert("No se pudo generar el boleto. Revisa tu conexión e inténtalo nuevamente."); }
+      const dataUrl = canvas.toDataURL("image/png");
+      const filename = `boleto-niquin-asiento-${String(item.seat).padStart(2,"0")}.png`;
+      if (Capacitor.isNativePlatform()) {
+        const saved = await Filesystem.writeFile({ path: filename, data: dataUrl.split(",")[1], directory: Directory.Cache });
+        await Share.share({ title: "Boleto Transportes Niquin", text: `Boleto digital · Asiento ${item.seat}`, files: [saved.uri], dialogTitle: "Guardar o compartir boleto" });
+      } else {
+        const link = document.createElement("a"); link.download = filename; link.href = dataUrl; link.click();
+      }
+    } catch (error) {
+      console.error("Error al generar/compartir boleto:", error);
+      alert("No se pudo guardar la boleta. Comprueba el espacio disponible y vuelve a intentarlo.");
+    }
   }
 
   function findTicketFromCode(raw: string) {
@@ -655,25 +670,33 @@ export default function App() {
 
   useEffect(() => {
     if (!scannerActive || WEB_PASSENGER_ONLY) return;
-    let stream: MediaStream | null = null, timer = 0;
     let stopped = false;
+    let controls: { stop: () => void } | undefined;
+    const reader = new BrowserMultiFormatReader();
     const start = async () => {
       try {
-        const Detector = (window as any).BarcodeDetector;
-        if (!Detector) { setScannerFeedback("Este navegador no permite escanear con cámara. Escribe el código del boleto manualmente."); return; }
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-        if (stopped || !scannerVideoRef.current) { stream.getTracks().forEach(track => track.stop()); return; }
-        scannerVideoRef.current.srcObject = stream; await scannerVideoRef.current.play();
-        const detector = new Detector({ formats: ["qr_code"] });
-        timer = window.setInterval(async () => {
-          const video = scannerVideoRef.current;
-          if (!video || video.readyState < 2) return;
-          try { const codes = await detector.detect(video); if (codes[0]?.rawValue) { setScannerActive(false); findTicketFromCode(codes[0].rawValue); } } catch {}
-        }, 700) as unknown as number;
-      } catch { setScannerFeedback("No se pudo abrir la cámara. Revisa el permiso o ingresa el código manualmente."); }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setScannerFeedback("Este dispositivo no permite acceder a la cámara desde la app. Ingresa el código manualmente.");
+          return;
+        }
+        if (!scannerVideoRef.current) return;
+        const result = await reader.decodeFromVideoDevice(undefined, scannerVideoRef.current, (scanResult) => {
+          if (scanResult && !stopped) {
+            stopped = true;
+            controls?.stop();
+            setScannerActive(false);
+            findTicketFromCode(scanResult.getText());
+          }
+        });
+        controls = result;
+        if (stopped) controls.stop();
+      } catch (error) {
+        console.error("No se pudo iniciar el lector QR:", error);
+        setScannerFeedback("No se pudo abrir la cámara. Autoriza el permiso de cámara para Transportes Niquin e inténtalo otra vez. También puedes ingresar el código manualmente.");
+      }
     };
     void start();
-    return () => { stopped = true; if (timer) window.clearInterval(timer); stream?.getTracks().forEach(track => track.stop()); };
+    return () => { stopped = true; controls?.stop(); reader.reset(); };
   }, [scannerActive]);
 
   async function registerReservationPayment(item: any) {
