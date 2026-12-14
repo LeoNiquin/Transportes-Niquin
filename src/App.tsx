@@ -65,6 +65,7 @@ function speakReservationThanks() {
   } catch (error) { console.info("Voz de confirmación no disponible", error); }
 }
 
+type ScannerResult = "idle" | "valid" | "used" | "invalid" | "cancelled" | "confirmed" | "error";
 type ScannerVoiceProfile = "femenina" | "masculina" | "juvenil";
 
 function speakScannerMessage(message: string, profile: ScannerVoiceProfile = "femenina") {
@@ -180,6 +181,7 @@ export default function App() {
   const [ticketCodeInput, setTicketCodeInput] = useState("");
   const [scannedReservation, setScannedReservation] = useState<any>(null);
   const [scannerFeedback, setScannerFeedback] = useState("");
+  const [scannerResult, setScannerResult] = useState<ScannerResult>("idle");
   const [scannerVoiceProfile, setScannerVoiceProfile] = useState<ScannerVoiceProfile>(() => {
     try {
       const saved = localStorage.getItem("niquin-scanner-voice");
@@ -745,32 +747,42 @@ export default function App() {
     const item = adminReservations.find(reservation => reservation.id === code);
     if (!code) {
       setScannedReservation(null);
-      setScannerFeedback("Escribe o escanea el código del boleto.");
+      setScannerResult("invalid");
+      setScannerFeedback("No se detectó ningún código. Inténtalo nuevamente.");
       speakScannerMessage("No se detectó ningún código. Inténtelo nuevamente.", scannerVoiceProfile);
       return;
     }
     if (!item) {
       setScannedReservation(null);
-      setScannerFeedback("BOLETO NO VÁLIDO · RESERVA NO ENCONTRADA.");
+      setScannerResult("invalid");
+      setScannerFeedback("No encontramos una reserva asociada a este código.");
       speakScannerMessage("Atención. Boleto no válido. Verifique la reserva.", scannerVoiceProfile);
       return;
     }
     setScannedReservation(item);
     if (item.status === "cancelled") {
-      setScannerFeedback("RESERVA CANCELADA · NO PERMITIR ABORDAJE.");
+      setScannerResult("cancelled");
+      setScannerFeedback("Reserva cancelada. No permitir el abordaje.");
       speakScannerMessage("Atención. Esta reserva está cancelada. No permita el abordaje.", scannerVoiceProfile);
     } else if (item.boardingStatus === "boarded") {
-      setScannerFeedback("BOLETO YA UTILIZADO · ESTE PASAJERO YA FUE REGISTRADO.");
+      setScannerResult("used");
+      setScannerFeedback("Este pasajero ya fue registrado. No volver a admitir este boleto.");
       speakScannerMessage("Atención. El boleto del asiento " + item.seat + " ya fue utilizado.", scannerVoiceProfile);
     } else {
-      setScannerFeedback("RESERVA VÁLIDA · ASIENTO " + item.seat + ". Verifica el pago y confirma el abordaje.");
-      speakScannerMessage("Reserva válida. Asiento " + item.seat + ". Verifique el pago y confirme el abordaje.", scannerVoiceProfile);
+      setScannerResult("valid");
+      setScannerFeedback(item.paymentStatus === "paid"
+        ? "Pago registrado. Verifica al pasajero y confirma el abordaje."
+        : "Pago pendiente. Cobra al pasajero y confirma el abordaje.");
+      speakScannerMessage("Boleto válido. Asiento " + item.seat + (item.paymentStatus === "paid" ? ". Pago registrado. Confirme el abordaje." : ". Pago pendiente. Verifique el pago y confirme el abordaje."), scannerVoiceProfile);
     }
   }
 
   async function confirmPassengerBoarding() {
     if (!scannedReservation || scannedReservation.status === "cancelled" || scannedReservation.boardingStatus === "boarded" || boardingSaving) return;
-    if (!window.confirm(`¿Confirmas que ${scannedReservation.passenger} abordó y que recibiste S/ ${Number(scannedReservation.amount || 0).toFixed(2)}?`)) return;
+    const confirmationMessage = scannedReservation.paymentStatus === "paid"
+      ? `¿Confirmas que ${scannedReservation.passenger} ya abordó? El pago ya figura registrado.`
+      : `¿Confirmas que ${scannedReservation.passenger} abordó y que recibiste S/ ${Number(scannedReservation.amount || 0).toFixed(2)}?`;
+    if (!window.confirm(confirmationMessage)) return;
     setBoardingSaving(true);
     try {
       const batch = writeBatch(db);
@@ -795,9 +807,10 @@ export default function App() {
       if (lockRef) batch.update(lockRef, { status: "confirmed", boardingStatus: "boarded", updatedAt: serverTimestamp() });
       await batch.commit();
       setScannedReservation((current: any) => current ? { ...current, status: "confirmed", paymentStatus: "paid", boardingStatus: "boarded" } : current);
-      setScannerFeedback("ASIENTO " + scannedReservation.seat + " CONFIRMADO · PAGO REGISTRADO · ABORDAJE COMPLETADO. Este boleto ya no podrá reutilizarse.");
+      setScannerResult("confirmed");
+      setScannerFeedback("Pago y abordaje registrados correctamente. Este boleto ya no podrá reutilizarse.");
       speakScannerMessage("¡Asiento " + scannedReservation.seat + " confirmado! Pago registrado. ¡Buen viaje!", scannerVoiceProfile);
-    } catch { setScannerFeedback("No se pudo registrar el abordaje y el cobro. Comprueba la conexión."); }
+    } catch { setScannerResult("error"); setScannerFeedback("No se pudo registrar el abordaje y el cobro. Comprueba la conexión."); }
     finally { setBoardingSaving(false); }
   }
 
@@ -1140,12 +1153,22 @@ export default function App() {
           <button type="button" className="small-action" style={{marginTop:9}} onClick={() => speakScannerMessage("Prueba de voz de Transportes Niquin. Escaneo de asiento listo.", scannerVoiceProfile)}><Volume2 size={15}/> Probar voz seleccionada</button>
           <small style={{display:"block",marginTop:6}}>La voz femenina queda seleccionada por defecto. Las opciones disponibles dependen de las voces instaladas en Android.</small>
         </div>
-        <button className="continue-button" onClick={() => { setScannerFeedback(""); setScannerActive(value => !value); }}><QrCode size={18}/>{scannerActive ? "Detener cámara" : "Abrir escáner con cámara"}</button>
+        <button className="continue-button" onClick={() => { setScannerFeedback(""); setScannerResult("idle"); setScannedReservation(null); setScannerActive(value => !value); }}><QrCode size={18}/>{scannerActive ? "Detener cámara" : "Abrir escáner con cámara"}</button>
         {scannerActive && <video ref={scannerVideoRef} playsInline muted style={{width:"100%",maxHeight:360,objectFit:"cover",borderRadius:16,marginTop:14,background:"#101820"}}/>}
         <label className="passenger-field" style={{marginTop:16}}><span>Código del boleto (si no puedes escanear)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="Pega aquí el código NIQUIN:..."/></label>
         <button className="small-action" onClick={() => findTicketFromCode(ticketCodeInput)}>Verificar código</button>
-        {scannerFeedback && <p className="booking-feedback" role="status">{scannerFeedback}</p>}
-        {scannedReservation && <article className="reservation-row"><strong>{scannedReservation.passenger}</strong><p>{scannedReservation.route} · {scannedReservation.date} · Asiento {scannedReservation.seat}</p><p>Pago: {scannedReservation.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p><p>Reserva: {scannedReservation.status === "cancelled" ? "CANCELADA" : scannedReservation.boardingStatus === "boarded" ? "YA ABORDÓ" : "VÁLIDA"}</p>{scannedReservation.status !== "cancelled" && scannedReservation.boardingStatus !== "boarded" && <button className="continue-button" disabled={boardingSaving} onClick={confirmPassengerBoarding}>{boardingSaving ? "Registrando..." : scannedReservation.paymentStatus === "paid" ? "Confirmar abordaje" : "Cobrar y confirmar abordaje"}</button>}</article>}
+        {scannerResult !== "idle" && <div role="status" aria-live="assertive" style={{marginTop:18,padding:"22px 16px",borderRadius:18,textAlign:"center",border:"3px solid",borderColor:scannerResult === "valid" || scannerResult === "confirmed" ? "#16834a" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "#bd3030" : "#c47a12",background:scannerResult === "valid" || scannerResult === "confirmed" ? "#e8f8ee" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "#fff0ef" : "#fff6e5",color:"#142235"}}>
+          <div style={{fontSize:58,lineHeight:1.1,fontWeight:900}}>{scannerResult === "valid" || scannerResult === "confirmed" ? "✓" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "!" : "⚠"}</div>
+          <div style={{fontSize:22,fontWeight:900,letterSpacing:".02em",marginTop:8}}>{scannerResult === "valid" ? "BOLETO VÁLIDO" : scannerResult === "used" ? "BOLETO YA UTILIZADO" : scannerResult === "cancelled" ? "RESERVA CANCELADA" : scannerResult === "invalid" ? "BOLETO NO VÁLIDO" : scannerResult === "confirmed" ? "ABORDAJE CONFIRMADO" : "NO SE PUDO REGISTRAR"}</div>
+          {scannedReservation && <div style={{fontSize:34,fontWeight:900,marginTop:8}}>ASIENTO {scannedReservation.seat}</div>}
+          {scannedReservation && <div style={{fontSize:18,fontWeight:800,marginTop:5}}>{scannedReservation.passenger}</div>}
+          <div style={{fontSize:16,fontWeight:700,marginTop:9}}>{scannerFeedback}</div>
+          {scannedReservation && <div style={{display:"flex",justifyContent:"center",gap:8,flexWrap:"wrap",marginTop:12}}>
+            <span style={{padding:"7px 12px",borderRadius:999,background:"#ffffff",fontWeight:800}}>PAGO: {scannedReservation.paymentStatus === "paid" ? "REGISTRADO" : "PENDIENTE"}</span>
+            <span style={{padding:"7px 12px",borderRadius:999,background:"#ffffff",fontWeight:800}}>ABORDAJE: {scannedReservation.boardingStatus === "boarded" ? "COMPLETADO" : "PENDIENTE"}</span>
+          </div>}
+        </div>}
+        {scannedReservation && <article className="reservation-row" style={{marginTop:14}}><strong>{scannedReservation.passenger}</strong><p>{scannedReservation.route} · {scannedReservation.date} · Asiento {scannedReservation.seat}</p><p>Pago: {scannedReservation.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p><p>Reserva: {scannedReservation.status === "cancelled" ? "CANCELADA" : scannedReservation.boardingStatus === "boarded" ? "YA ABORDÓ" : "VÁLIDA"}</p>{scannedReservation.status !== "cancelled" && scannedReservation.boardingStatus !== "boarded" && <button className="continue-button" disabled={boardingSaving} onClick={confirmPassengerBoarding}>{boardingSaving ? "Registrando..." : scannedReservation.paymentStatus === "paid" ? "Confirmar abordaje" : "Cobrar y confirmar abordaje"}</button>}</article>}
       </section>
       <section className="booking-card share-qr-card" style={{display: activeAdminSection === "qr" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">04</span><h2>Compartir reservas por QR</h2></div><span className="muted">Acceso para pasajeros</span></div>
