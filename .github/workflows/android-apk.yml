@@ -60,6 +60,9 @@ jobs:
       - name: Aplicar icono moderno de combi Transportes Niquin
         run: python3 scripts/create-android-icon.py
 
+      - name: Integrar voz nativa en notificaciones push Android
+        run: python3 scripts/add-android-push-voice.py
+
       - name: Habilitar permiso de cámara en Android
         run: |
           python3 - <<'PY'
