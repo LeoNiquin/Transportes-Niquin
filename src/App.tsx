@@ -960,6 +960,7 @@ export default function App() {
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
           <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p>
           <div className="admin-actions">
+            {item.status !== "cancelled" && <button className="small-action" onClick={() => downloadReservationTicket(item)}><QrCode size={14}/> Generar / descargar boleta</button>}
             {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar al abordar</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
