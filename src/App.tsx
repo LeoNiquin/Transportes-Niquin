@@ -64,6 +64,18 @@ function speakReservationThanks() {
   } catch (error) { console.info("Voz de confirmación no disponible", error); }
 }
 
+function speakScannerMessage(message: string) {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.lang = "es-PE";
+    utterance.rate = 0.92;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    window.speechSynthesis.speak(utterance);
+  } catch (error) { console.info("Voz del escáner no disponible", error); }
+}
 function playDepartureNoticeSound() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -631,9 +643,29 @@ export default function App() {
   function findTicketFromCode(raw: string) {
     const code = raw.trim().replace(/^NIQUIN:/i, "");
     const item = adminReservations.find(reservation => reservation.id === code);
-    if (!item) { setScannedReservation(null); setScannerFeedback("Boleto no válido o reserva no encontrada."); return; }
+    if (!code) {
+      setScannedReservation(null);
+      setScannerFeedback("Escribe o escanea el código del boleto.");
+      speakScannerMessage("No se detectó ningún código. Inténtelo nuevamente.");
+      return;
+    }
+    if (!item) {
+      setScannedReservation(null);
+      setScannerFeedback("BOLETO NO VÁLIDO · RESERVA NO ENCONTRADA.");
+      speakScannerMessage("Atención. Boleto no válido. Verifique la reserva.");
+      return;
+    }
     setScannedReservation(item);
-    setScannerFeedback(item.status === "cancelled" ? "RESERVA CANCELADA · NO PERMITIR ABORDAJE" : item.boardingStatus === "boarded" ? "ESTE BOLETO YA FUE UTILIZADO" : "Reserva encontrada. Verifica los datos antes de confirmar el abordaje.");
+    if (item.status === "cancelled") {
+      setScannerFeedback("RESERVA CANCELADA · NO PERMITIR ABORDAJE.");
+      speakScannerMessage("Atención. Esta reserva está cancelada. No permita el abordaje.");
+    } else if (item.boardingStatus === "boarded") {
+      setScannerFeedback("BOLETO YA UTILIZADO · ESTE PASAJERO YA FUE REGISTRADO.");
+      speakScannerMessage("Atención. El boleto del asiento " + item.seat + " ya fue utilizado.");
+    } else {
+      setScannerFeedback("RESERVA VÁLIDA · ASIENTO " + item.seat + ". Verifica el pago y confirma el abordaje.");
+      speakScannerMessage("Reserva válida. Asiento " + item.seat + ". Verifique el pago y confirme el abordaje.");
+    }
   }
 
   async function confirmPassengerBoarding() {
@@ -663,7 +695,8 @@ export default function App() {
       if (lockRef) batch.update(lockRef, { status: "confirmed", boardingStatus: "boarded", updatedAt: serverTimestamp() });
       await batch.commit();
       setScannedReservation((current: any) => current ? { ...current, status: "confirmed", paymentStatus: "paid", boardingStatus: "boarded" } : current);
-      setScannerFeedback("ABORDAJE Y COBRO REGISTRADOS. El ingreso ya figura en caja y el boleto no podrá reutilizarse.");
+      setScannerFeedback("ASIENTO " + scannedReservation.seat + " CONFIRMADO · PAGO REGISTRADO · ABORDAJE COMPLETADO. Este boleto ya no podrá reutilizarse.");
+      speakScannerMessage("¡Asiento " + scannedReservation.seat + " confirmado! Pago registrado. ¡Buen viaje!");
     } catch { setScannerFeedback("No se pudo registrar el abordaje y el cobro. Comprueba la conexión."); }
     finally { setBoardingSaving(false); }
   }
