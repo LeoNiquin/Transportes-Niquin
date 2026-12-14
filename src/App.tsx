@@ -765,14 +765,17 @@ export default function App() {
     if (!window.confirm(`¿Cerrar la salida ${tripOrigin} → ${tripDestination} del ${adminAvailabilityDate}? Esta acción la pasará al historial.`)) return;
     try {
       const departure = departures.find(item => item.id === tripId);
-      await setDoc(doc(db, "tripClosures", tripId), {
-        departureId: tripId, origin: tripOrigin, destination: tripDestination,
-        route: `${tripOrigin} → ${tripDestination}`, date: adminAvailabilityDate,
-        reservationCount: tripRows.filter(item => item.status !== "cancelled").length,
-        boardedCount: tripRows.filter(item => item.boardingStatus === "boarded").length,
-        closedAt: serverTimestamp(), closedBy: authUser?.uid || ""
+      if (!departure) {
+        alert("No se encontró la salida publicada para esa fecha. Publica primero el viaje en Salidas y rutas.");
+        return;
+      }
+      await updateDoc(doc(db, "departures", tripId), {
+        active: false, closedAt: serverTimestamp(),
+        closureSummary: {
+          reservationCount: tripRows.filter(item => item.status !== "cancelled").length,
+          boardedCount: tripRows.filter(item => item.boardingStatus === "boarded").length
+        }
       });
-      if (departure) await updateDoc(doc(db, "departures", tripId), { active: false, closedAt: serverTimestamp() });
       alert("Salida cerrada y guardada en el historial.");
     } catch {
       alert("No se pudo cerrar la salida. Comprueba la conexión y los permisos de Firestore.");
@@ -923,7 +926,7 @@ export default function App() {
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
         <div className="brand-mark"><Settings size={22}/></div>
       </header>
-      {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date}</small></span><strong>VER</strong></button>}
+      {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date} · {reservationNoticeCount} aviso(s) nuevo(s)</small></span><strong>VER</strong></button>}
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
       <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
         <div className="admin-home-heading"><span className="eyebrow">CENTRO DE OPERACIONES</span><h1>Panel de <em>control</em></h1><p>Selecciona un módulo para administrar tu empresa.</p></div>
