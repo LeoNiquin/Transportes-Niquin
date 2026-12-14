@@ -178,6 +178,9 @@ export default function App() {
   const [departureSaving, setDepartureSaving] = useState(false);
   const [departureMessage, setDepartureMessage] = useState("");
   const [adminReservations, setAdminReservations] = useState<any[]>([]);
+  const [newReservationAlert, setNewReservationAlert] = useState<any | null>(null);
+  const [reservationNoticeCount, setReservationNoticeCount] = useState(0);
+  const firstReservationSnapshot = useRef(true);
   const [adminMessages, setAdminMessages] = useState<any[]>([]);
   const [cashMovements, setCashMovements] = useState<any[]>([]);
   const [cashClosures, setCashClosures] = useState<any[]>([]);
@@ -303,8 +306,22 @@ export default function App() {
       snapshot.docs.filter(item => Object.prototype.hasOwnProperty.call(item.data(), "passenger"))
         .map(item => updateDoc(doc(db, "seatLocks", item.id), { passenger: deleteField() }))
     )).catch(() => {});
+    firstReservationSnapshot.current = true;
     const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
-      setAdminReservations(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+      const nextReservations = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+      if (firstReservationSnapshot.current) {
+        firstReservationSnapshot.current = false;
+      } else {
+        const added = snapshot.docChanges().filter(change => change.type === "added")
+          .map(change => ({ id: change.doc.id, ...change.doc.data() }));
+        if (added.length) {
+          const latest = added.sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))[0];
+          setNewReservationAlert(latest);
+          setReservationNoticeCount(count => count + added.length);
+          playDepartureNoticeSound();
+        }
+      }
+      setAdminReservations(nextReservations);
     });
     const stopCash = onSnapshot(collection(db, "cashMovements"), snapshot => setCashMovements(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
     const stopClosures = onSnapshot(collection(db, "cashClosures"), snapshot => setCashClosures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
@@ -732,6 +749,36 @@ export default function App() {
     return () => { stopped = true; controls?.stop(); };
   }, [scannerActive]);
 
+  async function closeTripDeparture() {
+    const [tripOrigin, tripDestination] = adminAvailabilityRoute.split("|");
+    const tripId = journeyDepartureId(tripOrigin, tripDestination, adminAvailabilityDate);
+    const tripRows = adminReservations.filter(item =>
+      item.date === adminAvailabilityDate &&
+      item.origin && item.destination &&
+      journeyDirection(item.origin, item.destination) === journeyDirection(tripOrigin, tripDestination)
+    );
+    const pendingBoarding = tripRows.filter(item => item.status !== "cancelled" && item.boardingStatus !== "boarded");
+    if (pendingBoarding.length) {
+      alert(`No se puede cerrar todavía. Hay ${pendingBoarding.length} pasajero(s) registrado(s) que aún no tienen abordaje verificado. Revisa la lista antes de cerrar.`);
+      return;
+    }
+    if (!window.confirm(`¿Cerrar la salida ${tripOrigin} → ${tripDestination} del ${adminAvailabilityDate}? Esta acción la pasará al historial.`)) return;
+    try {
+      const departure = departures.find(item => item.id === tripId);
+      await setDoc(doc(db, "tripClosures", tripId), {
+        departureId: tripId, origin: tripOrigin, destination: tripDestination,
+        route: `${tripOrigin} → ${tripDestination}`, date: adminAvailabilityDate,
+        reservationCount: tripRows.filter(item => item.status !== "cancelled").length,
+        boardedCount: tripRows.filter(item => item.boardingStatus === "boarded").length,
+        closedAt: serverTimestamp(), closedBy: authUser?.uid || ""
+      });
+      if (departure) await updateDoc(doc(db, "departures", tripId), { active: false, closedAt: serverTimestamp() });
+      alert("Salida cerrada y guardada en el historial.");
+    } catch {
+      alert("No se pudo cerrar la salida. Comprueba la conexión y los permisos de Firestore.");
+    }
+  }
+
   async function registerReservationPayment(item: any) {
     if (item.paymentStatus === "paid") return;
     if (!window.confirm(`¿Confirmas que recibiste S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger} al abordar?`)) return;
@@ -876,6 +923,7 @@ export default function App() {
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
         <div className="brand-mark"><Settings size={22}/></div>
       </header>
+      {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date}</small></span><strong>VER</strong></button>}
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
       <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
         <div className="admin-home-heading"><span className="eyebrow">CENTRO DE OPERACIONES</span><h1>Panel de <em>control</em></h1><p>Selecciona un módulo para administrar tu empresa.</p></div>
@@ -884,6 +932,7 @@ export default function App() {
           <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("disponibilidad")}><span className="admin-module-icon"><BusFront size={25}/></span><strong>Asientos disponibles</strong><small>Ver los lugares libres por salida</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("control-salida")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Control de salida</strong><small>Abordaje, pagos y cierre del viaje</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-qr" onClick={() => { setScannedReservation(null); setScannerFeedback(""); setActiveAdminSection("scanner"); }}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Escanear boleto</strong><small>Verificar reserva y abordaje</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
@@ -917,6 +966,45 @@ export default function App() {
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
 
+      <section className="booking-card" style={{display: activeAdminSection === "control-salida" ? "block" : "none"}}>
+        {(() => {
+          const [tripOrigin, tripDestination] = adminAvailabilityRoute.split("|");
+          const tripRows = adminReservations.filter(item => item.date === adminAvailabilityDate &&
+            item.origin && item.destination &&
+            journeyDirection(item.origin, item.destination) === journeyDirection(tripOrigin, tripDestination));
+          const activeRows = tripRows.filter(item => item.status !== "cancelled");
+          const boardedRows = activeRows.filter(item => item.boardingStatus === "boarded");
+          const pendingRows = activeRows.filter(item => item.boardingStatus !== "boarded");
+          const paidTotal = activeRows.filter(item => item.paymentStatus === "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const pendingTotal = activeRows.filter(item => item.paymentStatus !== "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const expenses = cashMovements.filter(item => item.date === adminAvailabilityDate && item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const freeSeats = Math.max(0, 15 - activeRows.length);
+          return <>
+            <div className="section-heading"><div><span className="step">10</span><h2><ShieldCheck size={20}/> Control de salida</h2></div><span className="muted">Antes de iniciar el viaje</span></div>
+            <div className="cash-form-grid">
+              <label className="passenger-field"><span>Salida</span><select value={adminAvailabilityRoute} onChange={e => setAdminAvailabilityRoute(e.target.value)}><option value="Turushmalca|Huamachuco">Turushmalca → Huamachuco · Ida</option><option value="Huamachuco|Turushmalca">Huamachuco → Turushmalca · Retorno</option></select></label>
+              <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
+            </div>
+            <div className="cash-summary-grid">
+              <article><span>Asientos ocupados</span><strong>{activeRows.length} / 15</strong></article>
+              <article><span>Disponibles</span><strong>{freeSeats} / 15</strong></article>
+              <article><span>Pasajeros abordados</span><strong>{boardedRows.length}</strong></article>
+              <article><span>Faltan verificar</span><strong>{pendingRows.length}</strong></article>
+              <article><span>Pagos registrados</span><strong>S/ {paidTotal.toFixed(2)}</strong></article>
+              <article><span>Pendiente de pago</span><strong>S/ {pendingTotal.toFixed(2)}</strong></article>
+              <article><span>Gastos registrados ese día</span><strong>S/ {expenses.toFixed(2)}</strong></article>
+              <article><span>Saldo estimado</span><strong>S/ {(paidTotal - expenses).toFixed(2)}</strong></article>
+            </div>
+            <h3 className="departure-list-title">Lista de pasajeros</h3>
+            {activeRows.length === 0 ? <p className="demo-note">No hay pasajeros registrados para esta salida.</p> : activeRows.map(item => <article className="reservation-row" key={item.id}>
+              <div className="reservation-top"><strong>{item.passenger}</strong><span className={item.boardingStatus === "boarded" ? "history-status" : "status-pending"}>{item.boardingStatus === "boarded" ? "ABORDÓ" : "FALTA VERIFICAR"}</span></div>
+              <p>Asiento {item.seat} · {item.phone} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE DE PAGO"}</p>
+            </article>)}
+            <button className="continue-button" onClick={closeTripDeparture} disabled={activeRows.length === 0}>Cerrar salida y pasar al historial</button>
+            <p className="demo-note">El cierre es manual. Para evitar cerrar por error, primero deben verificarse todos los pasajeros activos. Los gastos mostrados corresponden a los movimientos de caja registrados en esa fecha.</p>
+          </>;
+        })()}
+      </section>
       <section className="booking-card admin-availability" style={{display: activeAdminSection === "disponibilidad" ? "block" : "none"}}>
         {(() => {
           const [availabilityOrigin, availabilityDestination] = adminAvailabilityRoute.split("|");
