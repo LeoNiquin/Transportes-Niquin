@@ -55,12 +55,12 @@ jobs:
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.CAMERA" />\\n'
-          feature = '    <uses-feature android:name="android.hardware.camera" android:required="false" />\\n'
+          permission = '    <uses-permission android:name="android.permission.CAMERA" />' + chr(10)
+          feature = '    <uses-feature android:name="android.hardware.camera" android:required="false" />' + chr(10)
           if "android.permission.CAMERA" not in content:
               content = content.replace("<manifest", "<manifest", 1)
               close = content.find(">", content.find("<manifest")) + 1
-              content = content[:close] + "\\n" + permission + feature + content[close:]
+              content = content[:close] + chr(10) + permission + feature + content[close:]
               manifest.write_text(content)
           PY
 
