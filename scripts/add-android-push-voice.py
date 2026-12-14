@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re
+
+app = Path("android/app")
+manifest = app / "src/main/AndroidManifest.xml"
+if not manifest.exists():
+    raise SystemExit("No se encontró AndroidManifest.xml")
+
+text = manifest.read_text(encoding="utf-8")
+service_name = "pe.niquin.rutasturushmalca.ReservationVoiceMessagingService"
+if service_name not in text:
+    service = """
+        <service
+            android:name="pe.niquin.rutasturushmalca.ReservationVoiceMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+"""
+    text = text.replace("</application>", service + "    </application>")
+    manifest.write_text(text, encoding="utf-8")
+
+java_dir = app / "src/main/java/pe/niquin/rutasturushmalca"
+java_dir.mkdir(parents=True, exist_ok=True)
+source = r'''package pe.niquin.rutasturushmalca;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+
+import androidx.core.app.NotificationCompat;
+
+import com.google.firebase.messaging.FirebaseMessagingService;
+import com.google.firebase.messaging.RemoteMessage;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class ReservationVoiceMessagingService extends FirebaseMessagingService {
+    private static final String CHANNEL_ID = "reservas";
+    private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
+
+    @Override
+    public void onMessageReceived(RemoteMessage message) {
+        super.onMessageReceived(message);
+        Map<String, String> data = message.getData();
+        if (data == null || data.isEmpty()) return;
+
+        String passenger = clean(data.get("passenger"), "Pasajero");
+        String seat = clean(data.get("seat"), "");
+        String route = clean(data.get("route"), "");
+        String date = clean(data.get("date"), "");
+        String title = clean(data.get("title"), "Transportes Niquin");
+        String body = clean(data.get("body"), buildAnnouncement(passenger, seat, route, date));
+
+        showNotification(title, body, data);
+        speak(buildAnnouncement(passenger, seat, route, date));
+    }
+
+    private String clean(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private String buildAnnouncement(String passenger, String seat, String route, String date) {
+        StringBuilder text = new StringBuilder("Transportes Niquin. Nueva reserva recibida. Pasajero: ")
+            .append(passenger).append(".");
+        if (!seat.isEmpty()) text.append(" Asiento ").append(seat).append(".");
+        if (!route.isEmpty()) text.append(" Ruta ").append(route).append(".");
+        if (!date.isEmpty()) text.append(" Fecha ").append(date).append(".");
+        return text.toString();
+    }
+
+    private void showNotification(String title, String body, Map<String, String> data) {
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Avisos de nuevas reservas");
+            channel.enableVibration(true);
+            manager.createNotificationChannel(channel);
+        }
+
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (launch == null) launch = new Intent();
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        for (Map.Entry<String, String> entry : data.entrySet()) {
+            launch.putExtra(entry.getKey(), entry.getValue());
+        }
+        PendingIntent pending = PendingIntent.getActivity(
+            this, (int) System.currentTimeMillis(), launch,
+            PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(getApplicationInfo().icon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .build();
+        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
+    }
+
+    private void speak(String announcement) {
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final TextToSpeech[] engine = new TextToSpeech[1];
+        engine[0] = new TextToSpeech(getApplicationContext(), status -> {
+            if (status != TextToSpeech.SUCCESS || engine[0] == null) {
+                if (engine[0] != null) engine[0].shutdown();
+                return;
+            }
+            int language = engine[0].setLanguage(new Locale("es", "PE"));
+            if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+                engine[0].setLanguage(new Locale("es", "ES"));
+            }
+            engine[0].setSpeechRate(0.95f);
+            engine[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                private void close() {
+                    if (finished.compareAndSet(false, true) && engine[0] != null) engine[0].shutdown();
+                }
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) { close(); }
+                @Override public void onError(String id) { close(); }
+                @Override public void onError(String id, int errorCode) { close(); }
+            });
+            Bundle params = new Bundle();
+            engine[0].speak(announcement, TextToSpeech.QUEUE_FLUSH, params, "niquin-reservation-" + System.currentTimeMillis());
+        });
+    }
+}
+'''
+(java_dir / "ReservationVoiceMessagingService.java").write_text(source, encoding="utf-8")
+print("Servicio nativo de voz instalado en el proyecto Android generado.")
