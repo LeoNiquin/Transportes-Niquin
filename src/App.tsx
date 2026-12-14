@@ -610,6 +610,16 @@ export default function App() {
         });
       });
       await batch.commit();
+      const notificationWorkerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+      if (notificationWorkerUrl) {
+        void fetch(notificationWorkerUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reservationIds: createdTickets.map(ticket => ticket.id) })
+        }).then(async response => {
+          if (!response.ok) console.warn("No se pudo solicitar el aviso push:", await response.text());
+        }).catch(error => console.warn("No se pudo contactar el servicio de notificaciones:", error));
+      }
       setBookingTickets(createdTickets);
       setBookingMessage(`¡Se separaron correctamente ${selectedSeats.length} asiento(s)! Total: S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}. No se realizó ningún pago.`);
       setReservationCelebration(true);
