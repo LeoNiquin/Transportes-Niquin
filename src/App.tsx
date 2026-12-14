@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import QRCode from "qrcode";
 import { Capacitor } from "@capacitor/core";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -52,32 +53,69 @@ function getLimaDateTime(value: Date) {
 }
 
 
-function speakReservationThanks() {
+async function speakReservationThanks() {
+  const message = "¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!";
   try {
+    if (Capacitor.isNativePlatform()) {
+      await TextToSpeech.stop();
+      await TextToSpeech.speak({ text: message, lang: "es-PE", rate: 0.94, pitch: 1.04, volume: 1 });
+      return;
+    }
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const greeting = new SpeechSynthesisUtterance("¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!");
+    const greeting = new SpeechSynthesisUtterance(message);
     greeting.lang = "es-PE";
     greeting.rate = 0.94;
     greeting.pitch = 1.04;
     greeting.volume = 1;
     window.speechSynthesis.speak(greeting);
-  } catch (error) { console.info("Voz de confirmación no disponible", error); }
+  } catch (error) {
+    console.info("Voz de confirmación no disponible", error);
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const fallback = new SpeechSynthesisUtterance(message);
+        fallback.lang = "es-PE";
+        fallback.volume = 1;
+        window.speechSynthesis.speak(fallback);
+      }
+    } catch {}
+  }
 }
 
 type ScannerResult = "idle" | "valid" | "used" | "invalid" | "cancelled" | "confirmed" | "error";
 type ScannerVoiceProfile = "femenina" | "masculina" | "juvenil";
 
-function speakScannerMessage(message: string, profile: ScannerVoiceProfile = "femenina") {
+async function speakScannerMessage(message: string, profile: ScannerVoiceProfile = "femenina") {
+  const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|zira|female|femenina/i;
+  const maleNames = /pablo|jorge|diego|raul|ra[uú]l|andres|andr[eé]s|alvaro|[áa]lvaro|carlos|juan|miguel|david|male|masculina/i;
   try {
+    if (Capacitor.isNativePlatform()) {
+      await TextToSpeech.stop();
+      const { voices } = await TextToSpeech.getSupportedVoices();
+      const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+      const preferred = profile === "femenina"
+        ? spanishVoices.find(voice => femaleNames.test(voice.name))
+        : profile === "masculina"
+          ? spanishVoices.find(voice => maleNames.test(voice.name))
+          : spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name));
+      const selected = preferred || spanishVoices.find(voice => voice.default) || spanishVoices[0];
+      await TextToSpeech.speak({
+        text: message,
+        lang: selected?.lang || "es-PE",
+        ...(selected ? { voice: voices.indexOf(selected) } : {}),
+        rate: profile === "juvenil" ? 1.04 : profile === "masculina" ? 0.90 : 0.94,
+        pitch: profile === "juvenil" ? 1.18 : profile === "masculina" ? 0.90 : 1.08,
+        volume: 1
+      });
+      return;
+    }
     if (!("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(message);
     const voices = synth.getVoices();
     const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
-    const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|female|femenina/i;
-    const maleNames = /pablo|jorge|diego|raul|ra[uú]l|andres|andr[eé]s|alvaro|[áa]lvaro|carlos|juan|miguel|male|masculina/i;
     const preferred = profile === "femenina"
       ? spanishVoices.find(voice => femaleNames.test(voice.name))
       : profile === "masculina"
@@ -86,10 +124,20 @@ function speakScannerMessage(message: string, profile: ScannerVoiceProfile = "fe
     if (preferred) utterance.voice = preferred;
     utterance.lang = preferred?.lang || "es-PE";
     utterance.rate = profile === "juvenil" ? 1.04 : profile === "masculina" ? 0.90 : 0.94;
-    utterance.pitch = profile === "juvenil" ? 1.22 : profile === "masculina" ? 0.86 : 1.12;
+    utterance.pitch = profile === "juvenil" ? 1.18 : profile === "masculina" ? 0.90 : 1.08;
     utterance.volume = 1;
     synth.speak(utterance);
-  } catch (error) { console.info("Voz del escáner no disponible", error); }
+  } catch (error) {
+    console.info("Voz del escáner no disponible", error);
+    try {
+      if ("speechSynthesis" in window) {
+        const fallback = new SpeechSynthesisUtterance(message);
+        fallback.lang = "es-PE";
+        fallback.volume = 1;
+        window.speechSynthesis.speak(fallback);
+      }
+    } catch {}
+  }
 }
 function playDepartureNoticeSound() {
   try {
