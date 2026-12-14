@@ -1314,7 +1314,7 @@ export default function App() {
         {departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).length === 0
           ? <p className="demo-note">Todavía no hay salidas anteriores. Las salidas desactivadas aparecerán aquí.</p>
           : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
-      </section>>
+      </section>
       <footer>Transportes Niquin – Huamachuco</footer>
     </main>
   );
