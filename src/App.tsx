@@ -257,10 +257,6 @@ export default function App() {
           setReservationNoticeCount(count => count + 1);
           playDepartureNoticeSound();
         }));
-        listeners.push(await PushNotifications.addListener("pushNotificationActionPerformed", () => {
-          setAdminOpen(true);
-          setActiveAdminSection("pasajeros");
-        }));
 
         await PushNotifications.createChannel({
           id: "reservas",
