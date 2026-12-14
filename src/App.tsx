@@ -938,6 +938,19 @@ export default function App() {
     } catch { alert("No se pudo registrar el pago. Comprueba la conexión y los permisos."); }
   }
 
+  async function markReservationTraveled(item: any) {
+    if (item.paymentStatus !== "paid" || item.boardingStatus === "boarded") return;
+    if (!window.confirm(`¿Confirmas que ${item.passenger} ya realizó el viaje ${item.route} del ${item.date}? La reserva pasará al historial.`)) return;
+    try {
+      await updateDoc(doc(db, "reservations", item.id), {
+        boardingStatus: "boarded", boardedAt: serverTimestamp(),
+        boardedBy: authUser?.uid || "", updatedAt: serverTimestamp()
+      });
+    } catch {
+      alert("No se pudo registrar el viaje realizado. Comprueba la conexión.");
+    }
+  }
+
   async function registerWalkInSale() {
     const amount=Number(cashSaleAmount || fares[cashSaleRoute] || 0), seat=Number(cashSaleSeat);
     const [saleOrigin,saleDestination]=cashSaleRoute.split("|");
@@ -1262,15 +1275,15 @@ export default function App() {
         })()}
       </section>
       <section className="booking-card admin-bookings" style={{display: activeAdminSection === "pasajeros" ? "block" : "none"}}>
-        <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{adminReservations.length} registros</span></div>
+        <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{adminReservations.filter(item => !(item.boardingStatus === "boarded" && item.paymentStatus === "paid")).length} pendientes</span></div>
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
-        {adminReservations.map(item => <article className="reservation-row" key={item.id}>
+        {adminReservations.filter(item => !(item.boardingStatus === "boarded" && item.paymentStatus === "paid")).map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
           <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p>
           <div className="admin-actions">
             {item.status !== "cancelled" && <button className="small-action" onClick={() => downloadReservationTicket(item)}><QrCode size={14}/> Generar / descargar boleta</button>}
-            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar al abordar</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
+            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar al abordar</button>}{item.paymentStatus === "paid" && item.boardingStatus !== "boarded" && <button className="small-action" onClick={() => markReservationTraveled(item)}>Registrar viaje realizado</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
             <button className="small-action danger" onClick={() => deleteReservation(item)}>Eliminar reserva</button>
@@ -1288,9 +1301,20 @@ export default function App() {
         </article>)}
       </section>
       <section className="booking-card admin-history-card" style={{display: activeAdminSection === "historial" ? "block" : "none"}}>
-        <div className="section-heading"><div><span className="step">08</span><h2><History size={20}/> Historial de viajes</h2></div><span className="muted">{departures.filter(item => item.active !== true).length} anteriores</span></div>
-        {departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).length === 0 ? <p className="demo-note">Todavía no hay viajes anteriores. Las salidas desactivadas aparecerán aquí.</p> : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
-      </section>
+        <div className="section-heading"><div><span className="step">08</span><h2><History size={20}/> Historial de viajes</h2></div><span className="muted">{adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").length} pasajeros · {departures.filter(item => item.active !== true).length} salidas</span></div>
+        <h3 className="departure-list-title">Pasajeros que viajaron y pagaron</h3>
+        {adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).length === 0
+          ? <p className="demo-note">Todavía no hay pasajeros con viaje realizado y pago registrado.</p>
+          : adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).map(item => <article className="reservation-row" key={item.id}>
+            <div className="reservation-top"><strong>{item.passenger}</strong><span className="history-status">VIAJÓ Y PAGÓ</span></div>
+            <p>{item.route} · {item.date} · Asiento {item.seat}</p>
+            <p>{item.phone || "Sin teléfono"} · Importe: S/ {Number(item.amount || 0).toFixed(2)}</p>
+          </article>)}
+        <h3 className="departure-list-title">Salidas anteriores</h3>
+        {departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).length === 0
+          ? <p className="demo-note">Todavía no hay salidas anteriores. Las salidas desactivadas aparecerán aquí.</p>
+          : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
+      </section>>
       <footer>Transportes Niquin – Huamachuco</footer>
     </main>
   );
