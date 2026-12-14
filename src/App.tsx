@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import QRCode from "qrcode";
 import { Capacitor } from "@capacitor/core";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { createPortal } from "react-dom";
@@ -227,6 +228,63 @@ export default function App() {
       window.setTimeout(() => { void audio.close(); }, 420);
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
   }
+
+  useEffect(() => {
+    if (WEB_PASSENGER_ONLY || !Capacitor.isNativePlatform() || authUser?.uid !== ADMIN_UID) return;
+
+    let active = true;
+    const listeners: Array<{ remove: () => Promise<void> }> = [];
+    const setupPush = async () => {
+      try {
+        listeners.push(await PushNotifications.addListener("registration", async token => {
+          if (!active || auth.currentUser?.uid !== ADMIN_UID) return;
+          try {
+            await setDoc(doc(db, "adminDevices", token.value), {
+              uid: ADMIN_UID,
+              token: token.value,
+              platform: Capacitor.getPlatform(),
+              updatedAt: serverTimestamp()
+            });
+          } catch (error) {
+            console.error("No se pudo guardar el dispositivo administrador para notificaciones", error);
+          }
+        }));
+        listeners.push(await PushNotifications.addListener("registrationError", error => {
+          console.error("Error al registrar notificaciones push", error);
+        }));
+        listeners.push(await PushNotifications.addListener("pushNotificationReceived", notification => {
+          setNewReservationAlert({ passenger: notification.body || "Tienes una nueva reserva", seat: "", route: "", date: "" });
+          setReservationNoticeCount(count => count + 1);
+          playDepartureNoticeSound();
+        }));
+        listeners.push(await PushNotifications.addListener("pushNotificationActionPerformed", () => {
+          setAdminOpen(true);
+          setActiveAdminSection("pasajeros");
+        }));
+
+        await PushNotifications.createChannel({
+          id: "reservas",
+          name: "Reservas de Transportes Niquin",
+          description: "Avisos de nuevas reservas",
+          importance: 5,
+          sound: "default",
+          vibration: true
+        });
+        const permission = await PushNotifications.checkPermissions();
+        const result = permission.receive === "granted"
+          ? permission
+          : await PushNotifications.requestPermissions();
+        if (active && result.receive === "granted") await PushNotifications.register();
+      } catch (error) {
+        console.error("No se pudieron activar las notificaciones push", error);
+      }
+    };
+    void setupPush();
+    return () => {
+      active = false;
+      listeners.forEach(listener => { void listener.remove(); });
+    };
+  }, [authUser]);
 
   useEffect(() => {
     if (WEB_PASSENGER_ONLY) {
