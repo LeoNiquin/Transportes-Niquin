@@ -696,7 +696,7 @@ export default function App() {
       }
     };
     void start();
-    return () => { stopped = true; controls?.stop(); reader.reset(); };
+    return () => { stopped = true; controls?.stop(); };
   }, [scannerActive]);
 
   async function registerReservationPayment(item: any) {
