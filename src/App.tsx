@@ -839,6 +839,34 @@ export default function App() {
     }
   }
 
+  async function handleTicketQrFromGallery(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setScannerFeedback("Leyendo el QR de la imagen seleccionada...");
+    setScannerResult("idle");
+    setScannedReservation(null);
+    const imageUrl = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = imageUrl;
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("No se pudo abrir la imagen."));
+      });
+      const reader = new BrowserMultiFormatReader();
+      const result = await reader.decodeFromImageElement(image);
+      findTicketFromCode(result.getText());
+    } catch (error) {
+      console.error("No se pudo leer el QR de la galería:", error);
+      setScannerResult("invalid");
+      setScannerFeedback("No se encontró un QR legible en esa imagen. Selecciona una captura clara del boleto.");
+      speakScannerMessage("No se encontró un código QR legible. Inténtelo nuevamente.", scannerVoiceProfile);
+    } finally {
+      URL.revokeObjectURL(imageUrl);
+    }
+  }
+
   async function confirmPassengerBoarding() {
     if (!scannedReservation || scannedReservation.status === "cancelled" || scannedReservation.boardingStatus === "boarded" || boardingSaving) return;
     const confirmationMessage = scannedReservation.paymentStatus === "paid"
@@ -1230,8 +1258,13 @@ export default function App() {
         </div>
         <button className="continue-button" onClick={() => { setScannerFeedback(""); setScannerResult("idle"); setScannedReservation(null); setScannerActive(value => !value); }}><QrCode size={18}/>{scannerActive ? "Detener cámara" : "Abrir escáner con cámara"}</button>
         {scannerActive && <video ref={scannerVideoRef} playsInline muted style={{width:"100%",maxHeight:360,objectFit:"cover",borderRadius:16,marginTop:14,background:"#101820"}}/>}
-        <label className="passenger-field" style={{marginTop:16}}><span>Código del boleto (si no puedes escanear)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="Pega aquí el código NIQUIN:..."/></label>
-        <button className="small-action" onClick={() => findTicketFromCode(ticketCodeInput)}>Verificar código</button>
+        <label className="continue-button" style={{marginTop:12,cursor:"pointer",display:"flex",justifyContent:"center",alignItems:"center",gap:9}}>
+          <QrCode size={18}/> Seleccionar QR desde galería
+          <input type="file" accept="image/*" onChange={handleTicketQrFromGallery} style={{display:"none"}}/>
+        </label>
+        <p className="muted" style={{marginTop:6}}>Puedes elegir una foto o captura del boleto guardada en tu celular. El QR se verificará automáticamente.</p>
+        <label className="passenger-field" style={{marginTop:16}}><span>Código manual (opcional)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="NIQUIN:..."/></label>
+        <button className="small-action" onClick={() => findTicketFromCode(ticketCodeInput)}>Verificar código manual</button>
         {scannerResult !== "idle" && <div role="status" aria-live="assertive" style={{marginTop:18,padding:"22px 16px",borderRadius:18,textAlign:"center",border:"3px solid",borderColor:scannerResult === "valid" || scannerResult === "confirmed" ? "#16834a" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "#bd3030" : "#c47a12",background:scannerResult === "valid" || scannerResult === "confirmed" ? "#e8f8ee" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "#fff0ef" : "#fff6e5",color:"#142235"}}>
           <div style={{fontSize:58,lineHeight:1.1,fontWeight:900}}>{scannerResult === "valid" || scannerResult === "confirmed" ? "✓" : scannerResult === "used" || scannerResult === "cancelled" || scannerResult === "invalid" ? "!" : "⚠"}</div>
           <div style={{fontSize:22,fontWeight:900,letterSpacing:".02em",marginTop:8}}>{scannerResult === "valid" ? "BOLETO VÁLIDO" : scannerResult === "used" ? "BOLETO YA UTILIZADO" : scannerResult === "cancelled" ? "RESERVA CANCELADA" : scannerResult === "invalid" ? "BOLETO NO VÁLIDO" : scannerResult === "confirmed" ? "ABORDAJE CONFIRMADO" : "NO SE PUDO REGISTRAR"}</div>
