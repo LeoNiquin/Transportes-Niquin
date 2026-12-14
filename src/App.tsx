@@ -506,7 +506,7 @@ export default function App() {
         batch.set(doc(db, "reservations", reservationId), {
           passenger: passengerName, bookingContact: passenger.trim() || passengerName, phone: phone.trim(), origin, destination,
           route: `${origin} → ${destination}`, date: bookingDate, seat,
-          amount: Number(currentFare), status: "reserved_unpaid", paymentStatus: "unpaid", lockId,
+          amount: Number(currentFare), status: "reserved_unpaid", paymentStatus: "unpaid", paymentMethod: "on_board", lockId,
           groupBooking: selectedSeats.length > 1, groupSize: selectedSeats.length, createdAt: serverTimestamp()
         });
       });
@@ -579,10 +579,10 @@ export default function App() {
 
   async function registerReservationPayment(item: any) {
     if (item.paymentStatus === "paid") return;
-    if (!window.confirm(`¿Registrar el pago de S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger}?`)) return;
+    if (!window.confirm(`¿Confirmas que recibiste S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger} al abordar?`)) return;
     try {
       const batch = writeBatch(db), movementRef = doc(collection(db, "cashMovements"));
-      batch.set(movementRef, { type:"income", category:"Pasaje", description:`Pago de reserva · ${item.passenger} · ${item.route} · Asiento ${item.seat}`, amount:Number(item.amount||0), date:limaNow.date, source:"reservation_payment", reservationId:item.id, passenger:item.passenger, route:item.route, seat:item.seat, createdAt:serverTimestamp(), createdBy:authUser?.uid||"" });
+      batch.set(movementRef, { type:"income", category:"Pasaje", description:`Cobro al abordar · ${item.passenger} · ${item.route} · Asiento ${item.seat}`, amount:Number(item.amount||0), date:limaNow.date, source:"reservation_payment", reservationId:item.id, passenger:item.passenger, route:item.route, seat:item.seat, createdAt:serverTimestamp(), createdBy:authUser?.uid||"" });
       if (item.lockId) batch.update(doc(db,"seatLocks",item.lockId), { status:"confirmed", updatedAt:serverTimestamp() });
       batch.update(doc(db,"reservations",item.id), { paymentStatus:"paid", status:"confirmed", paymentRecordedAt:serverTimestamp(), updatedAt:serverTimestamp() });
       await batch.commit();
@@ -809,9 +809,9 @@ export default function App() {
         {adminReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
-          <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "Pendiente de pago"}</p>
+          <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p>
           <div className="admin-actions">
-            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Registrar pago en caja</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
+            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar al abordar</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
             <button className="small-action danger" onClick={() => deleteReservation(item)}>Eliminar reserva</button>
