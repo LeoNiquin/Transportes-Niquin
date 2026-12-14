@@ -9,6 +9,7 @@ on:
       - "public/**"
       - "package.json"
       - "capacitor.config.ts"
+      - "google-services.json"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -45,6 +46,12 @@ jobs:
 
       - name: Crear proyecto Android
         run: npx cap add android
+
+      - name: Instalar configuracion Firebase para Android
+        run: |
+          test -f google-services.json
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
