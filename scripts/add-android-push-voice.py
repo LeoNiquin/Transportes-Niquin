@@ -3,6 +3,39 @@ from pathlib import Path
 import re
 
 app = Path("android/app")
+
+# Capacitor's Firebase JavaScript SDK does not include the native FCM service.
+# Add the Android Firebase Messaging SDK and Google Services Gradle plugin
+# to the generated project so the custom MessagingService can compile/run.
+root_gradle = Path("android/build.gradle")
+app_gradle = app / "build.gradle"
+if not root_gradle.exists() or not app_gradle.exists():
+    raise SystemExit("No se encontraron los archivos Gradle Android esperados")
+
+root_text = root_gradle.read_text(encoding="utf-8")
+if "com.google.gms:google-services" not in root_text:
+    if "dependencies {" in root_text:
+        root_text = root_text.replace(
+            "dependencies {",
+            "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'",
+            1,
+        )
+    else:
+        raise SystemExit("No se encontró dependencies en android/build.gradle")
+    root_gradle.write_text(root_text, encoding="utf-8")
+
+app_text = app_gradle.read_text(encoding="utf-8")
+if "com.google.gms.google-services" not in app_text:
+    app_text += "\\napply plugin: 'com.google.gms.google-services'\\n"
+if "com.google.firebase:firebase-messaging" not in app_text:
+    if "dependencies {" not in app_text:
+        raise SystemExit("No se encontró dependencies en android/app/build.gradle")
+    app_text = app_text.replace(
+        "dependencies {",
+        "dependencies {\\n    implementation 'com.google.firebase:firebase-messaging:24.1.2'",
+        1,
+    )
+app_gradle.write_text(app_text, encoding="utf-8")
 manifest = app / "src/main/AndroidManifest.xml"
 if not manifest.exists():
     raise SystemExit("No se encontró AndroidManifest.xml")
