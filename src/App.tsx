@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db } from "./lib/firebase";
@@ -144,6 +144,12 @@ export default function App() {
   const [bookingMessage, setBookingMessage] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
   const [reservationCelebration, setReservationCelebration] = useState(false);
+  const [bookingTickets, setBookingTickets] = useState<any[]>([]);
+  const [scannerActive, setScannerActive] = useState(false);
+  const [ticketCodeInput, setTicketCodeInput] = useState("");
+  const [scannedReservation, setScannedReservation] = useState<any>(null);
+  const [scannerFeedback, setScannerFeedback] = useState("");
+  const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
   const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
   const [departures, setDepartures] = useState<any[]>([]);
   const [clockNow, setClockNow] = useState(() => new Date());
@@ -495,6 +501,7 @@ export default function App() {
     setBookingMessage("");
     try {
       const batch = writeBatch(db);
+      const createdTickets: any[] = [];
       selectedSeats.forEach((seat) => {
         const reservationId = doc(collection(db, "reservations")).id;
         const lockId = `${tripKey}-seat-${seat}`;
@@ -503,6 +510,7 @@ export default function App() {
           route: `${origin} → ${destination}`, origin, destination, date: bookingDate,
           seat, status: "reserved_unpaid", reservationId, createdAt: serverTimestamp()
         });
+        createdTickets.push({ id: reservationId, passenger: passengerName, phone: phone.trim(), origin, destination, route: `${origin} → ${destination}`, date: bookingDate, seat, amount: Number(currentFare), paymentStatus: "unpaid" });
         batch.set(doc(db, "reservations", reservationId), {
           passenger: passengerName, bookingContact: passenger.trim() || passengerName, phone: phone.trim(), origin, destination,
           route: `${origin} → ${destination}`, date: bookingDate, seat,
@@ -511,6 +519,7 @@ export default function App() {
         });
       });
       await batch.commit();
+      setBookingTickets(createdTickets);
       setBookingMessage(`¡Se separaron correctamente ${selectedSeats.length} asiento(s)! Total: S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}. No se realizó ningún pago.`);
       setReservationCelebration(true);
       playReservationCelebration();
@@ -576,6 +585,70 @@ export default function App() {
     } catch { setCashFeedback("No se pudo guardar. Verifica los permisos de Firestore."); }
     finally { setCashSaving(false); }
   }
+
+  async function downloadReservationTicket(item: any) {
+    const payload = `NIQUIN:${item.id}`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=${encodeURIComponent(payload)}`;
+    try {
+      const qr = new Image(); qr.crossOrigin = "anonymous";
+      await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo cargar el QR")); qr.src = qrUrl; });
+      const canvas = document.createElement("canvas"); canvas.width = 900; canvas.height = 1200;
+      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Canvas no disponible");
+      ctx.fillStyle = "#f7f8fb"; ctx.fillRect(0,0,900,1200);
+      ctx.fillStyle = "#10243a"; ctx.fillRect(0,0,900,190);
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.font = "bold 48px Arial"; ctx.fillText("TRANSPORTES NIQUIN",450,88);
+      ctx.font = "26px Arial"; ctx.fillText("BOLETO DIGITAL DE RESERVA",450,140);
+      ctx.fillStyle = "#172b43"; ctx.font = "bold 40px Arial"; ctx.fillText(item.passenger || "Pasajero",450,270);
+      ctx.font = "30px Arial"; ctx.fillText(`${item.origin} → ${item.destination}`,450,335);
+      ctx.font = "28px Arial"; ctx.fillText(`Fecha: ${item.date}`,450,395);
+      ctx.font = "bold 44px Arial"; ctx.fillText(`ASIENTO ${String(item.seat).padStart(2,"0")}`,450,475);
+      ctx.drawImage(qr,270,520,360,360);
+      ctx.fillStyle = "#9a5b00"; ctx.font = "bold 32px Arial"; ctx.fillText("PENDIENTE · PAGA AL ABORDAR",450,950);
+      ctx.fillStyle = "#526173"; ctx.font = "24px Arial"; ctx.fillText("Presenta este boleto al conductor",450,1010);
+      ctx.font = "18px Arial"; ctx.fillText("El QR identifica tu reserva. No es comprobante de pago.",450,1070);
+      const link = document.createElement("a"); link.download = `boleto-niquin-asiento-${item.seat}.png`; link.href = canvas.toDataURL("image/png"); link.click();
+    } catch { alert("No se pudo generar el boleto. Revisa tu conexión e inténtalo nuevamente."); }
+  }
+
+  function findTicketFromCode(raw: string) {
+    const code = raw.trim().replace(/^NIQUIN:/i, "");
+    const item = adminReservations.find(reservation => reservation.id === code);
+    if (!item) { setScannedReservation(null); setScannerFeedback("Boleto no válido o reserva no encontrada."); return; }
+    setScannedReservation(item);
+    setScannerFeedback(item.status === "cancelled" ? "RESERVA CANCELADA · NO PERMITIR ABORDAJE" : item.boardingStatus === "boarded" ? "ESTE BOLETO YA FUE UTILIZADO" : "Reserva encontrada. Verifica los datos antes de confirmar el abordaje.");
+  }
+
+  async function confirmPassengerBoarding() {
+    if (!scannedReservation || scannedReservation.status === "cancelled" || scannedReservation.boardingStatus === "boarded") return;
+    try {
+      await updateDoc(doc(db, "reservations", scannedReservation.id), { boardingStatus: "boarded", boardedAt: serverTimestamp(), boardedBy: authUser?.uid || "" });
+      setScannedReservation((current: any) => current ? { ...current, boardingStatus: "boarded" } : current);
+      setScannerFeedback("ABORDAJE REGISTRADO. Este boleto ya no podrá utilizarse otra vez.");
+    } catch { setScannerFeedback("No se pudo registrar el abordaje. Comprueba la conexión."); }
+  }
+
+  useEffect(() => {
+    if (!scannerActive || WEB_PASSENGER_ONLY) return;
+    let stream: MediaStream | null = null, timer = 0;
+    let stopped = false;
+    const start = async () => {
+      try {
+        const Detector = (window as any).BarcodeDetector;
+        if (!Detector) { setScannerFeedback("Este navegador no permite escanear con cámara. Escribe el código del boleto manualmente."); return; }
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        if (stopped || !scannerVideoRef.current) { stream.getTracks().forEach(track => track.stop()); return; }
+        scannerVideoRef.current.srcObject = stream; await scannerVideoRef.current.play();
+        const detector = new Detector({ formats: ["qr_code"] });
+        timer = window.setInterval(async () => {
+          const video = scannerVideoRef.current;
+          if (!video || video.readyState < 2) return;
+          try { const codes = await detector.detect(video); if (codes[0]?.rawValue) { setScannerActive(false); findTicketFromCode(codes[0].rawValue); } } catch {}
+        }, 700) as unknown as number;
+      } catch { setScannerFeedback("No se pudo abrir la cámara. Revisa el permiso o ingresa el código manualmente."); }
+    };
+    void start();
+    return () => { stopped = true; if (timer) window.clearInterval(timer); stream?.getTracks().forEach(track => track.stop()); };
+  }, [scannerActive]);
 
   async function registerReservationPayment(item: any) {
     if (item.paymentStatus === "paid") return;
@@ -728,6 +801,7 @@ export default function App() {
           <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("salidas")}><span className="admin-module-icon"><Route size={25}/></span><strong>Salidas y rutas</strong><small>Programar viajes y horarios</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-qr" onClick={() => { setScannedReservation(null); setScannerFeedback(""); setActiveAdminSection("scanner"); }}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Escanear boleto</strong><small>Verificar reserva y abordaje</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
@@ -760,6 +834,16 @@ export default function App() {
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
       </section>
 
+      <section className="booking-card" style={{display: activeAdminSection === "scanner" ? "block" : "none"}}>
+        <div className="section-heading"><div><span className="step">07</span><h2>Escanear boleto digital</h2></div><span className="muted">Control de abordaje</span></div>
+        <p className="demo-note">Escanea el QR del boleto o escribe el código de reserva. La consulta se valida contra las reservas privadas de Firebase.</p>
+        <button className="continue-button" onClick={() => { setScannerFeedback(""); setScannerActive(value => !value); }}><QrCode size={18}/>{scannerActive ? "Detener cámara" : "Abrir escáner con cámara"}</button>
+        {scannerActive && <video ref={scannerVideoRef} playsInline muted style={{width:"100%",maxHeight:360,objectFit:"cover",borderRadius:16,marginTop:14,background:"#101820"}}/>}
+        <label className="passenger-field" style={{marginTop:16}}><span>Código del boleto (si no puedes escanear)</span><input value={ticketCodeInput} onChange={e => setTicketCodeInput(e.target.value)} placeholder="Pega aquí el código NIQUIN:..."/></label>
+        <button className="small-action" onClick={() => findTicketFromCode(ticketCodeInput)}>Verificar código</button>
+        {scannerFeedback && <p className="booking-feedback" role="status">{scannerFeedback}</p>}
+        {scannedReservation && <article className="reservation-row"><strong>{scannedReservation.passenger}</strong><p>{scannedReservation.route} · {scannedReservation.date} · Asiento {scannedReservation.seat}</p><p>Pago: {scannedReservation.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p><p>Reserva: {scannedReservation.status === "cancelled" ? "CANCELADA" : scannedReservation.boardingStatus === "boarded" ? "YA ABORDÓ" : "VÁLIDA"}</p>{scannedReservation.status !== "cancelled" && scannedReservation.boardingStatus !== "boarded" && <button className="continue-button" onClick={confirmPassengerBoarding}>Confirmar abordaje</button>}</article>}
+      </section>
       <section className="booking-card share-qr-card" style={{display: activeAdminSection === "qr" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">04</span><h2>Compartir reservas por QR</h2></div><span className="muted">Acceso para pasajeros</span></div>
         <div className="share-qr-content">
@@ -917,6 +1001,7 @@ export default function App() {
             <h2>¡Muchas gracias!</h2>
             <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
             <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
+            <div style={{display:"grid",gap:10,marginTop:16}}><strong>Tus boletos digitales</strong>{bookingTickets.map(ticket => <button key={ticket.id} type="button" className="small-action" onClick={() => downloadReservationTicket(ticket)}><QrCode size={16}/> Descargar boleto · Asiento {String(ticket.seat).padStart(2,"0")}</button>)}</div>
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
           </div>
         </div>, document.body)}
