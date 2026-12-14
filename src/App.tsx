@@ -456,6 +456,12 @@ export default function App() {
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
+  // Una reserva deja de estar pendiente al terminar su fecha de viaje (hora de Lima).
+  const isPastReservation = (item: any) => Boolean(item.date && item.date < limaNow.date);
+  const isCompletedReservation = (item: any) => item.boardingStatus === "boarded" && item.paymentStatus === "paid";
+  const activeReservations = adminReservations.filter(item => !isPastReservation(item) && !isCompletedReservation(item));
+  const expiredReservations = adminReservations.filter(item => isPastReservation(item) && !isCompletedReservation(item));
+  const completedReservations = adminReservations.filter(isCompletedReservation);
   const routeDepartures = departures.filter(item => item.active === true &&
     item.date &&
     ((direction === "ida" && item.origin === "Turushmalca" && item.destination === "Huamachuco") ||
@@ -1275,9 +1281,9 @@ export default function App() {
         })()}
       </section>
       <section className="booking-card admin-bookings" style={{display: activeAdminSection === "pasajeros" ? "block" : "none"}}>
-        <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{adminReservations.filter(item => !(item.boardingStatus === "boarded" && item.paymentStatus === "paid")).length} pendientes</span></div>
+        <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{activeReservations.length} pendientes</span></div>
         {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
-        {adminReservations.filter(item => !(item.boardingStatus === "boarded" && item.paymentStatus === "paid")).map(item => <article className="reservation-row" key={item.id}>
+        {activeReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
           <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p>
@@ -1301,12 +1307,20 @@ export default function App() {
         </article>)}
       </section>
       <section className="booking-card admin-history-card" style={{display: activeAdminSection === "historial" ? "block" : "none"}}>
-        <div className="section-heading"><div><span className="step">08</span><h2><History size={20}/> Historial de viajes</h2></div><span className="muted">{adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").length} pasajeros · {departures.filter(item => item.active !== true).length} salidas</span></div>
+        <div className="section-heading"><div><span className="step">08</span><h2><History size={20}/> Historial de viajes</h2></div><span className="muted">{completedReservations.length + expiredReservations.length} pasajeros · {departures.filter(item => item.active !== true).length} salidas</span></div>
         <h3 className="departure-list-title">Pasajeros que viajaron y pagaron</h3>
-        {adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).length === 0
+        {completedReservations.length === 0
           ? <p className="demo-note">Todavía no hay pasajeros con viaje realizado y pago registrado.</p>
-          : adminReservations.filter(item => item.boardingStatus === "boarded" && item.paymentStatus === "paid").sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).map(item => <article className="reservation-row" key={item.id}>
+          : completedReservations.sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).map(item => <article className="reservation-row" key={item.id}>
             <div className="reservation-top"><strong>{item.passenger}</strong><span className="history-status">VIAJÓ Y PAGÓ</span></div>
+            <p>{item.route} · {item.date} · Asiento {item.seat}</p>
+            <p>{item.phone || "Sin teléfono"} · Importe: S/ {Number(item.amount || 0).toFixed(2)}</p>
+          </article>)}
+        <h3 className="departure-list-title">Reservas de fechas anteriores</h3>
+        {expiredReservations.length === 0
+          ? <p className="demo-note">No hay reservas de fechas anteriores pendientes de clasificar.</p>
+          : expiredReservations.sort((a,b) => String(b.date||"").localeCompare(String(a.date||""))).map(item => <article className="reservation-row" key={item.id}>
+            <div className="reservation-top"><strong>{item.passenger}</strong><span className="history-status">{item.status === "cancelled" ? "CANCELADA" : item.paymentStatus === "paid" ? "PAGADA · VIAJE SIN CONFIRMAR" : "FECHA VENCIDA · PAGO PENDIENTE"}</span></div>
             <p>{item.route} · {item.date} · Asiento {item.seat}</p>
             <p>{item.phone || "Sin teléfono"} · Importe: S/ {Number(item.amount || 0).toFixed(2)}</p>
           </article>)}
