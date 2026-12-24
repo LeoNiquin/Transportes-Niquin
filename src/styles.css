@@ -1876,3 +1876,17 @@ body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scriptur
 body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture strong,
 body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-ornament{color:#ffdc87!important;-webkit-text-fill-color:#ffdc87!important}
 body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-subtitle{color:#e0eaf3!important;-webkit-text-fill-color:#e0eaf3!important}
+
+
+/* CONTRASTE DE RUTAS — “Tu próximo viaje comienza aquí” */
+body[data-season="christmas"] .passenger-app .hero .hero-route,
+body[data-season="christmas"] .passenger-app .hero .hero-route span {
+  color:#f7fbff!important;
+  -webkit-text-fill-color:#f7fbff!important;
+  opacity:1!important;
+  text-shadow:0 2px 5px #06182acc,0 0 12px #d7eaff55!important;
+}
+body[data-season="christmas"] .passenger-app .hero .hero-route .route-line {
+  background:#f4c75e!important;
+  box-shadow:0 0 12px #f4c75eaa!important;
+}
