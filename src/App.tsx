@@ -449,6 +449,47 @@ export default function App() {
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
   }
 
+  // Voz de la experiencia del pasajero: usa primero una voz española femenina disponible.
+  async function speakPassengerNotice(message: string) {
+    if (!soundEnabled) return;
+    const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|zira|female|femenina/i;
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await TextToSpeech.stop();
+        const { voices } = await TextToSpeech.getSupportedVoices();
+        const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+        const selected = spanishVoices.find(voice => femaleNames.test(voice.name))
+          || spanishVoices.find(voice => voice.default) || spanishVoices[0];
+        await TextToSpeech.speak({
+          text: message,
+          lang: selected?.lang || "es-PE",
+          ...(selected ? { voice: voices.indexOf(selected) } : {}),
+          rate: 0.94,
+          pitch: 1.10,
+          volume: 0.92
+        });
+        return;
+      }
+      if (!("speechSynthesis" in window)) return;
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const voices = synth.getVoices();
+      const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+      const selected = spanishVoices.find(voice => femaleNames.test(voice.name))
+        || spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name))
+        || spanishVoices[0];
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.voice = selected || null;
+      utterance.lang = selected?.lang || "es-PE";
+      utterance.rate = 0.94;
+      utterance.pitch = 1.10;
+      utterance.volume = 0.92;
+      synth.speak(utterance);
+    } catch (error) {
+      console.info("Voz de pasajero no disponible", error);
+    }
+  }
+
   useEffect(() => {
     if (WEB_PASSENGER_ONLY || !Capacitor.isNativePlatform() || authUser?.uid !== ADMIN_UID) return;
 
@@ -689,6 +730,9 @@ export default function App() {
     setSelectedSeats([]);
     setBookingStep("seats");
     playUiTapSound(); playDepartureNoticeSound();
+    void speakPassengerNotice(next === "ida"
+      ? "Has elegido la ruta de ida. Salimos desde Turushmalca hacia Huamachuco."
+      : "Has elegido la ruta de retorno. Salimos desde Huamachuco hacia Turushmalca.");
   }
 
   async function loginWithEmail(e: FormEvent<HTMLFormElement>) {
@@ -1322,6 +1366,7 @@ export default function App() {
       setBookingStep("seats");
       setBookingMessage("");
       playUiTapSound("tap");
+      void speakPassengerNotice(`Asiento número ${seatNumber.toString().padStart(2, "0")} liberado.`);
       return;
     }
     // Solo se permite un asiento por reserva: elegir otro reemplaza el anterior.
@@ -1329,6 +1374,7 @@ export default function App() {
     setBookingMessage("");
     setBookingStep("details");
     playUiTapSound("seat");
+    void speakPassengerNotice(`¡Asiento número ${seatNumber.toString().padStart(2, "0")} seleccionado!`);
   };
 
   const renderSeat = (n: number, position: string) => {
@@ -1367,7 +1413,7 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
-        <button className="welcome-start" onClick={() => { playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
+        <button className="welcome-start" onClick={() => { playUiTapSound(); playChristmasWelcomeSound(); void speakPassengerNotice("¡Bienvenido a Transportes Niquin! Elige tu destino y prepara tu viaje. Estamos felices de acompañarte."); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
       <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
@@ -1804,9 +1850,9 @@ export default function App() {
           {!showIdaOption && !showReturnOption && <span className="demo-note">Las reservas están temporalmente cerradas.</span>}
         </div>
         <div className="field-grid">
-          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {setOrigin(e.target.value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Origen</span><select value={origin} onChange={e => {const value=e.target.value;setOrigin(value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();void speakPassengerNotice(`Origen seleccionado: ${value}.`);}}>{routeOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="swap"><ArrowLeftRight size={18}/></div>
-          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {setDestination(e.target.value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
+          <label><span><MapPin size={15}/> Destino</span><select value={destination} onChange={e => {const value=e.target.value;setDestination(value);setSelectedSeats([]);playUiTapSound(); playDepartureNoticeSound();void speakPassengerNotice(`Destino seleccionado: ${value}.`);}}>{destinationOptions.map(s => <option key={s}>{s}</option>)}</select></label>
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
