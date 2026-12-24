@@ -659,3 +659,46 @@ body[data-season="default"] .seasonal-date-card{background:linear-gradient(145de
 @keyframes seasonSheen{0%,65%,100%{transform:translateX(-130%)}82%{transform:translateX(130%)}}
 @media(max-width:480px){.seasonal-signature{font-size:9px;letter-spacing:1.1px;padding:8px 12px}.seasonal-date-card{padding:16px!important;border-radius:17px!important}}
 @media(prefers-reduced-motion:reduce){.seasonal-signature,.seasonal-signature-icon,.seasonal-signature-spark,.seasonal-date-card,.seasonal-date-card:before,.seasonal-date-card:after{animation:none!important;transition:none!important}}
+
+
+/* Experiencia inmersiva de temporada: ambiente, profundidad y respuesta táctil */
+.hero:before{
+  content:"";position:absolute;z-index:-1;right:5%;top:8%;width:clamp(105px,24vw,170px);aspect-ratio:1;
+  border-radius:50%;pointer-events:none;opacity:.2;filter:drop-shadow(0 12px 24px rgba(0,0,0,.22));
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8),transparent 28%),radial-gradient(circle,rgba(230,190,105,.5),transparent 68%);
+  animation:seasonOrbDrift 8s ease-in-out infinite;
+}
+.hero:after{pointer-events:none}
+.topbar .brand-mark{position:relative;isolation:isolate}
+.topbar .brand-mark:after{
+  content:"";position:absolute;inset:-5px;border:1px solid rgba(245,213,143,.45);
+  border-radius:16px;opacity:0;animation:seasonLogoPulse 4s ease-out infinite;pointer-events:none
+}
+.booking-card{backdrop-filter:blur(10px)}
+.seat:not(.occupied):active,.direction-switch button:active,.continue-button:active,.admin-button:active,.back-button:active{
+  transform:translateY(3px) scale(.985)!important;filter:brightness(.96);
+}
+.seat.selected{animation:seatSelectedPop .32s cubic-bezier(.2,.8,.2,1)}
+.departure-notice-card:not(.no-departure){transform-style:preserve-3d}
+.departure-notice-card:not(.no-departure) .departure-notice-kicker{display:inline-flex;align-items:center;gap:7px}
+.departure-notice-card:not(.no-departure) .departure-notice-kicker:before{
+  content:"";width:7px;height:7px;border-radius:50%;background:#f5d17e;box-shadow:0 0 0 4px #f5d17e24,0 0 12px #f5d17e;animation:seasonLivePulse 2s ease-in-out infinite
+}
+body[data-season="christmas"] .hero:before{content:"❄";display:grid;place-items:center;color:#fff3d0;font-size:clamp(80px,18vw,130px);opacity:.22}
+body[data-season="new-year"] .hero:before{content:"✧";display:grid;place-items:center;color:#ffe6a1;font-size:clamp(100px,22vw,150px);opacity:.3}
+body[data-season="valentines"] .hero:before{content:"♡";display:grid;place-items:center;color:#ffd4e5;font-size:clamp(90px,20vw,140px);opacity:.22}
+body[data-season="patrias"] .hero:before{content:"✦";display:grid;place-items:center;color:#fff;font-size:clamp(90px,20vw,140px);opacity:.22}
+body[data-season="halloween"] .hero:before{content:"✦";display:grid;place-items:center;color:#ffc17f;font-size:clamp(90px,20vw,140px);opacity:.25}
+body[data-season="christmas"] .topbar .brand-mark{box-shadow:0 0 0 1px #f1d38c66,0 8px 24px #d5ad4c55}
+body[data-season="new-year"] .topbar .brand-mark{box-shadow:0 0 0 1px #f1d38c66,0 8px 24px #d5ad4c55}
+body[data-season="valentines"] .topbar .brand-mark{box-shadow:0 0 0 1px #f5aac766,0 8px 24px #e77eaa55}
+body[data-season="patrias"] .topbar .brand-mark{box-shadow:0 0 0 1px #fff8,0 8px 24px #c32d3d66}
+body[data-season="halloween"] .topbar .brand-mark{box-shadow:0 0 0 1px #f3b16b66,0 8px 24px #a35ac255}
+body[data-season] .booking-card{transition:border-color .5s ease,box-shadow .5s ease,transform .35s ease}
+body[data-season] .section-heading .step{box-shadow:inset 0 1px #ffffffa8,0 3px 8px rgba(20,43,66,.08)}
+@keyframes seasonOrbDrift{0%,100%{transform:translate3d(0,0,0) rotate(0) scale(1)}50%{transform:translate3d(-8px,10px,0) rotate(12deg) scale(1.06)}}
+@keyframes seasonLogoPulse{0%{transform:scale(.92);opacity:.55}75%,100%{transform:scale(1.28);opacity:0}}
+@keyframes seasonLivePulse{0%,100%{box-shadow:0 0 0 4px #f5d17e24,0 0 9px #f5d17e}50%{box-shadow:0 0 0 7px #f5d17e10,0 0 16px #f5d17e}}
+@keyframes seatSelectedPop{0%{transform:scale(.92) translateY(2px)}65%{transform:scale(1.06) translateY(-3px)}100%{transform:scale(1) translateY(-3px)}}
+@media(max-width:480px){.hero:before{right:0;top:13%}.booking-card{backdrop-filter:blur(7px)}}
+@media(prefers-reduced-motion:reduce){.hero:before,.topbar .brand-mark:after,.seat.selected,.departure-notice-card:not(.no-departure) .departure-notice-kicker:before{animation:none!important}}
