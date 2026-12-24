@@ -449,36 +449,55 @@ export default function App() {
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
   }
 
-  // Voz de la experiencia del pasajero: usa primero una voz española femenina disponible.
-  async function speakPassengerNotice(message: string) {
-    if (!soundEnabled) return;
+  // Las voces se precargan al abrir la app para que el anuncio salga al tocar, sin consultas previas.
+  const passengerNativeVoiceRef = useRef<{ lang: string; index: number } | null>(null);
+  const passengerWebVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+
+  useEffect(() => {
     const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|zira|female|femenina/i;
-    try {
-      if (Capacitor.isNativePlatform()) {
-        await TextToSpeech.stop();
-        const { voices } = await TextToSpeech.getSupportedVoices();
+    if (Capacitor.isNativePlatform()) {
+      void TextToSpeech.getSupportedVoices().then(({ voices }) => {
         const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
         const selected = spanishVoices.find(voice => femaleNames.test(voice.name))
           || spanishVoices.find(voice => voice.default) || spanishVoices[0];
-        await TextToSpeech.speak({
+        if (selected) passengerNativeVoiceRef.current = { lang: selected.lang, index: voices.indexOf(selected) };
+      }).catch(error => console.info("No se pudieron precargar las voces", error));
+      return;
+    }
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const cacheVoices = () => {
+      const spanishVoices = synth.getVoices().filter(voice => /^es([_-]|$)/i.test(voice.lang));
+      passengerWebVoiceRef.current = spanishVoices.find(voice => femaleNames.test(voice.name))
+        || spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name))
+        || spanishVoices[0] || null;
+    };
+    cacheVoices();
+    synth.addEventListener("voiceschanged", cacheVoices);
+    return () => synth.removeEventListener("voiceschanged", cacheVoices);
+  }, []);
+
+  function speakPassengerNotice(message: string) {
+    if (!soundEnabled) return;
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const voice = passengerNativeVoiceRef.current;
+        // speak() se dispara directamente; Android reemplaza el anuncio anterior sin esperar stop().
+        void TextToSpeech.speak({
           text: message,
-          lang: selected?.lang || "es-PE",
-          ...(selected ? { voice: voices.indexOf(selected) } : {}),
+          lang: voice?.lang || "es-PE",
+          ...(voice ? { voice: voice.index } : {}),
           rate: 0.94,
           pitch: 1.10,
           volume: 0.92
-        });
+        }).catch(error => console.info("Voz de pasajero no disponible", error));
         return;
       }
       if (!("speechSynthesis" in window)) return;
       const synth = window.speechSynthesis;
       synth.cancel();
-      const voices = synth.getVoices();
-      const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
-      const selected = spanishVoices.find(voice => femaleNames.test(voice.name))
-        || spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name))
-        || spanishVoices[0];
       const utterance = new SpeechSynthesisUtterance(message);
+      const selected = passengerWebVoiceRef.current;
       utterance.voice = selected || null;
       utterance.lang = selected?.lang || "es-PE";
       utterance.rate = 0.94;
