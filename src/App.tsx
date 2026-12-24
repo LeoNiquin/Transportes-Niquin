@@ -205,11 +205,17 @@ function getSeasonalTheme() {
 }
 
 export default function App() {
-  const [seasonalTheme] = useState(getSeasonalTheme);
+  const [seasonalTheme, setSeasonalTheme] = useState(getSeasonalTheme);
   useEffect(() => {
     document.body.dataset.season = seasonalTheme;
     return () => { delete document.body.dataset.season; };
   }, [seasonalTheme]);
+
+  // Revisa la temporada durante el día para cambiar el diseño automáticamente incluso si la app queda abierta.
+  useEffect(() => {
+    const refreshSeason = window.setInterval(() => setSeasonalTheme(getSeasonalTheme()), 60 * 1000);
+    return () => window.clearInterval(refreshSeason);
+  }, []);
   const [showWelcome, setShowWelcome] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [scriptureIndex, setScriptureIndex] = useState(0);
