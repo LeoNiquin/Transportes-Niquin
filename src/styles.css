@@ -1543,3 +1543,74 @@ body[data-season="christmas"] .booking-card .rear-label{
 body[data-season="christmas"] .christmas-3d-scene{z-index:0}
 body[data-season="christmas"] .app-shell>*:not(.christmas-3d-scene),
 body[data-season="christmas"] .welcome-screen>*:not(.christmas-3d-scene){position:relative;z-index:1}
+
+
+/* TIPOGRAFÍA 3D LEGIBLE — jerarquía y relieve sin sacrificar contraste */
+body[data-season="christmas"] .admin-heading,
+body[data-season="christmas"] .admin-home-heading,
+body[data-season="christmas"] .admin-intro h1,
+body[data-season="christmas"] .hero h1,
+body[data-season="christmas"] .welcome-screen h1,
+body[data-season="christmas"] .section-heading h2,
+body[data-season="christmas"] .booking-step-banner h2,
+body[data-season="christmas"] .departure-list-title{
+  font-weight:900;
+  letter-spacing:-.035em;
+  text-shadow:0 1px 0 #ffffff55,0 3px 0 #071a2b35,0 7px 16px #06182b35;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body[data-season="christmas"] .admin-intro h1,
+body[data-season="christmas"] .hero h1,
+body[data-season="christmas"] .welcome-screen h1,
+body[data-season="christmas"] .topbar .brand-mark{
+  color:#fff!important;
+  text-shadow:0 1px 0 #ffffff55,0 3px 0 #071a2b70,0 7px 18px #0008,0 0 18px #e8bd6250;
+}
+body[data-season="christmas"] .admin-heading,
+body[data-season="christmas"] .admin-home-heading,
+body[data-season="christmas"] .section-heading h2,
+body[data-season="christmas"] .booking-step-banner h2,
+body[data-season="christmas"] .departure-list-title{
+  color:#17334d!important;
+  text-shadow:0 1px 0 #fff,0 2px 0 #c9d5df,0 4px 9px #17334d24;
+}
+body[data-season="christmas"] .admin-module-card strong,
+body[data-season="christmas"] .booking-card .section-heading h2,
+body[data-season="christmas"] .booking-card .seat-row-label,
+body[data-season="christmas"] .booking-card .rear-label{
+  font-weight:850;
+  text-shadow:0 1px 0 #ffffff70,0 2px 3px #071a2b20;
+}
+body[data-season="christmas"] .booking-card :is(p,label,small,.muted),
+body[data-season="christmas"] .reservation-row :is(p,small),
+body[data-season="christmas"] .cash-subpanel :is(p,small),
+body[data-season="christmas"] .cash-movement-row span,
+body[data-season="christmas"] .cash-closure-row span,
+body[data-season="christmas"] .admin-history-card :is(p,small){
+  color:#435b72!important;
+  font-weight:550;
+  text-shadow:0 1px 0 #fff9;
+}
+body[data-season="christmas"] .admin-module-card small{
+  color:#e0eaf3!important;
+  text-shadow:0 1px 5px #06182b70;
+}
+body[data-season="christmas"] :is(input,select,textarea){
+  font-weight:650;
+  box-shadow:inset 0 1px 3px #0b20351c,0 1px 0 #fff;
+}
+body[data-season="christmas"] .continue-button,
+body[data-season="christmas"] .welcome-start{
+  font-weight:900;
+  letter-spacing:.015em;
+  text-shadow:0 1px 0 #ffffff90,0 2px 2px #6f4c1430;
+  box-shadow:0 4px 0 #9a6c27,0 8px 18px #071a2b30,inset 0 1px 0 #fff9;
+}
+body[data-season="christmas"] .christmas-3d-scene{
+  pointer-events:none;
+  text-shadow:0 5px 12px #071a2b55,0 0 14px #f5d77a75;
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-season="christmas"] :is(.admin-heading,.admin-home-heading,.admin-intro h1,.hero h1,.welcome-screen h1,.section-heading h2){text-shadow:0 2px 5px #071a2b25}
+}
