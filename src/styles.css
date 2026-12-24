@@ -825,3 +825,42 @@ body[data-season="padres"] .seasonal-date-card:before{content:"⭐"}
  .passenger-app .section-heading .muted{max-width:105px;text-align:right}
 }
 @media(prefers-reduced-motion:reduce){.passenger-quick-nav button{transition:none}}
+
+
+/* Reserva guiada: plano de asientos y formulario en pantallas separadas */
+.passenger-booking-card .booking-step-banner{display:flex;align-items:center;gap:12px;margin:18px 0 15px;padding:14px;border:1px solid #dce6ed;border-radius:17px;background:linear-gradient(135deg,#f5f9fc,#eaf1f6);box-shadow:inset 0 1px #fff,0 4px 0 #e0e8ee}
+.booking-step-banner>div{display:grid;gap:3px;min-width:0;flex:1}
+.booking-step-banner>div strong{font-size:15px;font-weight:900;color:#173750}
+.booking-step-banner>div small{font-size:11px;line-height:1.4;color:#63798c}
+.booking-step-number{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#204b6b,#102b43);color:#f5d58e;font-weight:950;box-shadow:0 3px 0 #0b2032}
+.booking-step-count{font-size:10px;font-weight:900;color:#6a7d8e;white-space:nowrap}
+.passenger-booking-card .seat-legend{margin-bottom:13px}
+.passenger-booking-card .bus-layout{padding:15px 12px 13px;border:1px solid #dbe5ec;border-radius:19px;background:linear-gradient(160deg,#f9fbfd,#edf3f7);box-shadow:inset 0 1px #fff,0 6px 0 #dce5eb,0 13px 25px #18344b10}
+.passenger-booking-card .seat{min-height:57px;border-radius:12px;box-shadow:0 4px 0 #cbd7df,0 7px 12px #102b4312}
+.passenger-booking-card .seat.selected{box-shadow:0 4px 0 #a97727,0 8px 16px #d2a34c38}
+.passenger-booking-card .seat b{font-size:17px}
+.passenger-booking-card .seat small{font-size:8px}
+.booking-step-back{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #d5e0e8;border-radius:10px;background:#fff;color:#29475f;font-size:11px;font-weight:850;white-space:nowrap}
+.details-step-banner .booking-step-number{margin-left:auto}
+.selected-seat-showcase{display:grid;gap:7px;margin:16px 0;padding:22px 17px;text-align:center;border:1px solid #d7c18f;border-radius:19px;background:radial-gradient(circle at 50% 0%,#fff8e7,#f3ead5 72%,#eee1c5);box-shadow:inset 0 1px #fff,0 5px 0 #e5d7b9,0 12px 24px #72501b12}
+.selected-seat-showcase>span{font-size:10px;font-weight:950;letter-spacing:1.5px;color:#8a672a}
+.selected-seat-showcase>strong{font-size:clamp(30px,8vw,42px);line-height:1.1;letter-spacing:2px;color:#173a55;text-shadow:0 2px #fff}
+.selected-seat-showcase>small{font-size:12px;font-weight:750;color:#617286}
+.booking-details-fields{display:grid;gap:13px;margin:17px 0}
+.booking-details-fields .passenger-field input{min-height:54px;font-size:15px}
+.booking-add-seat{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:47px;margin:13px 0 11px;border:1px dashed #b8c9d5;border-radius:13px;background:#f5f8fa;color:#294e68;font-size:12px;font-weight:850}
+.booking-add-seat:active{transform:translateY(2px)}
+.passenger-booking-card .selection-summary{display:grid;gap:10px;margin-top:15px}
+.passenger-booking-card .selection-summary>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.passenger-booking-card .selection-summary>div span{font-size:11px;color:#687d8f}
+.passenger-booking-card .selection-summary>div strong{text-align:right;font-size:12px;color:#193c56}
+@media(max-width:430px){
+ .passenger-booking-card .bus-layout{padding:12px 8px}
+ .passenger-booking-card .seat{min-height:52px}
+ .booking-step-banner{gap:9px;padding:12px}
+ .booking-step-banner>div strong{font-size:13px}
+ .booking-step-banner>div small{font-size:10px}
+ .booking-step-count{font-size:9px}
+ .booking-step-back{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){.passenger-booking-card .seat,.booking-add-seat{transition:none!important}}
