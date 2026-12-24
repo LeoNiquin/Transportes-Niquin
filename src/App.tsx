@@ -921,8 +921,13 @@ export default function App() {
 
 
   async function enablePassengerPush() {
-    if (!phone.trim() || !bookingDate) {
-      setPassengerPushStatus("Primero escribe tu celular y selecciona la fecha de tu viaje.");
+    const confirmedTrip = bookingTickets[0];
+    const passengerPhone = confirmedTrip?.phone || phone.trim();
+    const tripOrigin = confirmedTrip?.origin || origin;
+    const tripDestination = confirmedTrip?.destination || destination;
+    const tripDate = confirmedTrip?.date || bookingDate;
+    if (!passengerPhone || !tripDate || !confirmedTrip) {
+      setPassengerPushStatus("Primero confirma tu reserva para activar los avisos de ese viaje.");
       return;
     }
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
@@ -948,7 +953,7 @@ export default function App() {
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, phone: phone.trim(), origin, destination, date: bookingDate })
+        body: JSON.stringify({ action: "registerPassenger", token, phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
@@ -2032,7 +2037,7 @@ export default function App() {
           <div className="booking-step-banner details-step-banner"><button className="booking-step-back" type="button" onClick={() => setBookingStep("seats")}><ArrowLeft size={17}/> Asientos</button><div><strong>Completa tu reserva</strong><small>Ya casi tienes tu viaje separado.</small></div><span className="booking-step-number">02</span></div>
           <div className="selected-seat-showcase"><span>ASIENTO{selectedSeats.length > 1 ? "S" : ""} SELECCIONADO{selectedSeats.length > 1 ? "S" : ""}</span><strong>{selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(" · ")}</strong><small>{origin} → {destination} · {bookingDate || "Fecha por confirmar"}</small></div>
           <div className="booking-details-fields"><label className="passenger-field"><span>Nombre y apellido</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre completo" autoComplete="name"/></label><label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => { setPhone(e.target.value); setPassengerPushStatus(""); }} placeholder="Tu número de celular" autoComplete="tel"/></label></div>
-          <div className="passenger-push-optin"><button type="button" className="small-action" onClick={enablePassengerPush} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
+          
           <div className="selection-summary"><div><span>Asientos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total del viaje</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? "S/ " + (Number(currentFare) * selectedSeats.length).toFixed(2) : "Por confirmar"}</strong></div></div>
           <button className="booking-add-seat" type="button" onClick={() => setBookingStep("seats")}><PlusCircle size={17}/> Agregar otro asiento para mi familia</button>
           <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : "Confirmar reserva · " + selectedSeats.length + " asiento(s)"} <span>→</span></button>
@@ -2052,6 +2057,7 @@ export default function App() {
               <div className="digital-ticket-passenger">{ticket.passenger}</div>
               <button type="button" className="digital-ticket-download" onClick={() => downloadReservationTicket(ticket)}><QrCode size={17}/> Descargar boleto con QR</button>
             </article>)}</div>
+            <div className="passenger-push-optin"><button type="button" className="small-action" onClick={enablePassengerPush} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
           </div>
         </div>, document.body)}
