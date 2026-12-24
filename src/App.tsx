@@ -43,6 +43,48 @@ function journeyDepartureId(origin: string, destination: string, date: string) {
   return journeyLockPrefix(origin, destination, date);
 }
 
+
+function getEasterSunday(year: number) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function getSeasonalTheme(now = new Date()) {
+  const { date } = getLimaDateTime(now);
+  const [year, month, day] = date.split("-").map(Number);
+  const today = Date.UTC(year, month - 1, day);
+  const daysFrom = (other: Date) => Math.round((today - other.getTime()) / 86400000);
+  const easter = getEasterSunday(year);
+  const easterOffset = daysFrom(easter);
+  const easterPrev = getEasterSunday(year - 1);
+  const previousEasterOffset = daysFrom(easterPrev);
+
+  if ((month === 12 && day >= 26) || (month === 1 && day <= 6)) return "new-year";
+  if (month === 12 && day >= 1 && day <= 25) return "christmas";
+  if (month === 2 && day >= 1 && day <= 15) return "valentines";
+  if ((easterOffset >= -49 && easterOffset <= -46) || (previousEasterOffset >= -49 && previousEasterOffset <= -46)) return "carnaval";
+  if ((easterOffset >= -7 && easterOffset <= 0) || (previousEasterOffset >= -7 && previousEasterOffset <= 0)) return "semana-santa";
+  if (month === 7) return "patrias";
+  if (month === 10 && day >= 15 || month === 11 && day === 1) return "halloween";
+  if (month === 5 && day >= 1 && day <= 12) return "madres";
+  if (month === 6 && day >= 10 && day <= 20) return "padres";
+  return "default";
+}
+
+function getSeasonDecoration(theme: string) {
+  const decorations: Record<string, string> = {
+    christmas: "❄️", "new-year": "✧", valentines: "♡", carnaval: "🎭",
+    "semana-santa": "✝", patrias: "🇵🇪", halloween: "🎃", madres: "🌷", padres: "⭐", default: "✦"
+  };
+  return decorations[theme] || "✦";
+}
+
 function getLimaDateTime(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
@@ -192,10 +234,15 @@ function playReservationCelebration() {
 }
 
 export default function App() {
-  // Diseño fijo con adornos navideños; sin mensajes ni cambios automáticos de temporada.
+  // La apariencia cambia sola según el calendario de celebraciones en Perú.
   useEffect(() => {
-    document.body.dataset.season = "christmas";
-    return () => { delete document.body.dataset.season; };
+    const applySeason = () => { document.body.dataset.season = getSeasonalTheme(new Date()); };
+    applySeason();
+    const timer = window.setInterval(applySeason, 60_000);
+    return () => {
+      window.clearInterval(timer);
+      delete document.body.dataset.season;
+    };
   }, []);
   const [showWelcome, setShowWelcome] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -1460,7 +1507,7 @@ export default function App() {
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <div className="seasonal-signature" aria-label="Transportes Niquin">
-          <span className="seasonal-signature-icon">❄️</span>
+          <span className="seasonal-signature-icon">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span>
           <span>TRANSPORTES NIQUIN</span>
           <span className="seasonal-signature-spark">✧</span>
         </div>
