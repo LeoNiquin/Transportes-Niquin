@@ -71,12 +71,12 @@ export default {
 
       if (body.action === "registerPassenger") {
         const token = typeof body.token === "string" ? body.token.trim() : "";
-        const phone = typeof body.phone === "string" ? body.phone.replace(/\\D/g, "") : "";
+        const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
         const origin = typeof body.origin === "string" ? body.origin : "";
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
-        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
         const deviceFields = {
@@ -111,7 +111,7 @@ export default {
         const orderedStops = direction === "ida"
           ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
           : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
-        if (!orderedStops.includes(stop) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+        if (!orderedStops.includes(stop) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Punto o fecha no válidos." }), { status: 400, headers: corsHeaders });
         }
         const listResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
