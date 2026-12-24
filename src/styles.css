@@ -565,3 +565,36 @@ footer{color:#8ea4b8}
 .admin-seat-summary{margin:14px 0}
 .admin-bus-layout{margin-top:14px}
 @media(max-width:380px){.admin-seat small{font-size:6px}}
+
+
+/* Temas de temporada automáticos — Transportes Niquin */
+body[data-season="christmas"]{background:radial-gradient(ellipse at 50% -15%,#286247 0%,#123c32 40%,#071d20 100%)}
+body[data-season="christmas"] .topbar{background:linear-gradient(180deg,#174b3acc,#0b2c25cc);border-bottom:1px solid #d8b65b55}
+body[data-season="christmas"] .brand-mark,body[data-season="christmas"] .welcome-logo{background:linear-gradient(145deg,#ffe7a0,#d7a83d);color:#17402e}
+body[data-season="christmas"] .hero{background:radial-gradient(ellipse at 85% 20%,#b51f35 0,transparent 46%)}
+body[data-season="christmas"] .hero h1 em,body[data-season="christmas"] .eyebrow{color:#e5bd62}
+body[data-season="christmas"] .continue-button,body[data-season="christmas"] .welcome-start{background:linear-gradient(110deg,#b51f35,#d83b48);color:#fff;box-shadow:0 5px 0 #781526,0 10px 20px #0003}
+body[data-season="christmas"] .booking-card{border-color:#d6b86b}
+body[data-season="christmas"] .booking-card:after{content:"✦  ❄  ✦  ❄  ✦";position:absolute;top:8px;right:15px;color:#b51f35;opacity:.65;letter-spacing:8px;pointer-events:none;font-size:13px}
+body[data-season="new-year"]{background:radial-gradient(ellipse at 50% -15%,#4b3b75 0%,#1b2549 42%,#090f24 100%)}
+body[data-season="new-year"] .topbar{background:linear-gradient(180deg,#30275acc,#151d3dcc)}
+body[data-season="new-year"] .brand-mark,body[data-season="new-year"] .welcome-logo{background:linear-gradient(145deg,#fff0a8,#d5a33d);color:#29234b}
+body[data-season="new-year"] .hero{background:radial-gradient(ellipse at 85% 20%,#d9a83e55 0,transparent 48%)}
+body[data-season="new-year"] .hero h1 em,body[data-season="new-year"] .eyebrow{color:#f1d17b}
+body[data-season="new-year"] .continue-button,body[data-season="new-year"] .welcome-start{background:linear-gradient(110deg,#d6a63d,#ffe39a);color:#252044;box-shadow:0 5px 0 #8d6926,0 10px 20px #0003}
+body[data-season="new-year"] .booking-card{border-color:#d8bd72}
+body[data-season="new-year"] .booking-card:after{content:"✧  ✦  ✧  ✦  ✧";position:absolute;top:8px;right:15px;color:#d3a53f;letter-spacing:8px;pointer-events:none;font-size:14px}
+body[data-season="valentines"]{background:radial-gradient(ellipse at 50% -15%,#86435f 0%,#48263f 42%,#1c1527 100%)}
+body[data-season="valentines"] .hero h1 em,body[data-season="valentines"] .eyebrow{color:#f3a9c4}
+body[data-season="valentines"] .continue-button,body[data-season="valentines"] .welcome-start{background:linear-gradient(110deg,#c43d70,#f08db0);color:#fff;box-shadow:0 5px 0 #79264b}
+body[data-season="valentines"] .booking-card:after{content:"♡  ♥  ♡";position:absolute;top:8px;right:15px;color:#d34d80;letter-spacing:9px;pointer-events:none}
+body[data-season="patrias"]{background:radial-gradient(ellipse at 50% -15%,#7a2936 0%,#3e1d2b 42%,#160f1c 100%)}
+body[data-season="patrias"] .hero h1 em,body[data-season="patrias"] .eyebrow{color:#f1b6bd}
+body[data-season="patrias"] .continue-button,body[data-season="patrias"] .welcome-start{background:linear-gradient(110deg,#b82032,#e34a55);color:#fff;box-shadow:0 5px 0 #711724}
+body[data-season="patrias"] .booking-card:after{content:"🇵🇪  ROJO Y BLANCO  🇵🇪";position:absolute;top:8px;right:12px;color:#bd3443;font-size:10px;font-weight:900;letter-spacing:2px;pointer-events:none}
+body[data-season="halloween"]{background:radial-gradient(ellipse at 50% -15%,#603b75 0%,#291b40 42%,#100f20 100%)}
+body[data-season="halloween"] .hero h1 em,body[data-season="halloween"] .eyebrow{color:#f4a45a}
+body[data-season="halloween"] .continue-button,body[data-season="halloween"] .welcome-start{background:linear-gradient(110deg,#d66b24,#f2a34d);color:#20152b;box-shadow:0 5px 0 #884018}
+body[data-season="halloween"] .booking-card:after{content:"✦  🎃  ✦  🦇";position:absolute;top:8px;right:12px;letter-spacing:5px;pointer-events:none}
+body[data-season="christmas"] .welcome-screen,body[data-season="new-year"] .welcome-screen,body[data-season="valentines"] .welcome-screen,body[data-season="patrias"] .welcome-screen,body[data-season="halloween"] .welcome-screen{filter:saturate(1.12)}
+@media(prefers-reduced-motion:reduce){body[data-season] *{animation-duration:.01ms!important}}
