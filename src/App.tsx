@@ -9,7 +9,7 @@ import { Share } from "@capacitor/share";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db, firebaseApp } from "./lib/firebase";
-import { getMessaging, getToken, isSupported } from "firebase/messaging";
+import { getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight, Volume2, VolumeX } from "lucide-react";
 
@@ -455,6 +455,30 @@ export default function App() {
       window.setTimeout(() => { void audio.close(); }, 700);
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
   }
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    const setupForegroundMessages = async () => {
+      try {
+        if (!(await isSupported())) return;
+        const messaging = getMessaging(firebaseApp);
+        const stop = onMessage(messaging, payload => {
+          const data = payload.data || {};
+          void navigator.serviceWorker.ready.then(registration => registration.showNotification(
+            data.title || "Transportes Niquin",
+            { body: data.body || "Tienes una actualización sobre tu viaje.", icon: new URL("niquin-icon.svg", import.meta.env.BASE_URL).toString(), tag: "niquin-viaje-" + (data.date || "") + "-" + (data.stop || "aviso") }
+          ));
+        });
+        if (cancelled) stop(); else unsubscribe = stop;
+      } catch (error) {
+        console.info("Notificaciones web en primer plano no disponibles", error);
+      }
+    };
+    void setupForegroundMessages();
+    return () => { cancelled = true; unsubscribe?.(); };
+  }, []);
 
   // Las voces se precargan al abrir la app para que el anuncio salga al tocar, sin consultas previas.
   const passengerNativeVoiceRef = useRef<{ lang: string; index: number } | null>(null);
