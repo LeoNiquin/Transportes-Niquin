@@ -339,19 +339,31 @@ export default function App() {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
       const audio = new AudioCtx();
-      const notes = kind === "seat" ? [740, 988] : [523.25, 659.25];
-      notes.forEach((frequency, index) => {
+      void audio.resume();
+      const now = audio.currentTime;
+      const playTone = (frequency: number, start: number, duration: number, volume: number, type: OscillatorType = "sine") => {
         const oscillator = audio.createOscillator();
         const gain = audio.createGain();
-        const start = audio.currentTime + index * 0.075;
-        oscillator.type = "sine"; oscillator.frequency.setValueAtTime(frequency, start);
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(kind === "seat" ? 0.075 : 0.045, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         oscillator.connect(gain); gain.connect(audio.destination);
-        oscillator.start(start); oscillator.stop(start + 0.15);
-      });
-      window.setTimeout(() => { void audio.close(); }, 420);
+        oscillator.start(start); oscillator.stop(start + duration + 0.02);
+      };
+      if (kind === "seat") {
+        // Campanita cálida de tres notas, con un brillo sutil.
+        playTone(659.25, now, 0.22, 0.045, "sine");
+        playTone(830.61, now + 0.065, 0.25, 0.038, "sine");
+        playTone(987.77, now + 0.13, 0.34, 0.032, "sine");
+        playTone(1975.53, now + 0.13, 0.16, 0.008, "triangle");
+      } else {
+        // Clic musical discreto para navegación y controles.
+        playTone(587.33, now, 0.11, 0.025, "sine");
+        playTone(783.99, now + 0.045, 0.13, 0.018, "sine");
+      }
+      window.setTimeout(() => { void audio.close(); }, 700);
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
   }
 
