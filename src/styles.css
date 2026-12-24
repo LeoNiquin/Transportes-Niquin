@@ -2018,3 +2018,97 @@ body[data-season="christmas"] .passenger-app .hero .hero-route .route-line {
   .passenger-app .passenger-quick-nav button,
   .passenger-app .digital-ticket-download{transition:none!important;animation:none!important}
 }
+
+
+/* SISTEMA DE CONTRASTE GLOBAL — pasajeros: ningún texto se pierde sobre su fondo */
+.passenger-app{
+  --niq-ink:#17344d;
+  --niq-muted:#536b80;
+  --niq-paper:#f5f8fb;
+  --niq-gold:#f4c968;
+}
+/* Superficies claras: texto siempre azul profundo */
+.passenger-app :is(.passenger-quick-nav button,.passenger-my-trip-option>summary,.passenger-feature-card,.booking-step-banner,.fare-display,.selection-summary,.seat-legend,.passenger-floorplan,.selected-seat-showcase,.driver-contact){
+  color:var(--niq-ink)!important;
+}
+.passenger-app :is(.passenger-quick-nav button b,.passenger-quick-nav button small,.passenger-my-trip-option>summary strong,.passenger-my-trip-option>summary small,.booking-step-banner strong,.booking-step-banner small,.booking-step-count,.fare-display span,.fare-display strong,.selection-summary span,.selection-summary strong,.seat-legend span,.floorplan-end,.floorplan-end small,.floorplan-passenger-row>span,.floorplan-last-row>span,.selected-seat-showcase>span,.selected-seat-showcase>strong,.selected-seat-showcase>small,.driver-contact strong,.driver-contact p){
+  color:var(--niq-ink)!important;
+  -webkit-text-fill-color:var(--niq-ink)!important;
+  opacity:1!important;
+}
+/* Cuadros numerados: fondo azul = número dorado claro; nunca azul sobre azul */
+.passenger-app :is(.booking-step-number,.passenger-quick-nav button>span,.booking-progress-step span){
+  background:linear-gradient(145deg,#244f70,#102b43)!important;
+  color:#ffe09a!important;
+  -webkit-text-fill-color:#ffe09a!important;
+  border:1px solid #d7b45f!important;
+  text-shadow:0 1px 2px #071a2b!important;
+}
+.passenger-app .step{
+  background:linear-gradient(145deg,#ffe8ad,#efbd50)!important;
+  color:#51370e!important;
+  -webkit-text-fill-color:#51370e!important;
+  border:1px solid #d9a63d!important;
+  text-shadow:none!important;
+}
+/* Asientos: cada estado conserva una combinación legible */
+.passenger-app .passenger-floorplan .seat{
+  background:linear-gradient(150deg,#ffffff,#eaf1f6)!important;
+  border:1px solid #aebfcd!important;
+  color:#17344d!important;
+}
+.passenger-app .passenger-floorplan .seat :is(b,small){
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  opacity:1!important;
+}
+.passenger-app .passenger-floorplan .seat.selected{
+  background:linear-gradient(145deg,#ffe08a,#e9ad35)!important;
+  border-color:#bd8425!important;
+  color:#172d43!important;
+}
+.passenger-app .passenger-floorplan .seat.selected :is(b,small){
+  color:#172d43!important;-webkit-text-fill-color:#172d43!important;
+}
+.passenger-app .passenger-floorplan .seat.occupied{
+  background:linear-gradient(145deg,#64798c,#40566b)!important;
+  border-color:#344b60!important;color:#fff!important;
+}
+.passenger-app .passenger-floorplan .seat.occupied :is(b,small){
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+/* Campos blancos con texto oscuro y etiquetas bien marcadas */
+.passenger-app .passenger-booking-card :is(input,select,textarea){
+  background:#fff!important;color:#172f45!important;
+  -webkit-text-fill-color:#172f45!important;border:1px solid #b9cbd8!important;
+}
+.passenger-app .passenger-booking-card :is(input,select,textarea)::placeholder{
+  color:#687d8f!important;-webkit-text-fill-color:#687d8f!important;opacity:1!important;
+}
+.passenger-app .passenger-booking-card :is(.field-grid label>span,.passenger-field>span,.date-field>span,.section-heading h2,.section-heading .muted,.seat-heading,.seat-heading *){
+  color:#f4f7fb!important;-webkit-text-fill-color:#f4f7fb!important;text-shadow:0 1px 4px #06182b88!important;
+}
+/* Avisos oscuros: blanco y dorado; notas claras: azul marino */
+.passenger-app .departure-notice-card :is(strong,b,small,span){
+  opacity:1!important;
+}
+.passenger-app .departure-notice-card strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.passenger-app .departure-notice-card b,.passenger-app .departure-notice-card .departure-notice-kicker{color:#ffdc87!important;-webkit-text-fill-color:#ffdc87!important}
+.passenger-app .departure-notice-card small{color:#e5edf5!important;-webkit-text-fill-color:#e5edf5!important}
+.passenger-app .passenger-booking-card .demo-note{
+  background:linear-gradient(145deg,#fff8e8,#f4e8ce)!important;
+  border:1px solid #e4c98e!important;color:#5b4219!important;
+  -webkit-text-fill-color:#5b4219!important;text-shadow:none!important;
+}
+.passenger-app .booking-progress-step,
+.passenger-app .booking-progress-step b{color:#36536b!important;-webkit-text-fill-color:#36536b!important}
+.passenger-app .booking-progress-step.active,
+.passenger-app .booking-progress-step.active b,
+.passenger-app .booking-progress-step.complete,
+.passenger-app .booking-progress-step.complete b{color:#17344d!important;-webkit-text-fill-color:#17344d!important}
+.passenger-app .booking-step-back{background:#fff!important;color:#17344d!important;-webkit-text-fill-color:#17344d!important;border-color:#b9cbd8!important}
+.passenger-app .booking-add-seat{background:#f4f8fb!important;color:#173f5b!important;-webkit-text-fill-color:#173f5b!important;border-color:#9fb5c5!important}
+.passenger-app .passenger-my-trip-option>summary .my-trip-option-icon{background:linear-gradient(145deg,#f8edcf,#e8d3a0)!important;color:#76521c!important}
+.passenger-app .hero .hero-route,
+.passenger-app .hero .hero-route span:not(.route-line){color:#fff!important;-webkit-text-fill-color:#fff!important}
+.passenger-app .hero .hero-route .route-line{background:#f4c968!important}
