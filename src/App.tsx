@@ -277,11 +277,10 @@ export default function App() {
   const [bookingSaving, setBookingSaving] = useState(false);
   const [reservationCelebration, setReservationCelebration] = useState(false);
   const [bookingTickets, setBookingTickets] = useState<any[]>([]);
-  const [myTripCode, setMyTripCode] = useState("");
-  const [myTripPhone, setMyTripPhone] = useState("");
+  const [myTripSearch, setMyTripSearch] = useState("");
   const [myTripLoading, setMyTripLoading] = useState(false);
   const [myTripError, setMyTripError] = useState("");
-  const [myTripReservation, setMyTripReservation] = useState<any | null>(null);
+  const [myTripReservations, setMyTripReservations] = useState<any[]>([]);
   const [scannerActive, setScannerActive] = useState(false);
   const [ticketCodeInput, setTicketCodeInput] = useState("");
   const [scannedReservation, setScannedReservation] = useState<any>(null);
@@ -704,27 +703,26 @@ export default function App() {
   }
 
   async function lookupMyTrip() {
-    const code = myTripCode.trim().replace(/^NIQUIN:/i, "");
-    const phoneDigits = myTripPhone.replace(/\D/g, "");
-    if (!code || phoneDigits.length < 6) {
-      setMyTripError("Ingresa el código del boleto y el teléfono usado al reservar.");
-      setMyTripReservation(null);
-      return;
+    const search = myTripSearch.trim();
+    const phoneDigits = search.replace(/\D/g, "");
+    const isPhone = /^[+\d\s().-]+$/.test(search) && phoneDigits.length >= 6;
+    if (!search || (!isPhone && search.split(/\s+/).length < 2)) {
+      setMyTripError("Escribe tu nombre completo tal como lo registraste o tu número completo de celular.");
+      setMyTripReservations([]); return;
     }
     const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
     if (!workerUrl) { setMyTripError("La consulta de viajes no está disponible por el momento."); return; }
-    setMyTripLoading(true); setMyTripError(""); setMyTripReservation(null);
+    setMyTripLoading(true); setMyTripError(""); setMyTripReservations([]);
     try {
-      const response = await fetch(workerUrl, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "lookupReservation", reservationId: code, phone: phoneDigits })
+      const response = await fetch(workerUrl, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "lookupReservations", ...(isPhone ? { phone: phoneDigits } : { passenger: search }) })
       });
       const result = await response.json();
-      if (!response.ok || !result.reservation) throw new Error(result.error || "No encontramos una reserva con esos datos.");
-      setMyTripReservation(result.reservation);
-    } catch (error) {
-      setMyTripError(error instanceof Error ? error.message : "No se pudo consultar tu viaje. Intenta nuevamente.");
-    } finally { setMyTripLoading(false); }
+      if (!response.ok || !Array.isArray(result.reservations)) throw new Error(result.error || "No encontramos reservas con esos datos.");
+      if (!result.reservations.length) throw new Error("No encontramos reservas. Verifica tu nombre completo o celular completo.");
+      setMyTripReservations(result.reservations);
+    } catch (error) { setMyTripError(error instanceof Error ? error.message : "No se pudo consultar tu viaje. Intenta nuevamente."); }
+    finally { setMyTripLoading(false); }
   }
 
   async function submitBooking() {
@@ -1545,25 +1543,24 @@ export default function App() {
         <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
       </section>
       <section className="booking-card" style={{marginTop:22,border:"1px solid rgba(193,151,76,.35)",background:"linear-gradient(145deg,#fff 0%,#f7f8fc 100%)"}}>
-        <div className="section-heading"><div><span className="step"><QrCode size={15}/></span><h2>Mi viaje</h2></div><span className="muted">Consulta tu boleto</span></div>
-        <p style={{color:"#66758a",fontSize:14,lineHeight:1.55,margin:"0 0 14px"}}>Recupera los datos de tu reserva con el código que aparece en tu boleto y el mismo teléfono que registraste.</p>
-        <label className="passenger-field"><span>Código de reserva</span><input value={myTripCode} onChange={e=>setMyTripCode(e.target.value)} placeholder="Código impreso en tu boleto" autoComplete="off"/></label>
-        <label className="passenger-field phone-field"><span>Teléfono registrado</span><input type="tel" value={myTripPhone} onChange={e=>setMyTripPhone(e.target.value)} placeholder="Tu número de celular" autoComplete="tel"/></label>
-        <button className="continue-button" onClick={lookupMyTrip} disabled={myTripLoading}>{myTripLoading ? "Consultando..." : "Consultar mi viaje"} <span>→</span></button>
+        <div className="section-heading"><div><span className="step"><QrCode size={15}/></span><h2>Mi viaje</h2></div><span className="muted">Busca tus asientos</span></div>
+        <p style={{color:"#66758a",fontSize:14,lineHeight:1.55,margin:"0 0 14px"}}>Escribe tu nombre completo tal como lo registraste o tu número completo de celular para ver todas tus reservas y asientos.</p>
+        <label className="passenger-field"><span>Nombre completo o celular</span><input value={myTripSearch} onChange={e=>setMyTripSearch(e.target.value)} placeholder="Nombre y apellidos o número celular" autoComplete="name"/></label>
+        <button className="continue-button" onClick={lookupMyTrip} disabled={myTripLoading}>{myTripLoading ? "Buscando..." : "Buscar mis reservas"} <span>→</span></button>
         {myTripError && <p className="booking-feedback" role="status">{myTripError}</p>}
-        {myTripReservation && <div style={{marginTop:16,padding:16,borderRadius:16,background:"#eef3f9",border:"1px solid #d9e2ef",color:"#172b43"}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{fontSize:16}}>Tu reserva encontrada</strong><span style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#8b641e"}}>NIQUIN</span></div>
-          <strong style={{display:"block",fontSize:20,marginBottom:10}}>{myTripReservation.passenger}</strong>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,fontSize:13}}>
-            <div><small style={{display:"block",color:"#68788d"}}>Ruta</small><b>{myTripReservation.origin} → {myTripReservation.destination}</b></div>
-            <div><small style={{display:"block",color:"#68788d"}}>Fecha</small><b>{myTripReservation.date}</b></div>
-            <div><small style={{display:"block",color:"#68788d"}}>Asiento</small><b>{String(myTripReservation.seat).padStart(2,"0")}</b></div>
-            <div><small style={{display:"block",color:"#68788d"}}>Código</small><b style={{overflowWrap:"anywhere"}}>{myTripReservation.id}</b></div>
-          </div>
-          <div style={{display:"grid",gap:9,marginTop:16}}>
-            <button className="small-action" onClick={()=>downloadReservationTicket(myTripReservation)}><QrCode size={16}/> Descargar o compartir boleto QR</button>
-            <a className="contact-whatsapp" style={{justifyContent:"center",textDecoration:"none"}} href={"https://wa.me/?text="+encodeURIComponent("Mi boleto de Transportes Niquin\\n"+myTripReservation.origin+" → "+myTripReservation.destination+"\\nFecha: "+myTripReservation.date+"\\nAsiento: "+String(myTripReservation.seat).padStart(2,"0")+"\\nCódigo: "+myTripReservation.id)} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Compartir por WhatsApp</a>
-          </div>
+        {myTripReservations.length > 0 && <div style={{display:"grid",gap:12,marginTop:16}}>
+          <strong style={{color:"#172b43"}}>Encontramos {myTripReservations.length} asiento(s) reservado(s)</strong>
+          {myTripReservations.map((reservation:any) => <div key={reservation.id} style={{padding:16,borderRadius:16,background:"#eef3f9",border:"1px solid #d9e2ef",color:"#172b43"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{fontSize:16}}>{reservation.passenger}</strong><span style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#8b641e"}}>NIQUIN</span></div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,fontSize:13}}>
+              <div><small style={{display:"block",color:"#68788d"}}>Ruta</small><b>{reservation.origin} → {reservation.destination}</b></div>
+              <div><small style={{display:"block",color:"#68788d"}}>Fecha</small><b>{reservation.date}</b></div>
+              <div><small style={{display:"block",color:"#68788d"}}>Asiento</small><b>{String(reservation.seat).padStart(2,"0")}</b></div>
+              <div><small style={{display:"block",color:"#68788d"}}>Código</small><b style={{overflowWrap:"anywhere"}}>{reservation.id}</b></div>
+            </div>
+            <button className="small-action" style={{marginTop:14,width:"100%"}} onClick={()=>downloadReservationTicket(reservation)}><QrCode size={16}/> Descargar o compartir boleto QR</button>
+            <a className="contact-whatsapp" style={{justifyContent:"center",textDecoration:"none",marginTop:9}} href={"https://wa.me/?text="+encodeURIComponent("Mi boleto de Transportes Niquin\n"+reservation.origin+" → "+reservation.destination+"\nFecha: "+reservation.date+"\nAsiento: "+String(reservation.seat).padStart(2,"0")+"\nCódigo: "+reservation.id)} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Compartir por WhatsApp</a>
+          </div>)}
         </div>}
       </section>
       <section className="booking-card">
