@@ -1614,3 +1614,25 @@ body[data-season="christmas"] .christmas-3d-scene{
 @media(prefers-reduced-motion:reduce){
  body[data-season="christmas"] :is(.admin-heading,.admin-home-heading,.admin-intro h1,.hero h1,.welcome-screen h1,.section-heading h2){text-shadow:0 2px 5px #071a2b25}
 }
+
+
+/* FIX VISIBILIDAD — el título dentro de la tarjeta clara de bienvenida debe ser oscuro */
+body[data-season="christmas"] .welcome-screen .welcome-content h1,
+body[data-season="christmas"] .welcome-screen .welcome-content h1 em {
+  color:#142b42!important;
+  -webkit-text-fill-color:#142b42!important;
+  text-shadow:0 1px 0 #fff,0 2px 0 #dce5ed,0 4px 10px #102b4328!important;
+}
+body[data-season="christmas"] .welcome-screen .welcome-content p,
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-thanks {
+  color:#435b72!important;
+  -webkit-text-fill-color:#435b72!important;
+}
+body[data-season="christmas"] .topbar .brand-mark {
+  color:#14283d!important;
+  -webkit-text-fill-color:#14283d!important;
+}
+body[data-season="christmas"] .welcome-content :is(.welcome-kicker,.welcome-route,.welcome-route span) {
+  color:#29445e!important;
+  -webkit-text-fill-color:#29445e!important;
+}
