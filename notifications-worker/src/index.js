@@ -60,47 +60,36 @@ export default {
     try {
       const body = await request.json();
 
-      // Consulta privada del pasajero: código de reserva + teléfono registrado.
-      // El Worker usa la cuenta de servicio; Firestore nunca expone la colección públicamente.
-      if (body.action === "lookupReservation") {
-        const reservationId = typeof body.reservationId === "string" ? body.reservationId.trim() : "";
+      // Búsqueda exacta por nombre completo o celular completo.
+      if (body.action === "lookupReservations") {
+        const passenger = typeof body.passenger === "string" ? body.passenger.trim().replace(/\s+/g, " ") : "";
         const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
-        if (!/^[A-Za-z0-9_-]{15,40}$/.test(reservationId) || phone.length < 6 || phone.length > 15) {
-          return new Response(JSON.stringify({ error: "Ingresa un código y teléfono válidos." }), { status: 400, headers: corsHeaders });
-        }
+        const byPhone = phone.length >= 6 && phone.length <= 15;
+        const byName = passenger.length >= 5 && passenger.split(" ").length >= 2 && passenger.length <= 120;
+        if ((!byPhone && !byName) || (byPhone && passenger)) return new Response(JSON.stringify({ error: "Escribe el nombre completo o el número completo de celular." }), { status: 400, headers: corsHeaders });
         const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
         const projectId = env.FIREBASE_PROJECT_ID;
-        if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) {
-          throw new Error("Falta configurar el proyecto o la cuenta de servicio.");
-        }
+        if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) throw new Error("Falta configurar el proyecto o la cuenta de servicio.");
         const accessToken = await getGoogleAccessToken(serviceAccount);
         const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
-        const response = await fetch(base + "/reservations/" + encodeURIComponent(reservationId), {
-          headers: { Authorization: "Bearer " + accessToken }
+        const field = byPhone ? "phone" : "passenger";
+        const value = byPhone ? phone : passenger;
+        const queryResponse = await fetch(base + ":runQuery", {
+          method: "POST", headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "reservations" }],
+            where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: value } } }, limit: 50 } })
         });
-        if (response.status === 404) {
-          return new Response(JSON.stringify({ error: "No encontramos una reserva con esos datos. Revisa tu código y teléfono." }), { status: 404, headers: corsHeaders });
-        }
-        const document = await response.json();
-        if (!response.ok) throw new Error("No se pudo consultar la reserva.");
-        const fields = document.fields || {};
-        const storedPhone = stringField(fields.phone).replace(/\D/g, "");
-        if (!storedPhone || storedPhone !== phone || stringField(fields.status) === "cancelled") {
-          return new Response(JSON.stringify({ error: "No encontramos una reserva con esos datos. Revisa tu código y teléfono." }), { status: 404, headers: corsHeaders });
-        }
-        return new Response(JSON.stringify({
-          reservation: {
-            id: reservationId,
-            passenger: stringField(fields.passenger),
-            origin: stringField(fields.origin),
-            destination: stringField(fields.destination),
-            route: stringField(fields.route),
-            date: stringField(fields.date),
-            seat: Number(fields.seat?.integerValue || fields.seat?.doubleValue || 0),
-            status: stringField(fields.status),
-            boardingStatus: stringField(fields.boardingStatus)
-          }
-        }), { status: 200, headers: corsHeaders });
+        const queryData = await queryResponse.json();
+        if (!queryResponse.ok) throw new Error("No se pudo consultar las reservas.");
+        const reservations = (queryData || []).filter(item => item.document && stringField(item.document.fields?.status) !== "cancelled").map(item => {
+          const fields = item.document.fields || {};
+          const name = stringField(fields.passenger);
+          const storedPhone = stringField(fields.phone).replace(/\D/g, "");
+          if (byPhone && storedPhone !== phone) return null;
+          if (!byPhone && name !== passenger) return null;
+          return { id: item.document.name.split("/").pop(), passenger: name, origin: stringField(fields.origin), destination: stringField(fields.destination), route: stringField(fields.route), date: stringField(fields.date), seat: Number(fields.seat?.integerValue || fields.seat?.doubleValue || 0) };
+        }).filter(Boolean).sort((a,b) => (a.date || "").localeCompare(b.date || "") || a.seat - b.seat);
+        return new Response(JSON.stringify({ reservations }), { status: 200, headers: corsHeaders });
       }
 
       const ids = [...new Set(Array.isArray(body.reservationIds) ? body.reservationIds : [])]
