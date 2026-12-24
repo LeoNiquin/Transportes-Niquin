@@ -1149,6 +1149,32 @@ export default function App() {
     } catch { alert("No se pudo registrar el pago y el viaje. Comprueba la conexión y los permisos."); }
   }
 
+  async function markReservationPaidFromCash(item: any) {
+    if (item.paymentStatus === "paid" || item.status === "cancelled") return;
+    if (!window.confirm(`¿Confirmas que recibiste S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger}? El importe ingresará a caja y la reserva dejará de aparecer en pendientes.`)) return;
+    try {
+      const batch = writeBatch(db);
+      // ID estable compartido con el escáner y el cobro manual: nunca crea un segundo ingreso.
+      const movementRef = doc(db, "cashMovements", `reservation-${item.id}`);
+      batch.set(movementRef, {
+        type: "income", category: "Pasaje",
+        description: `Pago al abordar · ${item.passenger} · ${item.route} · Asiento ${item.seat}`,
+        amount: Number(item.amount || 0), date: limaNow.date, source: "reservation_payment",
+        reservationId: item.id, passenger: item.passenger, route: item.route, seat: item.seat,
+        createdAt: serverTimestamp(), createdBy: authUser?.uid || ""
+      });
+      batch.update(doc(db, "reservations", item.id), {
+        paymentStatus: "paid", status: "confirmed", paymentRecordedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      if (item.lockId) batch.update(doc(db, "seatLocks", item.lockId), { status: "confirmed", updatedAt: serverTimestamp() });
+      await batch.commit();
+      alert("¡Pago registrado! El dinero ya ingresó a caja y el asiento quedó marcado como pagado.");
+    } catch {
+      alert("No se pudo registrar el pago. Comprueba la conexión e inténtalo nuevamente.");
+    }
+  }
+
   async function markReservationTraveled(item: any) {
     if (item.paymentStatus !== "paid" || item.boardingStatus === "boarded") return;
     if (!window.confirm(`¿Confirmas que ${item.passenger} ya realizó el viaje ${item.route} del ${item.date}? La reserva pasará al historial.`)) return;
@@ -1562,7 +1588,7 @@ export default function App() {
           return <>
             <div className="cash-summary-grid"><article><span>Ingresos de hoy</span><strong>S/ {income.toFixed(2)}</strong></article><article><span>Egresos de hoy</span><strong>S/ {expense.toFixed(2)}</strong></article><article><span>Saldo de hoy</span><strong>S/ {(income-expense).toFixed(2)}</strong></article><article><span>Saldo acumulado</span><strong>S/ {(allIncome-allExpense).toFixed(2)}</strong></article><article><span>Reservas por cobrar</span><strong>S/ {pendingReservationsTotal.toFixed(2)}</strong><small>{pendingReservations.length} asiento(s) pendientes</small></article></div>
             <div className="cash-subpanel"><h3><Users size={17}/> Reservas por cobrar</h3><p className="demo-note">Todas las reservas reales aparecen aquí desde que se separan. Cuando registres el cobro por QR o manualmente, desaparecerán de pendientes y el importe pasará a ingresos reales. Las reservas canceladas no se cuentan.</p>
-              {pendingReservations.length===0?<p className="demo-note">No hay reservas pendientes de cobro.</p>:pendingReservations.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).map(item=><article className="cash-movement-row" key={item.id}><div><strong>{item.passenger||"Pasajero"} · Asiento {item.seat}</strong><span>{item.route} · Viaje: {item.date} · Pendiente de pago</span></div><b className="cash-positive">S/ {Number(item.amount||0).toFixed(2)}</b></article>)}
+              {pendingReservations.length===0?<p className="demo-note">No hay reservas pendientes de cobro.</p>:pendingReservations.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).map(item=><article className="cash-movement-row" key={item.id} style={{alignItems:"center",gap:12,flexWrap:"wrap"}}><div style={{flex:"1 1 190px"}}><strong>{item.passenger||"Pasajero"} · Asiento {String(item.seat).padStart(2,"0")}</strong><span>{item.route} · Viaje: {item.date} · Pendiente de pago</span></div><b className="cash-positive">S/ {Number(item.amount||0).toFixed(2)}</b><button type="button" className="small-action" style={{background:"#e8f7ee",border:"1px solid #a8d9b8",color:"#17653b",fontWeight:800}} onClick={()=>markReservationPaidFromCash(item)}><CheckCheck size={15}/> Marcar pagado e ingresar a caja</button></article>)}
             </div>
             <div className="cash-subpanel"><h3><PlusCircle size={17}/> Registrar ingreso o egreso</h3>
               <div className="cash-form-grid">
