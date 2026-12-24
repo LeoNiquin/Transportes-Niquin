@@ -1176,10 +1176,17 @@ export default function App() {
 
   const handleSeatSelection = (seatNumber: number, isBlocked: boolean) => {
     if (isBlocked) return;
-    // Un toque en un asiento libre lo agrega y abre inmediatamente la pantalla de datos.
-    setSelectedSeats(current => current.includes(seatNumber)
-      ? current
-      : [...current, seatNumber].sort((a, b) => a - b));
+    const alreadySelected = selectedSeats.includes(seatNumber);
+    if (alreadySelected) {
+      // Tocar nuevamente el mismo asiento lo desmarca y permite elegir otro.
+      setSelectedSeats([]);
+      setBookingStep("seats");
+      setBookingMessage("");
+      playUiTapSound("tap");
+      return;
+    }
+    // Solo se permite un asiento por reserva: elegir otro reemplaza el anterior.
+    setSelectedSeats([seatNumber]);
     setBookingMessage("");
     setBookingStep("details");
     playUiTapSound("seat");
