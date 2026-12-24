@@ -691,7 +691,7 @@ export default function App() {
     try {
       await setDoc(doc(db, "departures", id), { origin: journeyOrigin, destination: journeyDestination, route: `${journeyOrigin} → ${journeyDestination}`, date: departureDate, time: isReturn ? "13:00" : "03:30", active: true, stops: isReturn ? ["Huamachuco", ...[...stops].reverse()] : [...stops, "Huamachuco"], updatedAt: serverTimestamp() });
       setDepartureMessage(isReturn
-        ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 14 asientos."
+        ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 15 asientos."
         : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 14 asientos.");
       setDepartureDate("");
     } catch (error) { setDepartureMessage(`No se pudo publicar la salida: ${(error as {code?:string}).code || "error"}.`); }
