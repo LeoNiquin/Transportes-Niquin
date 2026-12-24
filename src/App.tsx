@@ -263,7 +263,7 @@ function playReservationCelebration() {
 }
 
 export default function App() {
-  // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva.
+  // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva. // v2
   const paletteRotationInitialized = useRef(false);
   useEffect(() => {
     if (paletteRotationInitialized.current) return;
