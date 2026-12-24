@@ -1658,6 +1658,11 @@ export default function App() {
               : "No hay una salida de retorno publicada para hoy."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
+        <div className="booking-progress" aria-label={bookingStep === "seats" ? "Paso 1 de 2" : "Paso 2 de 2"}>
+          <div className={bookingStep === "seats" ? "booking-progress-step active" : "booking-progress-step complete"}><span>1</span><b>Asiento</b></div>
+          <i className={bookingStep === "details" ? "filled" : ""}/>
+          <div className={bookingStep === "details" ? "booking-progress-step active" : "booking-progress-step"}><span>2</span><b>Tus datos</b></div>
+        </div>
         {bookingStep === "seats" ? <>
           <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">15 asientos</span></div>
           <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
@@ -1676,7 +1681,7 @@ export default function App() {
             </div>
             <div className="floorplan-end floorplan-rear"><span>PARTE POSTERIOR</span><small>15 ASIENTOS DE PASAJEROS</small></div>
           </div>
-          <p className="demo-note">Toca un asiento disponible. Si necesitas reservar varios para tu familia, podrás regresar y agregar más.</p>
+          <p className="demo-note">Toca un asiento disponible. Tu selección se abrirá en la siguiente pantalla para completar tus datos.</p>
         </> : <>
           <div className="booking-step-banner details-step-banner"><button className="booking-step-back" type="button" onClick={() => setBookingStep("seats")}><ArrowLeft size={17}/> Asientos</button><div><strong>Completa tu reserva</strong><small>Ya casi tienes tu viaje separado.</small></div><span className="booking-step-number">02</span></div>
           <div className="selected-seat-showcase"><span>ASIENTO{selectedSeats.length > 1 ? "S" : ""} SELECCIONADO{selectedSeats.length > 1 ? "S" : ""}</span><strong>{selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(" · ")}</strong><small>{origin} → {destination} · {bookingDate || "Fecha por confirmar"}</small></div>
@@ -1693,7 +1698,13 @@ export default function App() {
             <h2>¡Muchas gracias!</h2>
             <p>Gracias por separar tu asiento con <strong>Transportes Niquin</strong>. Tu reserva quedó registrada. ¡Te esperamos para viajar!</p>
             <div className="celebration-ticket">ASIENTO SEPARADO · BUEN VIAJE</div>
-            <div style={{display:"grid",gap:10,marginTop:16}}><strong>Tus boletos digitales</strong>{bookingTickets.map(ticket => <button key={ticket.id} type="button" className="small-action" onClick={() => downloadReservationTicket(ticket)}><QrCode size={16}/> Descargar boleto · Asiento {String(ticket.seat).padStart(2,"0")}</button>)}</div>
+            <div className="digital-ticket-list"><strong>TU BOLETO DIGITAL</strong>{bookingTickets.map(ticket => <article className="digital-ticket-preview" key={ticket.id}>
+              <div className="digital-ticket-top"><span>TRANSPORTES NIQUIN</span><QrCode size={20}/></div>
+              <div className="digital-ticket-route"><small>RUTA</small><b>{ticket.origin} <span>→</span> {ticket.destination}</b></div>
+              <div className="digital-ticket-meta"><div><small>FECHA</small><b>{ticket.date}</b></div><div><small>ASIENTO</small><b>{String(ticket.seat).padStart(2,"0")}</b></div></div>
+              <div className="digital-ticket-passenger">{ticket.passenger}</div>
+              <button type="button" className="digital-ticket-download" onClick={() => downloadReservationTicket(ticket)}><QrCode size={17}/> Descargar boleto con QR</button>
+            </article>)}</div>
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
           </div>
         </div>, document.body)}
