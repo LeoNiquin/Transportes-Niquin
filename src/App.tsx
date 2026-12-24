@@ -705,7 +705,7 @@ export default function App() {
 
   async function lookupMyTrip() {
     const code = myTripCode.trim().replace(/^NIQUIN:/i, "");
-    const phoneDigits = myTripPhone.replace(/\\D/g, "");
+    const phoneDigits = myTripPhone.replace(/\D/g, "");
     if (!code || phoneDigits.length < 6) {
       setMyTripError("Ingresa el código del boleto y el teléfono usado al reservar.");
       setMyTripReservation(null);
