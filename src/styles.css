@@ -2325,3 +2325,96 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 @media(prefers-reduced-motion:reduce){
   body[data-palette],body[data-palette] *{animation:none!important;transition:none!important}
 }
+
+
+/* NEON EN MOVIMIENTO — brillo elegante sin sacrificar contraste ni legibilidad */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-palette] {
+    --neon-core: var(--palette-accent);
+    --neon-halo: color-mix(in srgb, var(--palette-glow) 72%, transparent);
+  }
+
+  body[data-palette] .passenger-app .hero,
+  body[data-palette] .welcome-scripture {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  body[data-palette] .passenger-app .hero::after,
+  body[data-palette] .welcome-scripture::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    top: -55%;
+    bottom: -55%;
+    left: -38%;
+    width: 24%;
+    transform: rotate(24deg);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--neon-core) 10%, transparent) 25%,
+      color-mix(in srgb, var(--neon-core) 48%, transparent) 50%,
+      color-mix(in srgb, var(--neon-core) 10%, transparent) 75%,
+      transparent 100%
+    );
+    filter: blur(8px);
+    animation: niquin-neon-sweep 7s ease-in-out infinite;
+  }
+
+  body[data-palette] .passenger-app .hero > *,
+  body[data-palette] .welcome-scripture > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  body[data-palette] .passenger-app .hero {
+    animation: niquin-neon-pulse 4.5s ease-in-out infinite alternate;
+  }
+
+  body[data-palette] .passenger-app .booking-card,
+  body[data-palette] .passenger-app .passenger-feature-card,
+  body[data-palette] .passenger-app .passenger-quick-nav button,
+  body[data-palette] .passenger-app .digital-ticket-download,
+  body[data-palette] .welcome-content {
+    transition: box-shadow .35s ease, border-color .35s ease, transform .35s ease;
+    animation: niquin-neon-edge 5s ease-in-out infinite;
+  }
+
+  body[data-palette] .passenger-app button:not(:disabled):active {
+    transform: translateY(1px) scale(.985);
+    filter: brightness(1.06);
+  }
+
+  body[data-palette] .passenger-app .passenger-quick-nav button:focus-visible,
+  body[data-palette] .passenger-app button:focus-visible,
+  body[data-palette] .welcome-screen button:focus-visible {
+    box-shadow: 0 0 0 3px #fff, 0 0 18px var(--neon-core), 0 0 32px var(--neon-halo);
+  }
+
+  @keyframes niquin-neon-sweep {
+    0%, 12% { left: -38%; opacity: 0; }
+    22% { opacity: .8; }
+    58% { left: 118%; opacity: .55; }
+    70%, 100% { left: 118%; opacity: 0; }
+  }
+
+  @keyframes niquin-neon-pulse {
+    from { box-shadow: 0 12px 28px #07182735, 0 0 5px var(--neon-halo), inset 0 0 0 1px #ffffff12; }
+    to { box-shadow: 0 15px 34px #07182745, 0 0 17px var(--neon-halo), 0 0 28px color-mix(in srgb, var(--neon-core) 24%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--neon-core) 38%, transparent); }
+  }
+
+  @keyframes niquin-neon-edge {
+    0%, 100% { box-shadow: 0 10px 25px #07182712, 0 0 0 color-mix(in srgb, var(--neon-core) 0%, transparent); }
+    50% { box-shadow: 0 12px 28px #07182718, 0 0 13px color-mix(in srgb, var(--neon-core) 24%, transparent); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-palette] .passenger-app .hero::after,
+  body[data-palette] .welcome-scripture::after {
+    display: none !important;
+  }
+}
