@@ -16,7 +16,7 @@ const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
-const seats = Array.from({ length: 14 }, (_, i) => i + 1);
+const seats = Array.from({ length: 15 }, (_, i) => i + 1);
 const routePairs = [
   { key: "Turushmalca|Huamachuco", direction: "Ida", origin: "Turushmalca", destination: "Huamachuco" },
   { key: "Llanten|Huamachuco", direction: "Ida", origin: "Llanten", destination: "Huamachuco" },
@@ -30,7 +30,7 @@ const routePairs = [
 type FareMap = Record<string, string>;
 const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
-// Todos los puntos intermedios comparten el mismo viaje y los mismos 14 asientos.
+// Todos los puntos intermedios comparten el mismo viaje y los mismos 15 asientos.
 function journeyDirection(origin: string, destination: string): Direction {
   return origin === "Huamachuco" ? "vuelta" : "ida";
 }
@@ -1340,7 +1340,7 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 14 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:30 p. m.</p>
+        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:30 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
@@ -1364,7 +1364,7 @@ export default function App() {
           const paidTotal = paidRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
           const pendingTotal = Math.max(0, expectedTotal - paidTotal);
           const expenses = cashMovements.filter(item => item.date === adminAvailabilityDate && item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-          const freeSeats = Math.max(0, 14 - activeRows.length);
+          const freeSeats = Math.max(0, 15 - activeRows.length);
           return <>
             <div className="section-heading"><div><span className="step">10</span><h2><ShieldCheck size={20}/> Control de salida</h2></div><span className="muted">Antes de iniciar el viaje</span></div>
             <div className="cash-form-grid">
@@ -1372,7 +1372,7 @@ export default function App() {
               <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
             </div>
             <div className="cash-summary-grid">
-              <article><span>Asientos ocupados</span><strong>{activeRows.length} / 14</strong></article>
+              <article><span>Asientos ocupados</span><strong>{activeRows.length} / 15</strong></article>
               <article><span>Disponibles</span><strong>{freeSeats} / 14</strong></article>
               <article><span>Pasajeros abordados</span><strong>{boardedRows.length}</strong></article>
               <article><span>Faltan verificar</span><strong>{pendingRows.length}</strong></article>
@@ -1583,11 +1583,8 @@ export default function App() {
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
         <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
       </section>
-      <nav className="passenger-quick-nav" aria-label="Accesos rápidos">
-        <button onClick={() => document.getElementById("passenger-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><BusFront size={18}/></span><b>Reservar asiento</b><small>Elige tu destino</small></button>
-        <button onClick={() => document.getElementById("passenger-my-trip")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><QrCode size={18}/></span><b>Mi viaje</b><small>Consulta tu boleto</small></button>
-        <button onClick={() => document.getElementById("passenger-help")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><MessageCircle size={18}/></span><b>Ayuda</b><small>Estamos para atenderte</small></button>
-      </nav>
+      <details className="passenger-my-trip-option">
+        <summary><span className="my-trip-option-icon"><QrCode size={18}/></span><span><strong>Mi viaje</strong><small>Consultar reserva y boleto QR</small></span><span className="my-trip-chevron">⌄</span></summary>
       <section id="passenger-my-trip" className="booking-card passenger-feature-card" style={{marginTop:22,border:"1px solid rgba(193,151,76,.35)",background:"linear-gradient(145deg,#fff 0%,#f7f8fc 100%)"}}>
         <div className="section-heading"><div><span className="step"><QrCode size={15}/></span><h2>Mi viaje</h2></div><span className="muted">Busca tus asientos</span></div>
         <p style={{color:"#66758a",fontSize:14,lineHeight:1.55,margin:"0 0 14px"}}>Escribe tu nombre completo tal como lo registraste o tu número completo de celular para ver todas tus reservas y asientos.</p>
@@ -1609,8 +1606,9 @@ export default function App() {
           </div>)}
         </div>}
       </section>
+      </details>
       <section id="passenger-booking" className="booking-card passenger-booking-card">
-        <div className="section-heading"><div><span className="step">01</span><h2>Tu viaje</h2></div><span className="muted">Selecciona tu ruta</span></div>
+        <div className="section-heading"><div><span className="step">01</span><h2>Elige tu asiento</h2></div><span className="muted">Selecciona tu ruta y lugar</span></div>
         <div className="direction-switch">
           {showIdaOption && <button className={direction === "ida" ? "active" : ""} onClick={() => changeDirection("ida")}>IDA</button>}
           {showReturnOption && <button className={direction === "vuelta" ? "active" : ""} onClick={() => changeDirection("vuelta")}>RETORNO</button>}
@@ -1662,6 +1660,7 @@ export default function App() {
               <div className="floorplan-seat fp-seat-12">{renderSeat(12, "VENTANA")}</div>
               <div className="floorplan-seat fp-seat-13">{renderSeat(13, "VENTANA")}</div>
               <div className="floorplan-seat fp-seat-14">{renderSeat(14, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-15">{renderSeat(15, "VENTANA")}</div>
             </div>
             <div className="floorplan-end floorplan-rear"><span>PARTE POSTERIOR</span><small>14 ASIENTOS</small></div>
           </div>
