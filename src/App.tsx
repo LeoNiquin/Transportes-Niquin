@@ -792,6 +792,7 @@ export default function App() {
       setSelectedSeats([]);
       setPassenger("");
       setPhone("");
+      setBookingStep("seats");
     } catch (error) {
       const firebaseError = error as { code?: string; message?: string };
       const code = firebaseError.code || "error-local";
