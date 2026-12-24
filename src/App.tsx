@@ -597,8 +597,11 @@ export default function App() {
     }
     const automaticDate = availableDepartures[0]?.date || "";
     if (date !== automaticDate) {
+      // Al cargar la primera salida, no borrar una selección hecha mientras
+      // React termina de inicializar la fecha. Solo limpiar al cambiar una
+      // fecha que ya estaba elegida.
+      if (date) setSelectedSeats([]);
       setDate(automaticDate);
-      setSelectedSeats([]);
     }
   }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction, showIdaOption, showReturnOption]);
 
