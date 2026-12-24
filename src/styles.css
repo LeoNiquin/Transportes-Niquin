@@ -1189,3 +1189,110 @@ body[data-season="padres"] .hero::before,body[data-season="padres"] .admin-intro
 @media(prefers-reduced-motion:reduce){
  body[data-season]::before,body[data-season] .hero::before,body[data-season] .admin-intro::before,body[data-season] .hero::after,body[data-season] .admin-intro::after{animation:none!important}
 }
+
+
+/* TEMPORADAS V3 — magia ambiental, profundidad y movimiento */
+@keyframes niquin-twinkle{0%,100%{opacity:.28;transform:scale(.72) rotate(0)}50%{opacity:1;transform:scale(1.22) rotate(22deg)}}
+@keyframes niquin-snow-deep{0%{transform:translate3d(-2vw,-12vh,0) rotate(0)}50%{transform:translate3d(3vw,48vh,0) rotate(180deg)}100%{transform:translate3d(-1vw,112vh,0) rotate(360deg)}}
+@keyframes niquin-light-flow{0%,100%{filter:brightness(.72) saturate(.9);opacity:.7}50%{filter:brightness(1.65) saturate(1.3);opacity:1}}
+@keyframes niquin-ornament-swing{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(7deg) translateY(4px)}}
+@keyframes niquin-glow-pulse{0%,100%{box-shadow:0 0 14px var(--season-glow,#e7c36d22)}50%{box-shadow:0 0 34px var(--season-glow,#e7c36d66),inset 0 0 22px #ffffff0b}}
+@keyframes niquin-fireworks-rise{0%{opacity:0;transform:translateY(18px) scale(.45)}20%{opacity:1}75%{opacity:.9;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-35px) scale(1.18)}}
+@keyframes niquin-ribbon-wave{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes niquin-season-drift{0%{background-position:0 0,0 0,0 0}100%{background-position:120px 180px,-90px 220px,60px 140px}}
+
+body[data-season] .app-shell,body[data-season] .welcome-screen{isolation:isolate}
+body[data-season] .app-shell::before,body[data-season] .welcome-screen::after{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.42;
+ background-image:radial-gradient(circle,#fff 0 1px,transparent 2px),radial-gradient(circle,var(--season-accent,#e7c36d) 0 1.3px,transparent 2.5px),radial-gradient(circle,#ffffff 0 .8px,transparent 2px);
+ background-size:97px 113px,151px 173px,211px 191px;
+ animation:niquin-season-drift 28s linear infinite;
+}
+body[data-season] .app-shell>* ,body[data-season] .welcome-screen>*{position:relative;z-index:1}
+body[data-season] .seasonal-brand-badge{transform-origin:50% 15%;filter:drop-shadow(0 0 8px var(--season-glow,#fff4))}
+
+body[data-season="christmas"]{
+ --season-particle:#fffdf0;--season-accent:#f7d77e;--season-glow:#f7d77e88;
+ background-image:radial-gradient(ellipse at 50% 0%,#1d6846 0%,transparent 42%),radial-gradient(ellipse at 100% 70%,#9a273c22,transparent 38%);
+}
+body[data-season="christmas"]::before{
+ content:"❄";white-space:normal;font-size:19px;letter-spacing:0;color:#fff;
+ text-shadow:8vw 12vh 0 #fff,19vw 38vh 0 #fff,34vw 8vh 0 #fff,49vw 53vh 0 #fff,66vw 20vh 0 #fff,81vw 68vh 0 #fff,94vw 35vh 0 #fff,13vw 83vh 0 #fff,58vw 92vh 0 #fff;
+ opacity:.72;animation:niquin-snow-deep 17s linear infinite;
+}
+body[data-season="christmas"]::after{
+ height:7px;background:repeating-linear-gradient(90deg,#c82e3e 0 9px,#f6d77e 9px 18px,#25834f 18px 27px);
+ box-shadow:0 0 16px #f6d77eaa;animation:niquin-light-flow 2.4s ease-in-out infinite;
+}
+body[data-season="christmas"] .hero,body[data-season="christmas"] .admin-intro{
+ overflow:visible!important;border-radius:0 0 24px 24px!important;
+ background-image:radial-gradient(ellipse at 50% 0%,#3ba66c88,transparent 65%),radial-gradient(circle at 12% 20%,#f8d87922,transparent 30%),linear-gradient(140deg,#092c20,#145238 55%,#0a3026)!important;
+ border:1px solid #e9ce7b88!important;box-shadow:0 14px 38px #031a11aa,0 0 30px #e9ce7b22,inset 0 0 36px #f6d77e12!important;
+ animation:niquin-glow-pulse 4s ease-in-out infinite;
+}
+body[data-season="christmas"] .hero::before,body[data-season="christmas"] .admin-intro::before{
+ content:"✦  🔴  ✨  🟡  ✨  🟢  ✦";display:block;text-align:center;
+ font-size:clamp(20px,5vw,31px);letter-spacing:5px;padding:7px 0 12px;
+ filter:drop-shadow(0 0 9px #ffe6a0);animation:niquin-ornament-swing 3.5s ease-in-out infinite;
+}
+body[data-season="christmas"] .hero::after,body[data-season="christmas"] .admin-intro::after{
+ content:"❄  FELIZ NAVIDAD  ❄";display:block;text-align:center;margin:18px auto 2px;
+ width:fit-content;max-width:100%;padding:11px 19px;border:1px solid #f6d77e88;border-radius:999px;
+ color:#fff4c9;font-size:clamp(13px,3vw,17px);font-weight:950;letter-spacing:3px;
+ background:linear-gradient(100deg,#8f1e31,#17613e,#8f1e31);background-size:220% 100%;
+ box-shadow:0 0 22px #e9c96a44,inset 0 1px #ffffff44;
+ animation:niquin-ribbon-wave 5s ease-in-out infinite,niquin-light-flow 3s ease-in-out infinite;
+}
+body[data-season="christmas"] .topbar::before,body[data-season="christmas"] .welcome-top::after{
+ content:"";position:absolute;left:0;right:0;bottom:-7px;height:17px;z-index:5;pointer-events:none;
+ background:radial-gradient(circle at 5% 0%,#e8c66c 0 4px,transparent 5px),radial-gradient(circle at 15% 0%,#d73545 0 4px,transparent 5px),radial-gradient(circle at 25% 0%,#3da66c 0 4px,transparent 5px),radial-gradient(circle at 35% 0%,#e8c66c 0 4px,transparent 5px),radial-gradient(circle at 45% 0%,#d73545 0 4px,transparent 5px),radial-gradient(circle at 55% 0%,#3da66c 0 4px,transparent 5px),radial-gradient(circle at 65% 0%,#e8c66c 0 4px,transparent 5px),radial-gradient(circle at 75% 0%,#d73545 0 4px,transparent 5px),radial-gradient(circle at 85% 0%,#3da66c 0 4px,transparent 5px),radial-gradient(circle at 95% 0%,#e8c66c 0 4px,transparent 5px);
+ filter:drop-shadow(0 0 7px #f6d77e);animation:niquin-light-flow 1.8s ease-in-out infinite;
+}
+body[data-season="christmas"] .booking-card,body[data-season="christmas"] .admin-module-card,body[data-season="christmas"] .reservation-row{
+ border-color:#d7bd6a88!important;box-shadow:0 12px 30px #031a1133,0 0 18px #e9c96a22!important;
+}
+body[data-season="christmas"] .seasonal-date-card{border:1px solid #d9b75f!important;box-shadow:0 0 22px #e9c96a44!important}
+body[data-season="christmas"] .welcome-content{position:relative}
+body[data-season="christmas"] .welcome-content::after{
+ content:"🎁  ✨  🎄  ✨  🎁";display:block;text-align:center;margin-top:14px;font-size:20px;letter-spacing:5px;
+ animation:niquin-ornament-swing 4s ease-in-out infinite;
+}
+
+body[data-season="new-year"] .hero,body[data-season="new-year"] .admin-intro{
+ position:relative;overflow:hidden;background-image:radial-gradient(circle at 18% 22%,#f8d87855,transparent 22%),radial-gradient(circle at 82% 12%,#a98bff55,transparent 28%),linear-gradient(135deg,#101632,#30245f 55%,#111b39)!important;
+ box-shadow:0 0 32px #d8b7ff33!important;
+}
+body[data-season="new-year"] .hero::before,body[data-season="new-year"] .admin-intro::before{
+ content:"✺       ✦       ✹";display:block;text-align:center;font-size:clamp(22px,5vw,34px);color:#ffe7a2;
+ text-shadow:0 0 12px #ffe7a2,0 0 28px #b99aff;animation:niquin-fireworks-rise 3.4s ease-out infinite;
+}
+body[data-season="new-year"] .hero::after,body[data-season="new-year"] .admin-intro::after{
+ content:"🎆  ¡FELIZ AÑO NUEVO!  🎆";display:block;width:fit-content;margin:16px auto 0;padding:11px 18px;border-radius:999px;
+ color:#fff0c4;background:linear-gradient(100deg,#6e4b9d,#a87936,#6e4b9d);background-size:220% 100%;
+ box-shadow:0 0 25px #eacb7b66;animation:niquin-ribbon-wave 4s ease-in-out infinite;
+}
+body[data-season="new-year"]::before{content:"✦";font-size:22px;color:#ffe5a0;text-shadow:12vw 18vh 0 #d8b7ff,32vw 48vh 0 #ffe5a0,57vw 14vh 0 #fff,79vw 62vh 0 #d8b7ff,94vw 30vh 0 #ffe5a0;background:none;animation:niquin-twinkle 2.6s ease-in-out infinite}
+
+body[data-season="valentines"] .hero,body[data-season="valentines"] .admin-intro{background-image:radial-gradient(ellipse at 50% 0%,#f28ab755,transparent 55%),linear-gradient(135deg,#41152f,#852d5c 58%,#32162f)!important}
+body[data-season="valentines"] .hero::before,body[data-season="valentines"] .admin-intro::before{content:"♡  💗  ♥  💗  ♡";display:block;text-align:center;font-size:clamp(21px,5vw,30px);animation:niquin-ornament-swing 3s ease-in-out infinite}
+body[data-season="valentines"] .hero::after,body[data-season="valentines"] .admin-intro::after{content:"💝  UN DÍA LLENO DE CARIÑO  💝";display:block;text-align:center;color:#ffe3ef;text-shadow:0 0 15px #ff8fbd}
+
+body[data-season="carnaval"] .hero,body[data-season="carnaval"] .admin-intro{background-image:linear-gradient(125deg,#46206b,#a52d78 48%,#d47a30)!important}
+body[data-season="carnaval"] .hero::before,body[data-season="carnaval"] .admin-intro::before{content:"🎊  🎭  🎉  🎭  🎊";display:block;text-align:center;font-size:clamp(22px,5vw,31px);animation:season-carnival-sway 2s ease-in-out infinite}
+body[data-season="carnaval"] .hero::after,body[data-season="carnaval"] .admin-intro::after{content:"🎉  ¡QUE SIGA LA FIESTA!  🎉";display:block;text-align:center;color:#fff1b7;text-shadow:0 0 15px #ffe27a}
+
+body[data-season="patrias"] .hero,body[data-season="patrias"] .admin-intro{background-image:linear-gradient(110deg,#841b2b,#c92e42 48%,#fff 49%,#fff 52%,#c92e42 53%,#841b2b)!important}
+body[data-season="patrias"] .hero::after,body[data-season="patrias"] .admin-intro::after{content:"🇵🇪  ¡ORGULLO PERUANO!  🇵🇪";display:block;text-align:center;color:#fff;font-weight:950;text-shadow:0 2px 8px #5b101b}
+
+body[data-season="halloween"] .hero,body[data-season="halloween"] .admin-intro{background-image:radial-gradient(ellipse at 50% 0%,#f78d3155,transparent 50%),linear-gradient(135deg,#1b1429,#51254d 55%,#211526)!important}
+body[data-season="halloween"] .hero::before,body[data-season="halloween"] .admin-intro::before{content:"🦇  ✨  🎃  ✨  🦇";display:block;text-align:center;font-size:clamp(22px,5vw,30px);animation:season-spooky-float 2.5s ease-in-out infinite}
+body[data-season="halloween"] .hero::after,body[data-season="halloween"] .admin-intro::after{content:"🎃  NOCHE DE MAGIA Y MISTERIO  🎃";display:block;text-align:center;color:#ffd39c;text-shadow:0 0 14px #f18b2c}
+
+body[data-season="semana-santa"] .hero::before,body[data-season="semana-santa"] .admin-intro::before{content:"✝  🕊  ✨  🕊  ✝";display:block;text-align:center;font-size:clamp(20px,4vw,28px);animation:season-hero-breathe 4s ease-in-out infinite}
+body[data-season="madres"] .hero::after,body[data-season="madres"] .admin-intro::after{content:"🌷  GRACIAS POR TANTO AMOR  🌷";display:block;text-align:center;color:#ffe1ec}
+body[data-season="padres"] .hero::after,body[data-season="padres"] .admin-intro::after{content:"⭐  ¡FELIZ DÍA, PAPÁ!  ⭐";display:block;text-align:center;color:#e4f6ff}
+
+@media(prefers-reduced-motion:reduce){
+ body[data-season] .app-shell::before,body[data-season] .welcome-screen::after{animation:none!important}
+ body[data-season] .hero,body[data-season] .admin-intro,body[data-season] .hero::before,body[data-season] .hero::after,body[data-season] .admin-intro::before,body[data-season] .admin-intro::after,body[data-season] .topbar::before,body[data-season] .welcome-top::after{animation:none!important}
+}
