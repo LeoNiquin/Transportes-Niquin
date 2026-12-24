@@ -1544,7 +1544,7 @@ export default function App() {
   );
 
   return (
-    <main className="app-shell">
+    <main className="app-shell passenger-app">
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
@@ -1562,7 +1562,12 @@ export default function App() {
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
         <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
       </section>
-      <section className="booking-card" style={{marginTop:22,border:"1px solid rgba(193,151,76,.35)",background:"linear-gradient(145deg,#fff 0%,#f7f8fc 100%)"}}>
+      <nav className="passenger-quick-nav" aria-label="Accesos rápidos">
+        <button onClick={() => document.getElementById("passenger-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><BusFront size={18}/></span><b>Reservar asiento</b><small>Elige tu destino</small></button>
+        <button onClick={() => document.getElementById("passenger-my-trip")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><QrCode size={18}/></span><b>Mi viaje</b><small>Consulta tu boleto</small></button>
+        <button onClick={() => document.getElementById("passenger-help")?.scrollIntoView({behavior:"smooth",block:"start"})}><span><MessageCircle size={18}/></span><b>Ayuda</b><small>Estamos para atenderte</small></button>
+      </nav>
+      <section id="passenger-my-trip" className="booking-card passenger-feature-card" style={{marginTop:22,border:"1px solid rgba(193,151,76,.35)",background:"linear-gradient(145deg,#fff 0%,#f7f8fc 100%)"}}>
         <div className="section-heading"><div><span className="step"><QrCode size={15}/></span><h2>Mi viaje</h2></div><span className="muted">Busca tus asientos</span></div>
         <p style={{color:"#66758a",fontSize:14,lineHeight:1.55,margin:"0 0 14px"}}>Escribe tu nombre completo tal como lo registraste o tu número completo de celular para ver todas tus reservas y asientos.</p>
         <label className="passenger-field"><span>Nombre completo o celular</span><input value={myTripSearch} onChange={e=>setMyTripSearch(e.target.value)} placeholder="Nombre y apellidos o número celular" autoComplete="name"/></label>
@@ -1583,7 +1588,7 @@ export default function App() {
           </div>)}
         </div>}
       </section>
-      <section className="booking-card">
+      <section id="passenger-booking" className="booking-card passenger-booking-card">
         <div className="section-heading"><div><span className="step">01</span><h2>Tu viaje</h2></div><span className="muted">Selecciona tu ruta</span></div>
         <div className="direction-switch">
           {showIdaOption && <button className={direction === "ida" ? "active" : ""} onClick={() => changeDirection("ida")}>IDA</button>}
@@ -1654,7 +1659,7 @@ export default function App() {
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
           </div>
         </div>, document.body)}
-        <div className="driver-contact">
+        <div id="passenger-help" className="driver-contact">
           <strong>¿Necesitas ayuda o quieres consultar algo?</strong>
           <p>Comunícate con el conductor por tu medio preferido.</p>
           <a className="contact-whatsapp" href="https://wa.me/51973036808?text=Hola%2C%20necesito%20informaci%C3%B3n%20sobre%20mi%20viaje." target="_blank" rel="noreferrer"><MessageCircle size={18}/> Contactar por WhatsApp</a>
