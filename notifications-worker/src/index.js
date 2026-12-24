@@ -85,7 +85,8 @@ export default {
           date: { stringValue: date }, updatedAt: { timestampValue: new Date().toISOString() },
           notifiedStops: { arrayValue: { values: [] } }
         };
-        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(token) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=updatedAt", {
+        const deviceId = token + "_" + date + "_" + origin + "_" + destination;
+        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(deviceId) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=updatedAt", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
