@@ -362,6 +362,41 @@ export default function App() {
   const [contactFeedback, setContactFeedback] = useState("");
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
 
+  function playChristmasWelcomeSound() {
+    if (!soundEnabled || getSeasonalTheme(new Date()) !== "christmas") return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const audio = new AudioCtx();
+      void audio.resume().then(() => {
+        // Campanitas navideñas muy suaves; solo suenan tras tocar "Comenzar".
+        const notes = [
+          { frequency: 659.25, at: 0, duration: 0.34 },
+          { frequency: 783.99, at: 0.19, duration: 0.34 },
+          { frequency: 987.77, at: 0.39, duration: 0.42 },
+          { frequency: 1174.66, at: 0.64, duration: 0.58 }
+        ];
+        notes.forEach(note => {
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          const start = audio.currentTime + note.at;
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(note.frequency, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.035, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start(start);
+          oscillator.stop(start + note.duration + 0.03);
+        });
+        window.setTimeout(() => { void audio.close(); }, 1700);
+      }).catch(() => { void audio.close(); });
+    } catch (error) {
+      console.info("Campanitas navideñas no disponibles", error);
+    }
+  }
+
   function playUiTapSound(kind: "tap" | "seat" = "tap") {
     if (!soundEnabled) return;
     try {
@@ -381,16 +416,17 @@ export default function App() {
         oscillator.connect(gain); gain.connect(audio.destination);
         oscillator.start(start); oscillator.stop(start + duration + 0.02);
       };
+      const isChristmas = getSeasonalTheme(new Date()) === "christmas";
       if (kind === "seat") {
-        // Campanita cálida de tres notas, con un brillo sutil.
-        playTone(659.25, now, 0.22, 0.045, "sine");
-        playTone(830.61, now + 0.065, 0.25, 0.038, "sine");
-        playTone(987.77, now + 0.13, 0.34, 0.032, "sine");
-        playTone(1975.53, now + 0.13, 0.16, 0.008, "triangle");
+        // En Navidad, los toques usan campanitas más cálidas y discretas.
+        playTone(isChristmas ? 783.99 : 659.25, now, 0.22, isChristmas ? 0.032 : 0.045, "sine");
+        playTone(isChristmas ? 987.77 : 830.61, now + 0.065, 0.25, isChristmas ? 0.027 : 0.038, "sine");
+        playTone(isChristmas ? 1174.66 : 987.77, now + 0.13, 0.34, isChristmas ? 0.023 : 0.032, "sine");
+        playTone(isChristmas ? 2349.32 : 1975.53, now + 0.13, 0.16, 0.007, "triangle");
       } else {
-        // Clic musical discreto para navegación y controles.
-        playTone(587.33, now, 0.11, 0.025, "sine");
-        playTone(783.99, now + 0.045, 0.13, 0.018, "sine");
+        // Clic musical discreto; en Navidad tiene un brillo de campanita.
+        playTone(isChristmas ? 659.25 : 587.33, now, 0.11, 0.02, "sine");
+        playTone(isChristmas ? 880 : 783.99, now + 0.045, 0.13, 0.015, "sine");
       }
       window.setTimeout(() => { void audio.close(); }, 700);
     } catch (error) { console.info("Sonido de interfaz no disponible", error); }
@@ -1304,7 +1340,7 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
-        <button className="welcome-start" onClick={() => { playUiTapSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
+        <button className="welcome-start" onClick={() => { playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
       <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
