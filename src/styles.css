@@ -1636,3 +1636,39 @@ body[data-season="christmas"] .welcome-content :is(.welcome-kicker,.welcome-rout
   color:#29445e!important;
   -webkit-text-fill-color:#29445e!important;
 }
+
+
+/* CORRECCIÓN DE CONTRASTE — fecha y panel de selección de asientos */
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card,
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card.seasonal-date-card {
+  background:linear-gradient(135deg,#102b45 0%,#1d496b 58%,#10243a 100%)!important;
+  color:#f7faff!important;
+  border:1px solid #dcae4e!important;
+}
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card *,
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card.seasonal-date-card * {
+  color:#f7faff!important;
+  -webkit-text-fill-color:#f7faff!important;
+}
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card .departure-notice-kicker {
+  color:#f6cd76!important;-webkit-text-fill-color:#f6cd76!important;
+}
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card b {
+  color:#ffdf91!important;-webkit-text-fill-color:#ffdf91!important;
+}
+body[data-season="christmas"] .passenger-booking-card .departure-notice-card small {
+  color:#dce8f3!important;-webkit-text-fill-color:#dce8f3!important;
+}
+body[data-season="christmas"] .passenger-booking-card .booking-step-banner {
+  color:#173750!important;
+}
+body[data-season="christmas"] .passenger-booking-card .booking-step-banner>div strong {
+  color:#173750!important;-webkit-text-fill-color:#173750!important;
+}
+body[data-season="christmas"] .passenger-booking-card .booking-step-banner>div small,
+body[data-season="christmas"] .passenger-booking-card .booking-step-count {
+  color:#526b80!important;-webkit-text-fill-color:#526b80!important;
+}
+body[data-season="christmas"] .passenger-booking-card .booking-step-number {
+  color:#f5d58e!important;-webkit-text-fill-color:#f5d58e!important;
+}
