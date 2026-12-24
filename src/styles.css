@@ -1450,3 +1450,96 @@ body[data-season="christmas"] .welcome-top,
 body[data-season="christmas"] .welcome-top * { color:#f4f7fc; }
 body[data-season="christmas"] .topbar .brand-mark,
 body[data-season="christmas"] .welcome-top .welcome-logo { color:#14283d!important; }
+
+
+/* NAVIDAD 1.1.1 — PALETA POR SUPERFICIE: contraste real, sin texto blanco sobre blanco */
+body[data-season="christmas"]{
+  --niq-ink:#142b42;--niq-muted:#52677d;--niq-paper:#f7f9fc;
+  --niq-night:#0b2035;--niq-night-text:#f7faff;--niq-gold:#f2bd4f;
+}
+/* Superficies claras: siempre tinta oscura */
+body[data-season="christmas"] .booking-card,
+body[data-season="christmas"] .reservation-row,
+body[data-season="christmas"] .cash-subpanel,
+body[data-season="christmas"] .cash-movement-row,
+body[data-season="christmas"] .cash-closure-row,
+body[data-season="christmas"] .fare-card,
+body[data-season="christmas"] .fare-display,
+body[data-season="christmas"] .booking-choice,
+body[data-season="christmas"] .selection-summary,
+body[data-season="christmas"] .driver-contact,
+body[data-season="christmas"] .contact-modal,
+body[data-season="christmas"] .digital-ticket-preview,
+body[data-season="christmas"] .welcome-content,
+body[data-season="christmas"] .admin-history-card{
+  color:var(--niq-ink)!important;
+}
+body[data-season="christmas"] .booking-card :is(h1,h2,h3,h4,p,label,span,strong,b,small),
+body[data-season="christmas"] .reservation-row :is(h1,h2,h3,h4,p,label,span,strong,b,small),
+body[data-season="christmas"] .cash-subpanel :is(h1,h2,h3,h4,p,label,span,strong,b,small),
+body[data-season="christmas"] .cash-movement-row :is(p,span,strong,b,small),
+body[data-season="christmas"] .cash-closure-row :is(p,span,strong,b,small),
+body[data-season="christmas"] .fare-card :is(h1,h2,h3,h4,p,label,span,strong,b,small),
+body[data-season="christmas"] .fare-display :is(span,strong),
+body[data-season="christmas"] .booking-choice :is(strong,label,span),
+body[data-season="christmas"] .selection-summary :is(span,strong),
+body[data-season="christmas"] .driver-contact :is(strong,p),
+body[data-season="christmas"] .contact-modal :is(h1,h2,h3,p,label,span),
+body[data-season="christmas"] .digital-ticket-preview :is(h1,h2,h3,p,label,span,strong,b,small),
+body[data-season="christmas"] .welcome-content :is(h1,h2,h3,p,label,span,strong,b,small),
+body[data-season="christmas"] .admin-history-card :is(h1,h2,h3,p,label,span,strong,b,small){
+  color:var(--niq-ink)!important;
+}
+/* Superficies oscuras: texto claro, incluso dentro de tarjetas del panel */
+body[data-season="christmas"] .admin-module-card{
+  color:#f7faff!important;
+  background:linear-gradient(145deg,#173c5b,#102a43 70%,#0c2137)!important;
+}
+body[data-season="christmas"] .admin-module-card :is(strong,b,span,p,small,div,svg){
+  color:#f7faff!important;
+}
+body[data-season="christmas"] .admin-module-card small{color:#d7e3ee!important}
+body[data-season="christmas"] .admin-intro :is(h1,h2,h3,p,span,strong,small){color:#f7faff!important}
+body[data-season="christmas"] .admin-intro .eyebrow{color:#ffdc86!important}
+body[data-season="christmas"] .topbar :is(strong,span,small){color:#f4f7fc!important}
+body[data-season="christmas"] .welcome-top :is(strong,span,small){color:#f4f7fc!important}
+body[data-season="christmas"] .departure-notice-card,
+body[data-season="christmas"] .departure-notice-card :is(strong,b,small,span,p){
+  color:#f7faff!important;
+}
+body[data-season="christmas"] .reservation-celebration,
+body[data-season="christmas"] .reservation-celebration :is(h2,p,span,strong,small,.celebration-kicker){
+  color:#f7faff!important;
+}
+body[data-season="christmas"] .reservation-celebration .digital-ticket-preview,
+body[data-season="christmas"] .reservation-celebration .digital-ticket-preview :is(h1,h2,h3,p,span,strong,small,b){
+  color:#173750!important;
+}
+/* Campos y botones mantienen contraste independientemente del panel padre */
+body[data-season="christmas"] :is(input,select,textarea){
+  color:#142b42!important;background:#fff!important;border-color:#cbd6e1!important;
+}
+body[data-season="christmas"] :is(input,textarea)::placeholder{color:#687d91!important;opacity:1!important}
+body[data-season="christmas"] :is(button,.small-action,.continue-button,.welcome-start){
+  text-shadow:none;
+}
+body[data-season="christmas"] .continue-button,
+body[data-season="christmas"] .welcome-start,
+body[data-season="christmas"] .small-action:not(.secondary):not(.danger){
+  color:#142b42!important;
+}
+body[data-season="christmas"] .small-action.secondary,
+body[data-season="christmas"] .admin-button,
+body[data-season="christmas"] .back-button{
+  color:#203b55!important;
+}
+body[data-season="christmas"] .terms,
+body[data-season="christmas"] .booking-card .muted,
+body[data-season="christmas"] .booking-card .seat-legend span,
+body[data-season="christmas"] .booking-card .seat-row-label,
+body[data-season="christmas"] .booking-card .rear-label{
+  color:#52677d!important;
+}
+body[data-season="christmas"] .christmas-3d-scene{z-index:0}
+body[data-season="christmas"] .app-shell>*:not(.christmas-3d-scene),
+body[data-season="christmas"] .welcome-screen>*:not(.christmas-3d-scene){position:relative;z-index:1}
