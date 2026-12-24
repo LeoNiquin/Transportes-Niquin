@@ -98,35 +98,61 @@ function getLimaDateTime(value: Date) {
 
 
 async function speakReservationThanks() {
-  const message = "¡Muchas gracias por separar tu asiento en Transportes Niquin! Tu reserva ha sido registrada correctamente. Te esperamos. ¡Buen viaje!";
+  const message = "¡Gracias por elegir Transportes Niquin! Tu asiento ha sido reservado correctamente. Prepara tu viaje y disfruta del camino. ¡Te esperamos!";
+  const femaleNames = /helena|monica|mónica|paulina|luc[ií]a|laura|sabina|sofia|sofía|elena|carmen|isabel|valentina|zira|female|femenina/i;
   try {
     if (Capacitor.isNativePlatform()) {
       await TextToSpeech.stop();
-      await TextToSpeech.speak({ text: message, lang: "es-PE", rate: 0.94, pitch: 1.04, volume: 1 });
+      const { voices } = await TextToSpeech.getSupportedVoices();
+      const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+      const preferred = spanishVoices.find(voice => femaleNames.test(voice.name));
+      const selected = preferred || spanishVoices.find(voice => voice.default) || spanishVoices[0];
+      await TextToSpeech.speak({
+        text: message,
+        lang: selected?.lang || "es-PE",
+        ...(selected ? { voice: voices.indexOf(selected) } : {}),
+        rate: 0.91,
+        pitch: 1.10,
+        volume: 1
+      });
       return;
     }
     if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    let voices = synth.getVoices();
+    if (!voices.length) {
+      await new Promise<void>(resolve => {
+        const finish = () => resolve();
+        synth.addEventListener("voiceschanged", finish, { once: true });
+        window.setTimeout(finish, 900);
+      });
+      voices = synth.getVoices();
+    }
+    const spanishVoices = voices.filter(voice => /^es([_-]|$)/i.test(voice.lang));
+    const preferred = spanishVoices.find(voice => femaleNames.test(voice.name));
+    const selected = preferred || spanishVoices.find(voice => /natural|online|neural|google/i.test(voice.name)) || spanishVoices[0];
     const greeting = new SpeechSynthesisUtterance(message);
-    greeting.lang = "es-PE";
-    greeting.rate = 0.94;
-    greeting.pitch = 1.04;
+    greeting.voice = selected || null;
+    greeting.lang = selected?.lang || "es-PE";
+    greeting.rate = 0.91;
+    greeting.pitch = 1.10;
     greeting.volume = 1;
-    window.speechSynthesis.speak(greeting);
+    synth.speak(greeting);
   } catch (error) {
-    console.info("Voz de confirmación no disponible", error);
+    console.info("Voz de agradecimiento no disponible", error);
     try {
       if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
         const fallback = new SpeechSynthesisUtterance(message);
         fallback.lang = "es-PE";
+        fallback.rate = 0.94;
+        fallback.pitch = 1.08;
         fallback.volume = 1;
         window.speechSynthesis.speak(fallback);
       }
     } catch {}
   }
 }
-
 type ScannerResult = "idle" | "valid" | "used" | "invalid" | "cancelled" | "confirmed" | "error";
 type ScannerVoiceProfile = "femenina" | "masculina" | "juvenil";
 
@@ -232,7 +258,8 @@ function playReservationCelebration() {
     }
   } catch (error) { console.info("Audio de confirmación no disponible", error); }
 
-  speakReservationThanks();
+  // Primero termina la melodía; luego entra la voz para que no se superpongan.
+  window.setTimeout(() => { void speakReservationThanks(); }, 820);
 }
 
 export default function App() {
