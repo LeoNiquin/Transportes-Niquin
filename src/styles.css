@@ -864,3 +864,18 @@ body[data-season="padres"] .seasonal-date-card:before{content:"⭐"}
  .booking-step-back{padding:8px}
 }
 @media(prefers-reduced-motion:reduce){.passenger-booking-card .seat,.booking-add-seat{transition:none!important}}
+
+
+/* Interacción táctil fiable del selector de asientos */
+.passenger-booking-card .bus-layout .seat{
+  pointer-events:auto;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  cursor:pointer;
+}
+.passenger-booking-card .bus-layout .seat:after{
+  pointer-events:none;
+}
+.passenger-booking-card .bus-layout .seat:disabled{
+  cursor:not-allowed;
+}
