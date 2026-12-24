@@ -702,3 +702,19 @@ body[data-season] .section-heading .step{box-shadow:inset 0 1px #ffffffa8,0 3px 
 @keyframes seatSelectedPop{0%{transform:scale(.92) translateY(2px)}65%{transform:scale(1.06) translateY(-3px)}100%{transform:scale(1) translateY(-3px)}}
 @media(max-width:480px){.hero:before{right:0;top:13%}.booking-card{backdrop-filter:blur(7px)}}
 @media(prefers-reduced-motion:reduce){.hero:before,.topbar .brand-mark:after,.seat.selected,.departure-notice-card:not(.no-departure) .departure-notice-kicker:before{animation:none!important}}
+
+
+/* LEGIBILIDAD PREMIUM + LETRAS ANIMADAS DE FONDO */
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:0 0 22px 22px}
+.hero::after{content:"NIQUIN";position:absolute;z-index:-1;right:-.04em;bottom:-.18em;font-family:Manrope,sans-serif;font-size:clamp(76px,19vw,154px);line-height:1;font-weight:900;letter-spacing:-.075em;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.22);text-shadow:0 0 35px rgba(244,194,91,.12);opacity:.72;white-space:nowrap;pointer-events:none;animation:niquin-bg-letter-drift 10s ease-in-out infinite alternate}
+.hero .eyebrow{display:inline-block;max-width:100%;padding:8px 12px;border:1px solid rgba(255,226,165,.42);border-radius:999px;color:#fff2ce!important;background:rgba(5,19,33,.78);box-shadow:0 5px 18px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.14);font-size:clamp(9px,2.5vw,11px);line-height:1.45;letter-spacing:1.15px;text-shadow:0 1px 3px #071321}
+.hero h1{position:relative;z-index:1;color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+.hero h1 em{color:#ffd778!important;text-shadow:0 2px 14px rgba(243,189,78,.28)}
+.hero>p,.hero p{position:relative;z-index:1;color:#e5edf6!important;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.38)}
+.seasonal-signature{position:relative;z-index:2;color:#fff5d9!important;background:linear-gradient(110deg,rgba(8,25,42,.96),rgba(24,54,78,.94))!important;border:1px solid rgba(255,215,133,.78)!important;box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.2),0 0 20px rgba(243,189,78,.13)!important;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.seasonal-signature-icon,.seasonal-signature-spark{color:#ffdf91;text-shadow:0 0 12px rgba(255,220,140,.65)}
+.seasonal-date-card{color:#102b43!important}
+.seasonal-date-card .departure-notice-kicker,.seasonal-date-card strong,.seasonal-date-card b,.seasonal-date-card small{color:#102b43!important;text-shadow:none!important}
+@keyframes niquin-bg-letter-drift{0%{transform:translate3d(0,0,0) scale(.98);letter-spacing:-.075em;opacity:.42}100%{transform:translate3d(-10px,-7px,0) scale(1.035);letter-spacing:-.045em;opacity:.78}}
+@media(max-width:480px){.hero::after{font-size:clamp(70px,22vw,112px);bottom:-.08em;right:-.08em}.hero .eyebrow{letter-spacing:.7px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){.hero::after{animation:none!important}}
