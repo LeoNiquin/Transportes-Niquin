@@ -191,30 +191,11 @@ function playReservationCelebration() {
   speakReservationThanks();
 }
 
-// El tema se determina con la fecha local de Lima y se aplica también al panel administrativo.
-function getSeasonalTheme() {
-  const { date } = getLimaDateTime(new Date());
-  const month = Number(date.slice(5, 7));
-  const day = Number(date.slice(8, 10));
-  if (month === 12 && day <= 25) return "christmas";
-  if ((month === 12 && day >= 26) || (month === 1 && day <= 6)) return "new-year";
-  if (month === 2 && day <= 15) return "valentines";
-  if (month === 7) return "patrias";
-  if (month === 10 && day >= 20) return "halloween";
-  return "default";
-}
-
 export default function App() {
-  const [seasonalTheme, setSeasonalTheme] = useState(getSeasonalTheme);
+  // Diseño fijo con adornos navideños; sin mensajes ni cambios automáticos de temporada.
   useEffect(() => {
-    document.body.dataset.season = seasonalTheme;
+    document.body.dataset.season = "christmas";
     return () => { delete document.body.dataset.season; };
-  }, [seasonalTheme]);
-
-  // Revisa la temporada durante el día para cambiar el diseño automáticamente incluso si la app queda abierta.
-  useEffect(() => {
-    const refreshSeason = window.setInterval(() => setSeasonalTheme(getSeasonalTheme()), 60 * 1000);
-    return () => window.clearInterval(refreshSeason);
   }, []);
   const [showWelcome, setShowWelcome] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -1477,10 +1458,10 @@ export default function App() {
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       <section className="hero">
-        <div className="eyebrow">{seasonalTheme === "christmas" ? "🎄 FELIZ NAVIDAD · VIAJA CON ALEGRÍA" : seasonalTheme === "new-year" ? "✨ FELIZ AÑO NUEVO · NUEVOS CAMINOS" : seasonalTheme === "valentines" ? "❤️ VIAJA CON AMOR Y SEGURIDAD" : seasonalTheme === "patrias" ? "🇵🇪 ORGULLOSOS DE NUESTRA TIERRA" : seasonalTheme === "halloween" ? "🎃 UN VIAJE SEGURO Y DE ENSUEÑO" : "VIAJA CÓMODO, VIAJA SEGURO"}</div>
-        <div className="seasonal-signature" aria-label="Diseño especial de temporada">
-          <span className="seasonal-signature-icon">{seasonalTheme === "christmas" ? "❄️" : seasonalTheme === "new-year" ? "✨" : seasonalTheme === "valentines" ? "💗" : seasonalTheme === "patrias" ? "🇵🇪" : seasonalTheme === "halloween" ? "🎃" : "✦"}</span>
-          <span>{seasonalTheme === "christmas" ? "TEMPORADA NAVIDEÑA" : seasonalTheme === "new-year" ? "UN NUEVO AÑO, NUEVOS CAMINOS" : seasonalTheme === "valentines" ? "TEMPORADA DEL CARIÑO" : seasonalTheme === "patrias" ? "FIESTAS PATRIAS DEL PERÚ" : seasonalTheme === "halloween" ? "TEMPORADA DE HALLOWEEN" : "VIAJES CON ESTILO TODO EL AÑO"}</span>
+        <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
+        <div className="seasonal-signature" aria-label="Transportes Niquin">
+          <span className="seasonal-signature-icon">❄️</span>
+          <span>TRANSPORTES NIQUIN</span>
           <span className="seasonal-signature-spark">✧</span>
         </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
