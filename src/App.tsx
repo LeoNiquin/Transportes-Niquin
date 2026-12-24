@@ -16,7 +16,7 @@ const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
-const seats = Array.from({ length: 15 }, (_, i) => i + 1);
+const seats = Array.from({ length: 14 }, (_, i) => i + 1);
 const routePairs = [
   { key: "Turushmalca|Huamachuco", direction: "Ida", origin: "Turushmalca", destination: "Huamachuco" },
   { key: "Llanten|Huamachuco", direction: "Ida", origin: "Llanten", destination: "Huamachuco" },
@@ -30,7 +30,7 @@ const routePairs = [
 type FareMap = Record<string, string>;
 const initialFares: FareMap = Object.fromEntries(routePairs.map(route => [route.key, ""]));
 
-// Todos los puntos intermedios comparten el mismo viaje y los mismos 15 asientos.
+// Todos los puntos intermedios comparten el mismo viaje y los mismos 14 asientos.
 function journeyDirection(origin: string, destination: string): Direction {
   return origin === "Huamachuco" ? "vuelta" : "ida";
 }
@@ -1095,7 +1095,7 @@ export default function App() {
     const [saleOrigin,saleDestination]=cashSaleRoute.split("|");
     const tripKey=journeyLockPrefix(saleOrigin,saleDestination,cashSaleDate);
     const lockId=`${tripKey}-seat-${seat}`;
-    if(!cashSaleDate || !cashSalePassenger.trim() || !Number.isInteger(seat) || seat<1 || seat>15 || !Number.isFinite(amount) || amount<=0){setCashSaleFeedback("Completa fecha, pasajero, asiento e importe válido.");return;}
+    if(!cashSaleDate || !cashSalePassenger.trim() || !Number.isInteger(seat) || seat<1 || seat>14 || !Number.isFinite(amount) || amount<=0){setCashSaleFeedback("Completa fecha, pasajero, asiento e importe válido.");return;}
     if(seatLocks[lockId] || findJourneySeatLock(seat,cashSaleDate,saleOrigin,saleDestination)){setCashSaleFeedback("Ese asiento ya está ocupado o reservado en este viaje y fecha.");return;}
     if(!window.confirm(`¿Registrar la venta del asiento ${seat} a ${cashSalePassenger.trim()} por S/ ${amount.toFixed(2)}?`))return;
     setCashSaleSaving(true);setCashSaleFeedback("");
@@ -1292,7 +1292,7 @@ export default function App() {
             const minutes = Math.round((departureAt.getTime() - clockNow.getTime()) / 60000);
             const rows = adminReservations.filter(row => row.date === item.date && row.status !== "cancelled" && row.origin && row.destination &&
               journeyDirection(row.origin,row.destination) === journeyDirection(item.origin,item.destination));
-            return { item, time, minutes, rows, free: Math.max(0,15-rows.length) };
+            return { item, time, minutes, rows, free: Math.max(0,14-rows.length) };
           }).filter(item => item.minutes >= 0 && item.minutes <= 24*60).sort((a,b) => a.minutes-b.minutes);
           const alerts: Array<{icon:string,title:string,detail:string,level:string}> = [];
           if (upcoming.some(item => item.minutes <= 60)) {
@@ -1372,8 +1372,8 @@ export default function App() {
               <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
             </div>
             <div className="cash-summary-grid">
-              <article><span>Asientos ocupados</span><strong>{activeRows.length} / 15</strong></article>
-              <article><span>Disponibles</span><strong>{freeSeats} / 15</strong></article>
+              <article><span>Asientos ocupados</span><strong>{activeRows.length} / 14</strong></article>
+              <article><span>Disponibles</span><strong>{freeSeats} / 14</strong></article>
               <article><span>Pasajeros abordados</span><strong>{boardedRows.length}</strong></article>
               <article><span>Faltan verificar</span><strong>{pendingRows.length}</strong></article>
               <article><span>Total esperado</span><strong>S/ {expectedTotal.toFixed(2)}</strong></article>
@@ -1411,7 +1411,7 @@ export default function App() {
               <label className="passenger-field"><span>Salida</span><select value={adminAvailabilityRoute} onChange={e => setAdminAvailabilityRoute(e.target.value)}><option value="Turushmalca|Huamachuco">Turushmalca → Huamachuco · Ida</option><option value="Huamachuco|Turushmalca">Huamachuco → Turushmalca · Retorno</option></select></label>
               <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
             </div>
-            <div className="cash-summary-grid admin-seat-summary"><article><span>Disponibles</span><strong>{free} / 15</strong></article><article><span>Ocupados o reservados</span><strong>{occupied} / 15</strong></article></div>
+            <div className="cash-summary-grid admin-seat-summary"><article><span>Disponibles</span><strong>{free} / 14</strong></article><article><span>Ocupados o reservados</span><strong>{occupied} / 14</strong></article></div>
             <div className="seat-legend"><span><i className="free"/> Disponible</span><span><i className="taken"/> Reservado / confirmado</span></div>
             <div className="bus-layout admin-bus-layout">
               <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
@@ -1421,7 +1421,7 @@ export default function App() {
                 <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(3)}{seatButton(4)}{seatButton(5)}</div>
                 <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(6)}{seatButton(7)}{seatButton(8)}</div>
                 <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(9)}{seatButton(10)}{seatButton(11)}</div>
-                <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{seatButton(12)}{seatButton(13)}{seatButton(15)}{seatButton(14)}</div>
+                <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{seatButton(11)}{seatButton(12)}{seatButton(13)}{seatButton(14)}</div>
               </div>
               <div className="rear-label">PARTE POSTERIOR</div>
             </div>
@@ -1642,18 +1642,28 @@ export default function App() {
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         {bookingStep === "seats" ? <>
-          <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">15 lugares</span></div>
+          <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">14 asientos</span></div>
           <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
-          <div className="bus-layout">
-            <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
-            <div className="front-seat-row"><div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>{renderSeat(1, "VENTANA")}{renderSeat(2, "PASILLO")}</div>
-            <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
-            <div className="rear-seating">
-              <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(3, "VENTANA IZQUIERDA")}{renderSeat(4, "CENTRO")}{renderSeat(5, "DERECHA")}</div>
-              <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(6, "VENTANA IZQUIERDA")}{renderSeat(7, "CENTRO")}{renderSeat(8, "DERECHA")}</div>
-              <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(9, "VENTANA IZQUIERDA")}{renderSeat(10, "CENTRO")}{renderSeat(11, "DERECHA")}</div>
-              <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{renderSeat(12, "VENTANA IZQUIERDA")}{renderSeat(13, "CENTRO")}{renderSeat(15, "CENTRO")}{renderSeat(14, "VENTANA DERECHA")}</div>
-            </div><div className="rear-label">PARTE POSTERIOR</div>
+          <div className="bus-layout passenger-floorplan">
+            <div className="floorplan-end floorplan-front"><span>FRENTE</span><small>PARABRISAS</small></div>
+            <div className="floorplan-grid">
+              <div className="floorplan-driver"><BusFront size={22}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
+              <div className="floorplan-seat fp-seat-01">{renderSeat(1, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-02">{renderSeat(2, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-03">{renderSeat(3, "CENTRO")}</div>
+              <div className="floorplan-seat fp-seat-04">{renderSeat(4, "PASILLO")}</div>
+              <div className="floorplan-seat fp-seat-05">{renderSeat(5, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-06">{renderSeat(6, "PASILLO")}</div>
+              <div className="floorplan-seat fp-seat-07">{renderSeat(7, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-08">{renderSeat(8, "PASILLO")}</div>
+              <div className="floorplan-seat fp-seat-09">{renderSeat(9, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-10">{renderSeat(10, "PASILLO")}</div>
+              <div className="floorplan-seat fp-seat-11">{renderSeat(11, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-12">{renderSeat(12, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-13">{renderSeat(13, "VENTANA")}</div>
+              <div className="floorplan-seat fp-seat-14">{renderSeat(14, "VENTANA")}</div>
+            </div>
+            <div className="floorplan-end floorplan-rear"><span>PARTE POSTERIOR</span><small>14 ASIENTOS</small></div>
           </div>
           <p className="demo-note">Toca un asiento disponible. Si necesitas reservar varios para tu familia, podrás regresar y agregar más.</p>
         </> : <>
