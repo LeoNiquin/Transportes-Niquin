@@ -2112,3 +2112,81 @@ body[data-season="christmas"] .passenger-app .hero .hero-route .route-line {
 .passenger-app .hero .hero-route,
 .passenger-app .hero .hero-route span:not(.route-line){color:#fff!important;-webkit-text-fill-color:#fff!important}
 .passenger-app .hero .hero-route .route-line{background:#f4c968!important}
+
+
+/* Refuerzo tipográfico final: jerarquía clara y lectura cómoda en móvil */
+.passenger-app .topbar>div:nth-child(2) strong{
+  color:#17344d!important;
+  text-shadow:0 1px 0 #fff!important;
+}
+.passenger-app .topbar>div:nth-child(2) span{
+  color:#526b80!important;
+  font-weight:700!important;
+}
+.passenger-app .section-heading h2,
+.passenger-app .passenger-feature-card h2,
+.passenger-app .passenger-booking-card h2{
+  color:#142f46!important;
+  text-shadow:0 1px 0 #fff!important;
+}
+.passenger-app .muted,
+.passenger-app .section-heading .muted{
+  color:#536b80!important;
+  font-weight:700!important;
+  opacity:1!important;
+}
+.passenger-app .demo-note{
+  background:linear-gradient(135deg,#fff7e5,#f5e8c9)!important;
+  color:#59451f!important;
+  border:1px solid #e6cf9d!important;
+  font-weight:650!important;
+  text-shadow:none!important;
+}
+.passenger-app .seat-legend span,
+.passenger-app .floorplan-passenger-row>span,
+.passenger-app .floorplan-last-row>span,
+.passenger-app .floorplan-end span,
+.passenger-app .floorplan-end small{
+  color:#405a70!important;
+  font-weight:850!important;
+  opacity:1!important;
+  text-shadow:0 1px 0 #fff!important;
+}
+.passenger-app .passenger-field>span,
+.passenger-app .field-grid label>span,
+.passenger-app .date-field>span{
+  color:#29465e!important;
+  font-weight:850!important;
+}
+.passenger-app .passenger-my-trip-option>summary small,
+.passenger-app .passenger-quick-nav button small{
+  color:#50677c!important;
+  font-weight:700!important;
+}
+.passenger-app .terms{
+  color:#536b80!important;
+  font-weight:650!important;
+}
+.welcome-screen .welcome-route,
+.welcome-screen .welcome-thanks{
+  color:#29465e!important;
+  font-weight:750!important;
+}
+.welcome-screen .welcome-kicker{
+  color:#80520c!important;
+  text-shadow:0 1px 0 #fff!important;
+}
+.welcome-screen .welcome-scripture p{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 3px 16px #000c,0 0 2px #000!important;
+}
+.welcome-screen .welcome-scripture strong{
+  color:#ffdc83!important;
+  -webkit-text-fill-color:#ffdc83!important;
+  text-shadow:0 2px 8px #0009!important;
+}
+@media(max-width:390px){
+  .passenger-app .muted,.passenger-app .section-heading .muted{font-size:10px;line-height:1.35}
+  .passenger-app .passenger-quick-nav button small{font-size:9px;line-height:1.35}
+}
