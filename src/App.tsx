@@ -191,7 +191,24 @@ function playReservationCelebration() {
   speakReservationThanks();
 }
 
+function getSeasonalTheme() {
+  const { date } = getLimaDateTime(new Date());
+  const month = Number(date.slice(5, 7));
+  const day = Number(date.slice(8, 10));
+  if (month === 12 && day <= 25) return "christmas";
+  if ((month === 12 && day >= 26) || (month === 1 && day <= 6)) return "new-year";
+  if (month === 2 && day <= 15) return "valentines";
+  if (month === 7) return "patrias";
+  if (month === 10 && day >= 20) return "halloween";
+  return "default";
+}
+
 export default function App() {
+  const [seasonalTheme] = useState(getSeasonalTheme);
+  useEffect(() => {
+    document.body.dataset.season = seasonalTheme;
+    return () => { delete document.body.dataset.season; };
+  }, [seasonalTheme]);
   const [showWelcome, setShowWelcome] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [scriptureIndex, setScriptureIndex] = useState(0);
@@ -1393,7 +1410,7 @@ export default function App() {
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       <section className="hero">
-        <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
+        <div className="eyebrow">{seasonalTheme === "christmas" ? "🎄 FELIZ NAVIDAD · VIAJA CON ALEGRÍA" : seasonalTheme === "new-year" ? "✨ FELIZ AÑO NUEVO · NUEVOS CAMINOS" : seasonalTheme === "valentines" ? "❤️ VIAJA CON AMOR Y SEGURIDAD" : seasonalTheme === "patrias" ? "🇵🇪 ORGULLOSOS DE NUESTRA TIERRA" : seasonalTheme === "halloween" ? "🎃 UN VIAJE SEGURO Y DE ENSUEÑO" : "VIAJA CÓMODO, VIAJA SEGURO"}</div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
         <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
