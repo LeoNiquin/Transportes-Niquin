@@ -60,6 +60,110 @@ export default {
     try {
       const body = await request.json();
 
+
+      const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+      const projectId = env.FIREBASE_PROJECT_ID;
+      if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) throw new Error("Falta configurar el proyecto o la cuenta de servicio.");
+      const accessToken = await getGoogleAccessToken(serviceAccount);
+      const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
+      const authHeaders = { Authorization: "Bearer " + accessToken };
+      const apiKey = env.FIREBASE_API_KEY || "AIzaSyDK9o82Qk2obQlrHXjGqMtbmnpgZbCPUD0";
+
+      if (body.action === "registerPassenger") {
+        const token = typeof body.token === "string" ? body.token.trim() : "";
+        const phone = typeof body.phone === "string" ? body.phone.replace(/\\D/g, "") : "";
+        const origin = typeof body.origin === "string" ? body.origin : "";
+        const destination = typeof body.destination === "string" ? body.destination : "";
+        const date = typeof body.date === "string" ? body.date : "";
+        const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
+        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+          return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
+        }
+        const deviceFields = {
+          token: { stringValue: token }, phone: { stringValue: phone },
+          origin: { stringValue: origin }, destination: { stringValue: destination },
+          date: { stringValue: date }, updatedAt: { timestampValue: new Date().toISOString() },
+          notifiedStops: { arrayValue: { values: [] } }
+        };
+        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(token) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=updatedAt", {
+          method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: deviceFields })
+        });
+        if (!save.ok) throw new Error("No se pudo registrar el dispositivo para avisos.");
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers: corsHeaders });
+      }
+
+      if (body.action === "sendStopNotice") {
+        const idToken = typeof body.adminIdToken === "string" ? body.adminIdToken : "";
+        if (!idToken) return new Response(JSON.stringify({ error: "Se requiere sesión de administrador." }), { status: 401, headers: corsHeaders });
+        const identityResponse = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey), {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken })
+        });
+        const identity = await identityResponse.json();
+        const adminUid = identity.users?.[0]?.localId;
+        if (!identityResponse.ok || adminUid !== (env.ADMIN_UID || "sY8g9JizbjT6H4sikzUNAAl1QlD3")) {
+          return new Response(JSON.stringify({ error: "No autorizado para enviar avisos de viaje." }), { status: 403, headers: corsHeaders });
+        }
+        const stop = typeof body.stop === "string" ? body.stop : "";
+        const date = typeof body.date === "string" ? body.date : "";
+        const direction = body.direction === "vuelta" ? "vuelta" : "ida";
+        const orderedStops = direction === "ida"
+          ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
+          : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
+        if (!orderedStops.includes(stop) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+          return new Response(JSON.stringify({ error: "Punto o fecha no válidos." }), { status: 400, headers: corsHeaders });
+        }
+        const listResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
+        const listData = await listResponse.json();
+        if (!listResponse.ok) throw new Error("No se pudieron consultar los dispositivos de pasajeros.");
+        const stopIndex = orderedStops.indexOf(stop);
+        let sent = 0, skipped = 0;
+        const errors = [];
+        for (const device of (listData.documents || [])) {
+          const fields = device.fields || {};
+          const token = stringField(fields.token);
+          const deviceDate = stringField(fields.date);
+          const origin = stringField(fields.origin);
+          const destination = stringField(fields.destination);
+          const deviceDirection = origin === "Huamachuco" ? "vuelta" : "ida";
+          const routeStops = deviceDirection === "ida"
+            ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
+            : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
+          const fromIndex = routeStops.indexOf(origin), toIndex = routeStops.indexOf(destination);
+          const alreadySent = (fields.notifiedStops?.arrayValue?.values || []).some(item => stringField(item) === date + "|" + stop);
+          if (!token || deviceDate !== date || deviceDirection !== direction || fromIndex < 0 || toIndex < 0 ||
+              stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex) || alreadySent) {
+            skipped++; continue;
+          }
+          const message = {
+            message: {
+              token,
+              data: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", stop, date, origin, destination },
+              android: { priority: "high" },
+              webpush: { headers: { TTL: "3600", Urgency: "high" } }
+            }
+          };
+          const pushResponse = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
+            method: "POST", headers: { ...authHeaders, "Content-Type": "application/json" }, body: JSON.stringify(message)
+          });
+          const pushResult = await pushResponse.json();
+          if (pushResponse.ok) {
+            sent++;
+            const previous = fields.notifiedStops?.arrayValue?.values || [];
+            const updated = [...previous, { stringValue: date + "|" + stop }];
+            const docName = device.name.split("/").pop();
+            await fetch(base + "/passengerDevices/" + encodeURIComponent(docName) + "?updateMask.fieldPaths=notifiedStops", {
+              method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
+              body: JSON.stringify({ fields: { notifiedStops: { arrayValue: { values: updated } } } })
+            });
+          } else {
+            errors.push(pushResult.error?.message || "FCM rechazó un dispositivo");
+            skipped++;
+          }
+        }
+        return new Response(JSON.stringify({ success: true, sent, skipped, errors }), { status: 200, headers: corsHeaders });
+      }
+
       // Búsqueda exacta por nombre completo o celular completo.
       if (body.action === "lookupReservations") {
         const passenger = typeof body.passenger === "string" ? body.passenger.trim().replace(/\s+/g, " ") : "";
@@ -97,15 +201,7 @@ export default {
         .slice(0, 10);
       if (!ids.length) return new Response(JSON.stringify({ error: "No hay reservas válidas" }), { status: 400, headers: corsHeaders });
 
-      const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-      const projectId = env.FIREBASE_PROJECT_ID;
-      if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) {
-        throw new Error("Falta configurar el proyecto o la cuenta de servicio.");
-      }
-
-      const accessToken = await getGoogleAccessToken(serviceAccount);
-      const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
-      const headers = { Authorization: "Bearer " + accessToken };
+      const headers = authHeaders;
       const deviceResponse = await fetch(base + "/adminDevices?pageSize=100", { headers });
       const deviceData = await deviceResponse.json();
       if (!deviceResponse.ok) throw new Error("No se pudieron consultar los dispositivos: " + JSON.stringify(deviceData));
