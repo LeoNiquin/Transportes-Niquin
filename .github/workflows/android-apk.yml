@@ -57,6 +57,9 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+      - name: Configurar version Android 1.1.0
+        run: python3 scripts/set-android-version.py
+
       - name: Aplicar icono moderno de combi Transportes Niquin
         run: python3 scripts/create-android-icon.py
 
