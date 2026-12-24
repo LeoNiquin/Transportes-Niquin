@@ -261,6 +261,7 @@ export default function App() {
   const [destination, setDestination] = useState("Huamachuco");
   const [date, setDate] = useState("");
   const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
+  const [bookingStep, setBookingStep] = useState<"seats" | "details">("seats");
   const [passenger, setPassenger] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
   const [activeAdminSection, setActiveAdminSection] = useState("inicio");
@@ -588,6 +589,7 @@ export default function App() {
     setOrigin(next === "ida" ? "Turushmalca" : "Huamachuco");
     setDestination(next === "ida" ? "Huamachuco" : "Turushmalca");
     setSelectedSeats([]);
+    setBookingStep("seats");
     playUiTapSound(); playDepartureNoticeSound();
   }
 
@@ -1163,7 +1165,7 @@ export default function App() {
     const lockId = `${tripKey}-seat-${n}`;
     const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
     const blocked = !!lock;
-    return <button key={n} className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeats(current => current.includes(n) ? current.filter(seat => seat !== n) : [...current, n].sort((a,b) => a-b)); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}>
+    return <button key={n} className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeats(current => current.includes(n) ? current.filter(seat => seat !== n) : [...current, n].sort((a,b) => a-b)); setBookingStep("details"); setBookingMessage(""); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}>
       <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : selectedSeats.includes(n) ? "ELEGIDO" : position}</small>
       <b>{n.toString().padStart(2,"0")}</b>
     </button>;
@@ -1620,34 +1622,30 @@ export default function App() {
               : "No hay una salida de retorno publicada para hoy."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
-        <div className="section-heading seat-heading"><div><span className="step">02</span><h2>Elige uno o varios asientos</h2></div><span className="muted">15 asientos para pasajeros</span></div>
-        <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
-        <div className="bus-layout">
-          <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
-          <div className="front-seat-row">
-            <div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
-            {renderSeat(1, "VENTANA")}{renderSeat(2, "PASILLO")}
+        {bookingStep === "seats" ? <>
+          <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">15 lugares</span></div>
+          <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
+          <div className="bus-layout">
+            <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
+            <div className="front-seat-row"><div className="driver-seat-card"><BusFront size={20}/><strong>CONDUCTOR</strong><small>No reservable</small></div>{renderSeat(1, "VENTANA")}{renderSeat(2, "PASILLO")}</div>
+            <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
+            <div className="rear-seating">
+              <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(3, "VENTANA IZQUIERDA")}{renderSeat(4, "CENTRO")}{renderSeat(5, "DERECHA")}</div>
+              <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(6, "VENTANA IZQUIERDA")}{renderSeat(7, "CENTRO")}{renderSeat(8, "DERECHA")}</div>
+              <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div><div className="seat-grid-three">{renderSeat(9, "VENTANA IZQUIERDA")}{renderSeat(10, "CENTRO")}{renderSeat(11, "DERECHA")}</div>
+              <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{renderSeat(12, "VENTANA IZQUIERDA")}{renderSeat(13, "CENTRO")}{renderSeat(15, "CENTRO")}{renderSeat(14, "VENTANA DERECHA")}</div>
+            </div><div className="rear-label">PARTE POSTERIOR</div>
           </div>
-          <div className="window-rails"><span>VENTANAS</span><span>VENTANAS</span></div>
-          <div className="rear-seating">
-            <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(3, "VENTANA IZQUIERDA")}{renderSeat(4, "CENTRO")}{renderSeat(5, "DERECHA")}</div>
-            <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(6, "VENTANA IZQUIERDA")}{renderSeat(7, "CENTRO")}{renderSeat(8, "DERECHA")}</div>
-            <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div>
-            <div className="seat-grid-three">{renderSeat(9, "VENTANA IZQUIERDA")}{renderSeat(10, "CENTRO")}{renderSeat(11, "DERECHA")}</div>
-            <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div>
-            <div className="seat-grid-four">{renderSeat(12, "VENTANA IZQUIERDA")}{renderSeat(13, "CENTRO")}{renderSeat(15, "CENTRO")}{renderSeat(14, "VENTANA DERECHA")}</div>
-          </div>
-          <div className="rear-label">PARTE POSTERIOR</div>
-        </div>
-        <p className="demo-note">Los asientos 01 y 02 van junto al conductor. Detrás hay tres filas de 3 asientos y una última fila de 4. Los asientos 03, 06, 09 y 12 son ventana izquierda; 05, 08, 11 y 14 corresponden al lado derecho. Los asientos separados se actualizan automáticamente.</p>
-        <div className="section-heading passenger-heading"><div><span className="step">03</span><h2>Datos de la reserva</h2></div></div>
-        <label className="passenger-field"><span>Nombre o apellido de la familia</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Ej. Familia Pérez"/></label>
-        <label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular"/></label>
-        <div className="selection-summary"><div><span>Asientos elegidos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total ({selectedSeats.length} × S/ {Number(currentFare || 0).toFixed(2)})</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? `S/ ${(Number(currentFare) * selectedSeats.length).toFixed(2)}` : "Por confirmar"}</strong></div></div>
-        <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : `Separar ${selectedSeats.length || ""} asiento(s)`} <span>→</span></button>
-        {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
+          <p className="demo-note">Toca un asiento disponible. Si necesitas reservar varios para tu familia, podrás regresar y agregar más.</p>
+        </> : <>
+          <div className="booking-step-banner details-step-banner"><button className="booking-step-back" type="button" onClick={() => setBookingStep("seats")}><ArrowLeft size={17}/> Asientos</button><div><strong>Completa tu reserva</strong><small>Ya casi tienes tu viaje separado.</small></div><span className="booking-step-number">02</span></div>
+          <div className="selected-seat-showcase"><span>ASIENTO{selectedSeats.length > 1 ? "S" : ""} SELECCIONADO{selectedSeats.length > 1 ? "S" : ""}</span><strong>{selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(" · ")}</strong><small>{origin} → {destination} · {bookingDate || "Fecha por confirmar"}</small></div>
+          <div className="booking-details-fields"><label className="passenger-field"><span>Nombre y apellido</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre completo" autoComplete="name"/></label><label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular" autoComplete="tel"/></label></div>
+          <div className="selection-summary"><div><span>Asientos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total del viaje</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? "S/ " + (Number(currentFare) * selectedSeats.length).toFixed(2) : "Por confirmar"}</strong></div></div>
+          <button className="booking-add-seat" type="button" onClick={() => setBookingStep("seats")}><PlusCircle size={17}/> Agregar otro asiento para mi familia</button>
+          <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : "Confirmar reserva · " + selectedSeats.length + " asiento(s)"} <span>→</span></button>
+          {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
+        </>}
         {reservationCelebration && createPortal(<div className="reservation-celebration" role="status" aria-live="polite">
           <div className="celebration-content">
             <div className="celebration-glow"></div><div className="celebration-check">✓</div>
