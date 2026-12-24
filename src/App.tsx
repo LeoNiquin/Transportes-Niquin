@@ -962,12 +962,17 @@ export default function App() {
       item.origin && item.destination &&
       journeyDirection(item.origin, item.destination) === journeyDirection(tripOrigin, tripDestination)
     );
-    const pendingBoarding = tripRows.filter(item => item.status !== "cancelled" && item.boardingStatus !== "boarded");
+    const activeRows = tripRows.filter(item => item.status !== "cancelled");
+    const pendingBoarding = activeRows.filter(item => item.boardingStatus !== "boarded");
     if (pendingBoarding.length) {
       alert(`No se puede cerrar todavía. Hay ${pendingBoarding.length} pasajero(s) registrado(s) que aún no tienen abordaje verificado. Revisa la lista antes de cerrar.`);
       return;
     }
-    if (!window.confirm(`¿Cerrar la salida ${tripOrigin} → ${tripDestination} del ${adminAvailabilityDate}? Esta acción la pasará al historial.`)) return;
+    const expectedTotal = activeRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const receivedTotal = activeRows.filter(item => item.paymentStatus === "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const pendingTotal = Math.max(0, expectedTotal - receivedTotal);
+    const boardedCount = activeRows.filter(item => item.boardingStatus === "boarded").length;
+    if (!window.confirm(`¿Cerrar la salida ${tripOrigin} → ${tripDestination} del ${adminAvailabilityDate}?\\n\\nPasajeros: ${activeRows.length}\\nAbordaron: ${boardedCount}\\nEsperado: S/ ${expectedTotal.toFixed(2)}\\nCobrado: S/ ${receivedTotal.toFixed(2)}\\nPendiente: S/ ${pendingTotal.toFixed(2)}\\n\\nEl resumen quedará guardado en el historial.`)) return;
     try {
       const departure = departures.find(item => item.id === tripId);
       if (!departure) {
@@ -977,11 +982,17 @@ export default function App() {
       await updateDoc(doc(db, "departures", tripId), {
         active: false, closedAt: serverTimestamp(),
         closureSummary: {
-          reservationCount: tripRows.filter(item => item.status !== "cancelled").length,
-          boardedCount: tripRows.filter(item => item.boardingStatus === "boarded").length
+          reservationCount: activeRows.length,
+          boardedCount,
+          expectedTotal,
+          receivedTotal,
+          pendingTotal,
+          difference: pendingTotal,
+          paidCount: activeRows.filter(item => item.paymentStatus === "paid").length,
+          unpaidCount: activeRows.filter(item => item.paymentStatus !== "paid").length
         }
       });
-      alert("Salida cerrada y guardada en el historial.");
+      alert(`Salida cerrada. Resumen guardado: cobrado S/ ${receivedTotal.toFixed(2)} · pendiente S/ ${pendingTotal.toFixed(2)}.`);
     } catch {
       alert("No se pudo cerrar la salida. Comprueba la conexión y los permisos de Firestore.");
     }
@@ -1199,8 +1210,10 @@ export default function App() {
           const activeRows = tripRows.filter(item => item.status !== "cancelled");
           const boardedRows = activeRows.filter(item => item.boardingStatus === "boarded");
           const pendingRows = activeRows.filter(item => item.boardingStatus !== "boarded");
-          const paidTotal = activeRows.filter(item => item.paymentStatus === "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-          const pendingTotal = activeRows.filter(item => item.paymentStatus !== "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const expectedTotal = activeRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const paidRows = activeRows.filter(item => item.paymentStatus === "paid");
+          const paidTotal = paidRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const pendingTotal = Math.max(0, expectedTotal - paidTotal);
           const expenses = cashMovements.filter(item => item.date === adminAvailabilityDate && item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
           const freeSeats = Math.max(0, 15 - activeRows.length);
           return <>
@@ -1214,10 +1227,10 @@ export default function App() {
               <article><span>Disponibles</span><strong>{freeSeats} / 15</strong></article>
               <article><span>Pasajeros abordados</span><strong>{boardedRows.length}</strong></article>
               <article><span>Faltan verificar</span><strong>{pendingRows.length}</strong></article>
-              <article><span>Pagos registrados</span><strong>S/ {paidTotal.toFixed(2)}</strong></article>
-              <article><span>Pendiente de pago</span><strong>S/ {pendingTotal.toFixed(2)}</strong></article>
-              <article><span>Gastos registrados ese día</span><strong>S/ {expenses.toFixed(2)}</strong></article>
-              <article><span>Saldo estimado</span><strong>S/ {(paidTotal - expenses).toFixed(2)}</strong></article>
+              <article><span>Total esperado</span><strong>S/ {expectedTotal.toFixed(2)}</strong></article>
+              <article><span>Dinero cobrado</span><strong>S/ {paidTotal.toFixed(2)}</strong><small>{paidRows.length} pasajero(s) pagaron</small></article>
+              <article><span>Por cobrar / diferencia</span><strong>S/ {pendingTotal.toFixed(2)}</strong><small>{activeRows.length - paidRows.length} pasajero(s) pendientes</small></article>
+              <article><span>Gastos generales del día</span><strong>S/ {expenses.toFixed(2)}</strong></article>
             </div>
             <h3 className="departure-list-title">Lista de pasajeros</h3>
             {activeRows.length === 0 ? <p className="demo-note">No hay pasajeros registrados para esta salida.</p> : activeRows.map(item => <article className="reservation-row" key={item.id}>
@@ -1396,7 +1409,7 @@ export default function App() {
         <h3 className="departure-list-title">Salidas anteriores</h3>
         {departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).length === 0
           ? <p className="demo-note">Todavía no hay salidas anteriores. Las salidas desactivadas aparecerán aquí.</p>
-          : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
+          : departures.filter(item => item.active !== true).sort((a,b) => b.date.localeCompare(a.date)).map(item => <article className="departure-row" key={item.id}><div><strong>{item.route || `${item.origin} → ${item.destination}`}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span>{item.closureSummary && <small style={{display:"block",marginTop:6}}>Pasajeros: {item.closureSummary.reservationCount ?? 0} · Abordaron: {item.closureSummary.boardedCount ?? 0} · Esperado: S/ {Number(item.closureSummary.expectedTotal || 0).toFixed(2)} · Cobrado: S/ {Number(item.closureSummary.receivedTotal || 0).toFixed(2)} · Pendiente: S/ {Number(item.closureSummary.pendingTotal || 0).toFixed(2)}</small>}</div><span className="history-status">FINALIZADO / DESACTIVADO</span></article>)}
       </section>
       <footer>Transportes Niquin – Huamachuco</footer>
     </main>
