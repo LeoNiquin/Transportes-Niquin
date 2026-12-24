@@ -81,8 +81,8 @@ function getSeasonalTheme(now = new Date()) {
 
 function getSeasonDecoration(theme: string) {
   const decorations: Record<string, string> = {
-    christmas: "❄️", "new-year": "✧", valentines: "♡", carnaval: "🎭",
-    "semana-santa": "✝", patrias: "🇵🇪", halloween: "🎃", madres: "🌷", padres: "⭐", default: "✦"
+    christmas: "🎄", "new-year": "🎆", valentines: "💝", carnaval: "🎭",
+    "semana-santa": "✝️", patrias: "🇵🇪", halloween: "🎃", madres: "💐", padres: "👔", default: "✦"
   };
   return decorations[theme] || "✦";
 }
@@ -1297,7 +1297,7 @@ export default function App() {
 
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">
-      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
+      <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
         <div className="welcome-scripture" key={scriptureIndex} aria-live="polite"><span className="scripture-ornament">✦</span><p>“{currentVerse.text}”</p><strong>{currentVerse.reference}</strong><span className="scripture-subtitle">QUE DIOS ACOMPAÑE CADA CAMINO</span></div>
         <div className="welcome-kicker">BIENVENIDO A BORDO</div>
@@ -1316,7 +1316,7 @@ export default function App() {
       <header className="topbar">
         <button className="back-button" onClick={() => setLoginOpen(false)}><ArrowLeft size={18}/> Volver</button>
         <div className="admin-heading"><strong>ACCESO PRIVADO</strong><span>Solo para el dueño</span></div>
-        <div className="brand-mark"><ShieldCheck size={22}/></div>
+        <div className="brand-mark"><ShieldCheck size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
       </header>
       <section className="admin-intro">
         <div className="eyebrow">ÁREA RESTRINGIDA</div>
@@ -1343,7 +1343,7 @@ export default function App() {
       <header className="topbar">
         <button className="back-button" onClick={logoutAdmin}><ArrowLeft size={18}/> Cerrar sesión</button>
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
-        <div className="brand-mark"><Settings size={22}/></div>
+        <div className="brand-mark"><Settings size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
       </header>
       {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date} · {reservationNoticeCount} aviso(s) nuevo(s)</small></span><strong>VER</strong></button>}
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
@@ -1672,7 +1672,7 @@ export default function App() {
   return (
     <main className="app-shell passenger-app">
       <header className="topbar">
-        <div className="brand-mark"><BusFront size={25} /></div>
+        <div className="brand-mark"><BusFront size={25} /><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
         {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-label={soundEnabled ? "Desactivar sonidos" : "Activar sonidos"} title={soundEnabled ? "Sonidos activados" : "Sonidos desactivados"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
