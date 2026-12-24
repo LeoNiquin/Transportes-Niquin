@@ -1407,3 +1407,46 @@ body[data-season="christmas"] footer { color:#61758a!important; }
 body[data-season="christmas"] .welcome-screen>footer { color:#f1f5f9!important;text-shadow:0 1px 5px #071626; }
 body[data-season="christmas"] .christmas-3d-scene { z-index:0; }
 body[data-season="christmas"] .christmas-3d-scene>* { pointer-events:none; }
+
+
+/* CONTRASTE DEFINITIVO — texto oscuro en superficies claras durante Navidad */
+body[data-season="christmas"] .booking-card,
+body[data-season="christmas"] .booking-card :where(h1,h2,h3,h4,p,span,strong,b,small,label,div),
+body[data-season="christmas"] .reservation-row,
+body[data-season="christmas"] .reservation-row :where(h1,h2,h3,h4,p,span,strong,b,small,label,div),
+body[data-season="christmas"] .admin-module-card,
+body[data-season="christmas"] .admin-module-card :where(h1,h2,h3,h4,p,span,strong,b,small,label,div),
+body[data-season="christmas"] .cash-subpanel,
+body[data-season="christmas"] .cash-subpanel :where(h1,h2,h3,h4,p,span,strong,b,small,label,div),
+body[data-season="christmas"] .welcome-content,
+body[data-season="christmas"] .welcome-content :where(h1,h2,h3,h4,p,span,strong,b,small,label,div) {
+  color:#172b40!important;
+}
+body[data-season="christmas"] .booking-card .departure-notice-card,
+body[data-season="christmas"] .booking-card .departure-notice-card *,
+body[data-season="christmas"] .admin-module-card .dark-panel,
+body[data-season="christmas"] .admin-module-card .dark-panel *,
+body[data-season="christmas"] .cash-subpanel .dark-panel,
+body[data-season="christmas"] .cash-subpanel .dark-panel * {
+  color:#f7faff!important;
+}
+body[data-season="christmas"] .booking-card input,
+body[data-season="christmas"] .booking-card textarea,
+body[data-season="christmas"] .booking-card select,
+body[data-season="christmas"] .admin-module-card input,
+body[data-season="christmas"] .admin-module-card textarea,
+body[data-season="christmas"] .admin-module-card select {
+  color:#172b40!important;background-color:#fff!important;
+}
+body[data-season="christmas"] .booking-card input::placeholder,
+body[data-season="christmas"] .booking-card textarea::placeholder,
+body[data-season="christmas"] .admin-module-card input::placeholder,
+body[data-season="christmas"] .admin-module-card textarea::placeholder {
+  color:#687d91!important;opacity:1;
+}
+body[data-season="christmas"] .topbar,
+body[data-season="christmas"] .topbar * ,
+body[data-season="christmas"] .welcome-top,
+body[data-season="christmas"] .welcome-top * { color:#f4f7fc; }
+body[data-season="christmas"] .topbar .brand-mark,
+body[data-season="christmas"] .welcome-top .welcome-logo { color:#14283d!important; }
