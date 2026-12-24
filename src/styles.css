@@ -718,3 +718,36 @@ body[data-season] .section-heading .step{box-shadow:inset 0 1px #ffffffa8,0 3px 
 @keyframes niquin-bg-letter-drift{0%{transform:translate3d(0,0,0) scale(.98);letter-spacing:-.075em;opacity:.42}100%{transform:translate3d(-10px,-7px,0) scale(1.035);letter-spacing:-.045em;opacity:.78}}
 @media(max-width:480px){.hero::after{font-size:clamp(70px,22vw,112px);bottom:-.08em;right:-.08em}.hero .eyebrow{letter-spacing:.7px;padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){.hero::after{animation:none!important}}
+
+
+/* Celebraciones móviles del calendario peruano */
+body[data-season="carnaval"]{background:radial-gradient(ellipse at 50% -15%,#7650a1 0%,#30245b 44%,#11152d 100%)}
+body[data-season="carnaval"] .topbar{background:linear-gradient(180deg,#51377acc,#251d4dcc)}
+body[data-season="carnaval"] .hero h1 em,body[data-season="carnaval"] .eyebrow{color:#f5c96f}
+body[data-season="carnaval"] .continue-button,body[data-season="carnaval"] .welcome-start{background:linear-gradient(110deg,#e65d91,#f0b34e);color:#24183e;box-shadow:0 5px 0 #743c7a}
+body[data-season="carnaval"] .booking-card:after{content:"🎭  ✦  🎉  ✦";position:absolute;top:8px;right:12px;letter-spacing:5px;pointer-events:none}
+body[data-season="carnaval"] .seasonal-signature{color:#fff0c7;background:linear-gradient(135deg,#60418ddd,#30275ddd)}
+body[data-season="carnaval"] .seasonal-date-card{background:linear-gradient(145deg,#fff9e9,#f3e5ff)!important;color:#392657}
+body[data-season="carnaval"] .seasonal-date-card:before{content:"🎭"}
+body[data-season="semana-santa"]{background:radial-gradient(ellipse at 50% -15%,#6b5748 0%,#302a2a 44%,#111416 100%)}
+body[data-season="semana-santa"] .topbar{background:linear-gradient(180deg,#493b35dd,#211e20dd)}
+body[data-season="semana-santa"] .hero h1 em,body[data-season="semana-santa"] .eyebrow{color:#e6c994}
+body[data-season="semana-santa"] .continue-button,body[data-season="semana-santa"] .welcome-start{background:linear-gradient(110deg,#9d7949,#dfc28d);color:#211b18;box-shadow:0 5px 0 #5d452e}
+body[data-season="semana-santa"] .booking-card:after{content:"✝  ✧  ✝";position:absolute;top:8px;right:15px;color:#a58a67;letter-spacing:8px;pointer-events:none}
+body[data-season="semana-santa"] .seasonal-signature{color:#fff0d2;background:linear-gradient(135deg,#59483ddd,#282427dd)}
+body[data-season="semana-santa"] .seasonal-date-card{background:linear-gradient(145deg,#fffaf0,#e9e1d4)!important;color:#493a2d}
+body[data-season="semana-santa"] .seasonal-date-card:before{content:"✝"}
+body[data-season="madres"]{background:radial-gradient(ellipse at 50% -15%,#8b496d 0%,#4a294a 44%,#1d172b 100%)}
+body[data-season="madres"] .hero h1 em,body[data-season="madres"] .eyebrow{color:#ffc1d7}
+body[data-season="madres"] .continue-button,body[data-season="madres"] .welcome-start{background:linear-gradient(110deg,#c34d83,#f0a6c1);color:#fff;box-shadow:0 5px 0 #773455}
+body[data-season="madres"] .booking-card:after{content:"🌷  ♡  🌸";position:absolute;top:8px;right:12px;letter-spacing:5px;pointer-events:none}
+body[data-season="madres"] .seasonal-signature{color:#ffe5f0;background:linear-gradient(135deg,#984c78dd,#4d2b55dd)}
+body[data-season="madres"] .seasonal-date-card{background:linear-gradient(145deg,#fff7fb,#ffe4ee)!important;color:#793653}
+body[data-season="madres"] .seasonal-date-card:before{content:"🌷"}
+body[data-season="padres"]{background:radial-gradient(ellipse at 50% -15%,#416b83 0%,#243d58 44%,#101b2c 100%)}
+body[data-season="padres"] .hero h1 em,body[data-season="padres"] .eyebrow{color:#a9d8ef}
+body[data-season="padres"] .continue-button,body[data-season="padres"] .welcome-start{background:linear-gradient(110deg,#347b9b,#80c5df);color:#fff;box-shadow:0 5px 0 #214d6a}
+body[data-season="padres"] .booking-card:after{content:"⭐  ✦  ⭐";position:absolute;top:8px;right:12px;letter-spacing:5px;pointer-events:none}
+body[data-season="padres"] .seasonal-signature{color:#e0f5ff;background:linear-gradient(135deg,#315f7ddd,#1c304fdd)}
+body[data-season="padres"] .seasonal-date-card{background:linear-gradient(145deg,#f5fcff,#dceefa)!important;color:#244761}
+body[data-season="padres"] .seasonal-date-card:before{content:"⭐"}
