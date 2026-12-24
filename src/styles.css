@@ -1352,3 +1352,58 @@ body[data-season="christmas"] .welcome-content::after{content:none!important}
  .xmas-snowman{left:1%;bottom:25%}
 }
 @media(prefers-reduced-motion:reduce){.christmas-3d-scene *{animation:none!important}}
+
+
+/* ACCESIBILIDAD NAVIDAD — contraste reforzado sin cambiar los fondos */
+body[data-season="christmas"] .app-shell,
+body[data-season="christmas"] .welcome-screen { color:#172b40; }
+body[data-season="christmas"] .admin-intro {
+  background:radial-gradient(ellipse at 90% 5%,#e6ad3a24,transparent 38%),linear-gradient(120deg,#102943,#0a1b2d)!important;
+  border-radius:18px;
+}
+body[data-season="christmas"] .admin-intro h1,
+body[data-season="christmas"] .admin-intro h1 em { color:#fff!important;text-shadow:0 2px 12px #0008; }
+body[data-season="christmas"] .admin-intro p { color:#e4edf6!important;text-shadow:0 1px 5px #07162688; }
+body[data-season="christmas"] .admin-intro .eyebrow { color:#ffdc86!important; }
+body[data-season="christmas"] .booking-card,
+body[data-season="christmas"] .welcome-content,
+body[data-season="christmas"] .reservation-row,
+body[data-season="christmas"] .cash-subpanel {
+  color:#172b40!important;
+}
+body[data-season="christmas"] .booking-card h2,
+body[data-season="christmas"] .booking-card h3,
+body[data-season="christmas"] .booking-card strong,
+body[data-season="christmas"] .reservation-row strong,
+body[data-season="christmas"] .welcome-content h1 {
+  color:#142b42;
+}
+body[data-season="christmas"] .booking-card p,
+body[data-season="christmas"] .booking-card label>span,
+body[data-season="christmas"] .booking-card .muted,
+body[data-season="christmas"] .reservation-row p,
+body[data-season="christmas"] .welcome-content p,
+body[data-season="christmas"] .welcome-content .welcome-thanks {
+  color:#52677d!important;
+}
+body[data-season="christmas"] .booking-card .demo-note {
+  color:#684817!important;background:#fff4d9!important;border:1px solid #e8d09a;
+}
+body[data-season="christmas"] .booking-card .departure-notice-card {
+  color:#f7faff!important;
+}
+body[data-season="christmas"] .booking-card .departure-notice-card strong { color:#fff!important; }
+body[data-season="christmas"] .booking-card .departure-notice-card small { color:#e1eaf3!important; }
+body[data-season="christmas"] .booking-card .seat-legend span,
+body[data-season="christmas"] .booking-card .seat small,
+body[data-season="christmas"] .booking-card .rear-label,
+body[data-season="christmas"] .booking-card .seat-row-label { color:#52677d!important; }
+body[data-season="christmas"] .booking-card input::placeholder,
+body[data-season="christmas"] .booking-card textarea::placeholder { color:#687d91!important;opacity:1; }
+body[data-season="christmas"] .topbar div:nth-child(2) span,
+body[data-season="christmas"] .admin-heading span { color:#d5e1ec!important; }
+body[data-season="christmas"] .terms,
+body[data-season="christmas"] footer { color:#61758a!important; }
+body[data-season="christmas"] .welcome-screen>footer { color:#f1f5f9!important;text-shadow:0 1px 5px #071626; }
+body[data-season="christmas"] .christmas-3d-scene { z-index:0; }
+body[data-season="christmas"] .christmas-3d-scene>* { pointer-events:none; }
