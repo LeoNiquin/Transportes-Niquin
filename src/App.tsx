@@ -588,19 +588,16 @@ export default function App() {
       setDirection("vuelta");
       setOrigin("Huamachuco");
       setDestination("Turushmalca");
-      setSelectedSeats([]);
     } else if (showIdaOption && direction !== "ida") {
       setDirection("ida");
       setOrigin("Turushmalca");
       setDestination("Huamachuco");
-      setSelectedSeats([]);
     }
     const automaticDate = availableDepartures[0]?.date || "";
     if (date !== automaticDate) {
-      // Al cargar la primera salida, no borrar una selección hecha mientras
-      // React termina de inicializar la fecha. Solo limpiar al cambiar una
-      // fecha que ya estaba elegida.
-      if (date) setSelectedSeats([]);
+      // La sincronización automática de fecha/modalidad no debe borrar
+      // una selección recién realizada. Los cambios manuales ya limpian
+      // el asiento desde changeDirection y los controles de ruta.
       setDate(automaticDate);
     }
   }, [availableDepartures.map(item => item.id).join("|"), limaNow.date, limaNow.time, direction, showIdaOption, showReturnOption]);
