@@ -1672,3 +1672,74 @@ body[data-season="christmas"] .passenger-booking-card .booking-step-count {
 body[data-season="christmas"] .passenger-booking-card .booking-step-number {
   color:#f5d58e!important;-webkit-text-fill-color:#f5d58e!important;
 }
+
+
+/* PALETA FINAL DEL PANEL DE PASAJEROS — cada texto contrasta con su superficie */
+body[data-season="christmas"] .passenger-app .passenger-booking-card .section-heading h2,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .field-grid label>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .date-field>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display strong,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-progress-step b,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-banner>div strong,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-banner>div small,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-count,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-legend span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .demo-note,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selected-seat-showcase :is(span,strong,small),
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selection-summary :is(span,strong),
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-details-fields label>span {
+  color:#18364f!important;
+  -webkit-text-fill-color:#18364f!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card {
+  background:linear-gradient(145deg,#102b45 0%,#1d496b 56%,#10243a 100%)!important;
+  border:1px solid #dcae4e!important;
+  box-shadow:0 5px 0 #091b2c,0 12px 22px #0b1e3030,inset 0 1px #ffffff25!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card .departure-notice-kicker {
+  color:#f6cd76!important;-webkit-text-fill-color:#f6cd76!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card strong {
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card b {
+  color:#ffdf91!important;-webkit-text-fill-color:#ffdf91!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card small {
+  color:#dce8f3!important;-webkit-text-fill-color:#dce8f3!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .demo-note {
+  background:linear-gradient(145deg,#fff7e5,#f5e7c9)!important;
+  border:1px solid #ecd7ad!important;
+  color:#684817!important;-webkit-text-fill-color:#684817!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-number {
+  background:linear-gradient(145deg,#244f70,#102b43)!important;
+  color:#ffe09a!important;-webkit-text-fill-color:#ffe09a!important;
+  border:1px solid #d5ad5c;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-banner {
+  background:linear-gradient(135deg,#f5f9fc,#eaf1f6)!important;
+  border-color:#dce6ed!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selection-summary,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-legend,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .bus-layout {
+  background:linear-gradient(155deg,#fbfdff,#edf3f7)!important;
+  border-color:#dce6ed!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-progress-step.active b,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-progress-step.complete b {
+  color:#173a55!important;-webkit-text-fill-color:#173a55!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-progress-step:not(.active):not(.complete) b {
+  color:#63788b!important;-webkit-text-fill-color:#63788b!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selected-seat-showcase {
+  background:radial-gradient(circle at 50% 0%,#fff8e7,#f3ead5 72%,#eee1c5)!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selected-seat-showcase>strong {
+  color:#173a55!important;-webkit-text-fill-color:#173a55!important;
+}
