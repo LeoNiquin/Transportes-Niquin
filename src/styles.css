@@ -1087,3 +1087,39 @@ body[data-season="carnaval"] .seasonal-brand-badge{background:linear-gradient(14
 body[data-season="semana-santa"] .seasonal-brand-badge{background:linear-gradient(145deg,#e8d7b5,#80684c);color:#fff}
 body[data-season="padres"] .seasonal-brand-badge{background:linear-gradient(145deg,#b9e5f5,#356f91);color:#17364d}
 @media(prefers-reduced-motion:reduce){.seasonal-brand-badge{animation:none!important}}
+
+
+/* Ambiente festivo real en todas las pantallas: bienvenida, pasajeros y administración. */
+body[data-season]{position:relative}
+body[data-season]::before{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.25;background-image:radial-gradient(circle at 12% 18%,var(--season-particle,#fff) 0 1px,transparent 2px),radial-gradient(circle at 78% 32%,var(--season-particle,#fff) 0 1.5px,transparent 2.5px),radial-gradient(circle at 36% 72%,var(--season-particle,#fff) 0 1px,transparent 2px);background-size:190px 210px,250px 270px,220px 240px;animation:seasonal-atmosphere 18s linear infinite}
+body[data-season]::after{content:"";position:fixed;z-index:51;pointer-events:none;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--season-accent,#d8ae58),transparent 18%,var(--season-accent,#d8ae58) 36%,transparent 54%,var(--season-accent,#d8ae58) 72%,transparent 90%);box-shadow:0 2px 12px var(--season-glow,#d8ae5866)}
+@keyframes seasonal-atmosphere{from{background-position:0 -220px,0 -300px,0 -160px}to{background-position:0 900px,0 1100px,0 1000px}}
+body[data-season="christmas"]{--season-particle:#fff;--season-accent:#e7c36d;--season-glow:#e7c36d88}
+body[data-season="christmas"]::before{content:"❄";font-size:18px;color:#fff;text-shadow:12vw 16vh 0 #ffffffb0,27vw 43vh 0 #ffffffa0,44vw 12vh 0 #ffffffb0,61vw 62vh 0 #ffffffa0,77vw 28vh 0 #ffffffb0,92vw 76vh 0 #ffffffa0,18vw 88vh 0 #ffffffa0,54vw 92vh 0 #ffffffa0;background:none;opacity:.52;animation:christmas-snowfall 16s linear infinite}
+@keyframes christmas-snowfall{0%{transform:translate3d(0,-8vh,0) rotate(0)}100%{transform:translate3d(2vw,108vh,0) rotate(28deg)}}
+body[data-season="christmas"] .topbar,body[data-season="christmas"] .welcome-top{border-bottom:1px solid #e7c36d88;box-shadow:0 8px 25px #d5b35a16}
+body[data-season="christmas"] .hero,body[data-season="christmas"] .admin-intro{position:relative;overflow:hidden;border-radius:0 0 22px 22px}
+body[data-season="christmas"] .hero::after,body[data-season="christmas"] .admin-intro::after{content:"🎄   ✨   ❄   ✨   🎄";display:block;margin-top:14px;text-align:center;color:#e5c77d;font-size:clamp(17px,4vw,23px);letter-spacing:5px;text-shadow:0 0 14px #f6d98b88;animation:christmas-lights 3s ease-in-out infinite}
+@keyframes christmas-lights{0%,100%{opacity:.55;filter:brightness(.85)}50%{opacity:1;filter:brightness(1.35)}}
+body[data-season="christmas"] .booking-card,body[data-season="christmas"] .admin-module-card,body[data-season="christmas"] .reservation-row,body[data-season="christmas"] .cash-movement-row{box-shadow:0 12px 32px #0b38251a,0 0 0 1px #d8bd6b22}
+body[data-season="christmas"] .welcome-screen{background:radial-gradient(ellipse at 50% 0%,#2e7651 0%,transparent 48%),linear-gradient(155deg,#102b25 0%,#174b38 48%,#f3f6f8 48%,#f3f6f8 100%)}
+body[data-season="christmas"] .welcome-content{border:1px solid #d8bd6b;box-shadow:0 20px 55px #07182755,0 0 30px #e7c36d22}
+body[data-season="christmas"] .welcome-content::before{content:"✦  FELIZ NAVIDAD  ✦";display:block;margin:-2px 0 13px;padding:9px 12px;border-radius:10px;background:linear-gradient(100deg,#174b38,#a7283d,#174b38);color:#fff1c5;text-align:center;font-size:10px;font-weight:950;letter-spacing:2px;box-shadow:0 4px 12px #761b2b33}
+body[data-season="christmas"] .topbar{position:relative}
+body[data-season="christmas"] .topbar::after{content:"🎄  ✦  ❄  ✦  🎄";position:absolute;right:8px;bottom:-12px;z-index:2;color:#e7c36d;font-size:10px;letter-spacing:3px;pointer-events:none}
+body[data-season="new-year"]{--season-particle:#ffe5a0;--season-accent:#f0d17d;--season-glow:#d6a9ff88}
+body[data-season="new-year"] .hero::after,body[data-season="new-year"] .admin-intro::after{content:"🎆  ✨  FELIZ AÑO NUEVO  ✨  🎆";display:block;text-align:center;margin-top:14px;color:#ffe6a5;font-weight:900;letter-spacing:3px;text-shadow:0 0 18px #e7c36d}
+body[data-season="valentines"]{--season-particle:#ffd5e6;--season-accent:#ed9fbe;--season-glow:#ed9fbe88}
+body[data-season="valentines"] .hero::after,body[data-season="valentines"] .admin-intro::after{content:"♡  💗  FELIZ SAN VALENTÍN  💗  ♡";display:block;text-align:center;margin-top:14px;color:#ffd5e6;font-size:12px;font-weight:900;letter-spacing:2px}
+body[data-season="patrias"]{--season-particle:#fff;--season-accent:#e75b65;--season-glow:#e75b6588}
+body[data-season="patrias"] .hero::after,body[data-season="patrias"] .admin-intro::after{content:"🇵🇪  ORGULLOSOS DE NUESTRA TIERRA  🇵🇪";display:block;text-align:center;margin-top:14px;color:#fff;font-size:11px;font-weight:900;letter-spacing:1.5px}
+body[data-season="halloween"]{--season-particle:#ffc17e;--season-accent:#ed9a4e;--season-glow:#ed9a4e88}
+body[data-season="halloween"] .hero::after,body[data-season="halloween"] .admin-intro::after{content:"🎃  ✦  NOCHE DE MISTERIO  ✦  🦇";display:block;text-align:center;margin-top:14px;color:#ffd09a;font-size:12px;font-weight:900;letter-spacing:2px}
+body[data-season="carnaval"]{--season-particle:#f4c5e0;--season-accent:#e8a65b;--season-glow:#e8a65b88}
+body[data-season="carnaval"] .hero::after,body[data-season="carnaval"] .admin-intro::after{content:"🎭  🎉  ¡VIVA EL CARNAVAL!  🎉  🎭";display:block;text-align:center;margin-top:14px;color:#ffe2a2;font-size:12px;font-weight:900;letter-spacing:2px}
+body[data-season="madres"],body[data-season="padres"]{--season-particle:#ffe0e8;--season-accent:#e6a6bd;--season-glow:#e6a6bd88}
+body[data-season="madres"] .hero::after,body[data-season="madres"] .admin-intro::after{content:"💐  FELIZ DÍA, MAMÁ  💐";display:block;text-align:center;margin-top:14px;color:#ffd9e8;font-size:13px;font-weight:900;letter-spacing:2px}
+body[data-season="padres"] .hero::after,body[data-season="padres"] .admin-intro::after{content:"⭐  FELIZ DÍA, PAPÁ  ⭐";display:block;text-align:center;margin-top:14px;color:#d8f1ff;font-size:13px;font-weight:900;letter-spacing:2px}
+body[data-season="semana-santa"]{--season-particle:#e7d7ba;--season-accent:#c6a779;--season-glow:#c6a77988}
+body[data-season="semana-santa"] .hero::after,body[data-season="semana-santa"] .admin-intro::after{content:"✝  TIEMPO DE REFLEXIÓN Y ESPERANZA  ✝";display:block;text-align:center;margin-top:14px;color:#f0dfbd;font-size:11px;font-weight:900;letter-spacing:1.5px}
+@media(prefers-reduced-motion:reduce){body[data-season]::before,body[data-season]::after,body[data-season] .hero::after,body[data-season] .admin-intro::after{animation:none!important}}
