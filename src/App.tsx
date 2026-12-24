@@ -1472,6 +1472,11 @@ export default function App() {
       </header>
       <section className="hero">
         <div className="eyebrow">{seasonalTheme === "christmas" ? "🎄 FELIZ NAVIDAD · VIAJA CON ALEGRÍA" : seasonalTheme === "new-year" ? "✨ FELIZ AÑO NUEVO · NUEVOS CAMINOS" : seasonalTheme === "valentines" ? "❤️ VIAJA CON AMOR Y SEGURIDAD" : seasonalTheme === "patrias" ? "🇵🇪 ORGULLOSOS DE NUESTRA TIERRA" : seasonalTheme === "halloween" ? "🎃 UN VIAJE SEGURO Y DE ENSUEÑO" : "VIAJA CÓMODO, VIAJA SEGURO"}</div>
+        <div className="seasonal-signature" aria-label="Diseño especial de temporada">
+          <span className="seasonal-signature-icon">{seasonalTheme === "christmas" ? "❄️" : seasonalTheme === "new-year" ? "✨" : seasonalTheme === "valentines" ? "💗" : seasonalTheme === "patrias" ? "🇵🇪" : seasonalTheme === "halloween" ? "🎃" : "✦"}</span>
+          <span>{seasonalTheme === "christmas" ? "TEMPORADA NAVIDEÑA" : seasonalTheme === "new-year" ? "UN NUEVO AÑO, NUEVOS CAMINOS" : seasonalTheme === "valentines" ? "TEMPORADA DEL CARIÑO" : seasonalTheme === "patrias" ? "FIESTAS PATRIAS DEL PERÚ" : seasonalTheme === "halloween" ? "TEMPORADA DE HALLOWEEN" : "VIAJES CON ESTILO TODO EL AÑO"}</span>
+          <span className="seasonal-signature-spark">✧</span>
+        </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
         <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
@@ -1490,7 +1495,7 @@ export default function App() {
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
-              <div className="departure-notice-card">
+              <div className="departure-notice-card seasonal-date-card">
                 <span className="departure-notice-kicker">PRÓXIMA SALIDA PROGRAMADA</span>
                 <strong>{new Date(nextPublishedDeparture.date + "T12:00:00").toLocaleDateString("es-PE", { day: "numeric", month: "long" })}</strong>
                 <b>{direction === "ida" ? "¡Este día tendremos salida de ruta!" : "¡Este día tendremos viaje de retorno!"}</b>
