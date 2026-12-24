@@ -468,7 +468,7 @@ export default function App() {
           const data = payload.data || {};
           void navigator.serviceWorker.ready.then(registration => registration.showNotification(
             data.title || "Transportes Niquin",
-            { body: data.body || "Tienes una actualización sobre tu viaje.", icon: new URL("niquin-icon.svg", import.meta.env.BASE_URL).toString(), tag: "niquin-viaje-" + (data.date || "") + "-" + (data.stop || "aviso") }
+            { body: data.body || "Tienes una actualización sobre tu viaje.", icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + (data.date || "") + "-" + (data.stop || "aviso") }
           ));
         });
         if (cancelled) stop(); else unsubscribe = stop;
