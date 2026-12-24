@@ -1296,3 +1296,59 @@ body[data-season="padres"] .hero::after,body[data-season="padres"] .admin-intro:
  body[data-season] .app-shell::before,body[data-season] .welcome-screen::after{animation:none!important}
  body[data-season] .hero,body[data-season] .admin-intro,body[data-season] .hero::before,body[data-season] .hero::after,body[data-season] .admin-intro::before,body[data-season] .admin-intro::after,body[data-season] .topbar::before,body[data-season] .welcome-top::after{animation:none!important}
 }
+
+
+/* NAVIDAD V4 — se conserva el fondo original; solo se superponen adornos animados */
+body[data-season="christmas"]{background:#f2f5f8!important;background-image:none!important}
+body[data-season="christmas"] .welcome-screen{
+  background:radial-gradient(ellipse at 80% 10%,#315b7b 0%,transparent 38%),linear-gradient(155deg,#071626 0%,#153a59 52%,#e9eef4 52%,#e9eef4 100%)!important;
+  filter:none!important;
+}
+body[data-season="christmas"] .welcome-content{
+  background:linear-gradient(145deg,#ffffff,#e9eff5)!important;border:1px solid #ffffff!important;
+  box-shadow:0 10px 0 #a9b8c5,0 24px 55px #0006,inset 0 2px 3px #fff!important;
+}
+body[data-season="christmas"] .topbar{background:linear-gradient(180deg,#142f49cc,#0b1d30cc)!important;border-bottom:1px solid #ffffff18!important}
+body[data-season="christmas"] .brand-mark,body[data-season="christmas"] .welcome-logo{
+  background:linear-gradient(145deg,#ffe08a 0%,#f1b83f 48%,#b97618 100%)!important;color:#14283d!important;
+}
+body[data-season="christmas"] .hero{
+  background:radial-gradient(ellipse at 90% 5%,#e6ad3a24,transparent 38%),linear-gradient(120deg,#102943aa,#0a1b2d00)!important;
+  border:0!important;box-shadow:none!important;animation:none!important;
+}
+body[data-season="christmas"] .hero h1 em,body[data-season="christmas"] .eyebrow{color:#f4bd4c!important}
+body[data-season="christmas"] .continue-button,body[data-season="christmas"] .welcome-start{
+  background:linear-gradient(145deg,#ffe08a 0%,#f1b83f 48%,#d99527 100%)!important;color:#172b40!important;
+  box-shadow:0 5px 0 #98651c,0 10px 20px #8a5b1c38,inset 0 2px 3px #fff9!important;
+}
+body[data-season="christmas"] .booking-card,body[data-season="christmas"] .admin-module-card,body[data-season="christmas"] .reservation-row{
+  border-color:initial!important;box-shadow:initial!important;
+}
+body[data-season="christmas"] .welcome-screen::before{background:radial-gradient(ellipse at 18% 28%,#eab13d30,transparent 34%),radial-gradient(ellipse at 78% 65%,#8fb4ad28,transparent 38%),radial-gradient(ellipse at 58% 12%,#ffffff24,transparent 30%)!important}
+body[data-season="christmas"] .hero::before,body[data-season="christmas"] .admin-intro::before{content:none!important}
+body[data-season="christmas"] .hero::after,body[data-season="christmas"] .admin-intro::after{content:none!important}
+body[data-season="christmas"] .welcome-content::after{content:none!important}
+.christmas-3d-scene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;perspective:900px}
+.christmas-3d-scene>*{position:absolute;display:block;line-height:1;user-select:none;filter:drop-shadow(0 7px 7px #07162655);transform-style:preserve-3d}
+.xmas-tree{font-size:clamp(38px,7vw,64px);animation:xmas-tree-sway 5s ease-in-out infinite,xmas-neon 2.8s ease-in-out infinite}
+.xmas-tree-left{left:3px;top:19%;transform-origin:bottom center}
+.xmas-tree-right{right:3px;top:53%;animation-delay:-2.1s}
+.xmas-santa{right:8%;top:13%;font-size:clamp(38px,7vw,58px);animation:xmas-santa-fly 9s ease-in-out infinite}
+.xmas-gift{font-size:clamp(29px,5vw,43px);animation:xmas-gift-bounce 3.8s ease-in-out infinite}
+.xmas-gift-left{left:8%;bottom:12%}
+.xmas-gift-right{right:10%;bottom:17%;animation-delay:-1.8s}
+.xmas-snowman{left:5%;bottom:23%;font-size:clamp(29px,5vw,43px);animation:xmas-float-3d 4.5s ease-in-out infinite}
+.xmas-star{font-size:clamp(18px,3vw,27px);filter:drop-shadow(0 0 9px #fff2a5);animation:xmas-star-pulse 2s ease-in-out infinite}
+.xmas-star-one{left:22%;top:10%}.xmas-star-two{right:24%;top:32%;animation-delay:-.7s}.xmas-star-three{left:17%;top:64%;animation-delay:-1.3s}
+@keyframes xmas-tree-sway{0%,100%{transform:rotateY(-12deg) rotateZ(-3deg) translateY(0) scale(1)}50%{transform:rotateY(12deg) rotateZ(3deg) translateY(-9px) scale(1.06)}}
+@keyframes xmas-neon{0%,100%{filter:drop-shadow(0 0 5px #f6d77e88) drop-shadow(0 7px 7px #07162655)}50%{filter:drop-shadow(0 0 15px #ffed9b) drop-shadow(0 7px 7px #07162655)}}
+@keyframes xmas-santa-fly{0%,100%{transform:translate3d(0,0,0) rotateY(-18deg) rotateZ(-4deg)}25%{transform:translate3d(-13px,10px,35px) rotateY(18deg) rotateZ(3deg)}65%{transform:translate3d(10px,-8px,15px) rotateY(-12deg) rotateZ(-2deg)}}
+@keyframes xmas-gift-bounce{0%,100%{transform:translateY(0) rotateY(-12deg) rotateZ(-4deg)}50%{transform:translateY(-13px) rotateY(18deg) rotateZ(5deg)}}
+@keyframes xmas-float-3d{0%,100%{transform:translateY(0) rotateY(-16deg)}50%{transform:translateY(-12px) rotateY(16deg)}}
+@keyframes xmas-star-pulse{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.3) rotate(22deg)}}
+@media(max-width:520px){
+ .xmas-tree-left{left:-8px;top:21%}.xmas-tree-right{right:-8px;top:60%}
+ .xmas-santa{right:3%;top:11%}.xmas-gift-left{left:2%;bottom:10%}.xmas-gift-right{right:3%;bottom:13%}
+ .xmas-snowman{left:1%;bottom:25%}
+}
+@media(prefers-reduced-motion:reduce){.christmas-3d-scene *{animation:none!important}}
