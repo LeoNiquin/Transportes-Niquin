@@ -1332,7 +1332,17 @@ export default function App() {
   };
 
   if (showWelcome && !adminOpen && !loginOpen) return (
-    <main className="welcome-screen">
+    <main className="welcome-screen">\n      <div className="christmas-3d-scene" aria-hidden="true">
+        <span className="xmas-tree xmas-tree-left">🎄</span>
+        <span className="xmas-santa">🎅</span>
+        <span className="xmas-gift xmas-gift-left">🎁</span>
+        <span className="xmas-snowman">⛄</span>
+        <span className="xmas-tree xmas-tree-right">🎄</span>
+        <span className="xmas-gift xmas-gift-right">🎁</span>
+        <span className="xmas-star xmas-star-one">⭐</span>
+        <span className="xmas-star xmas-star-two">✨</span>
+        <span className="xmas-star xmas-star-three">❄️</span>
+      </div>
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
         <div className="welcome-scripture" key={scriptureIndex} aria-live="polite"><span className="scripture-ornament">✦</span><p>“{currentVerse.text}”</p><strong>{currentVerse.reference}</strong><span className="scripture-subtitle">QUE DIOS ACOMPAÑE CADA CAMINO</span></div>
@@ -1348,7 +1358,17 @@ export default function App() {
   );
 
   if (loginOpen) return (
-    <main className="app-shell">
+    <main className="app-shell">\n      <div className="christmas-3d-scene" aria-hidden="true">
+        <span className="xmas-tree xmas-tree-left">🎄</span>
+        <span className="xmas-santa">🎅</span>
+        <span className="xmas-gift xmas-gift-left">🎁</span>
+        <span className="xmas-snowman">⛄</span>
+        <span className="xmas-tree xmas-tree-right">🎄</span>
+        <span className="xmas-gift xmas-gift-right">🎁</span>
+        <span className="xmas-star xmas-star-one">⭐</span>
+        <span className="xmas-star xmas-star-two">✨</span>
+        <span className="xmas-star xmas-star-three">❄️</span>
+      </div>
       <header className="topbar">
         <button className="back-button" onClick={() => setLoginOpen(false)}><ArrowLeft size={18}/> Volver</button>
         <div className="admin-heading"><strong>ACCESO PRIVADO</strong><span>Solo para el dueño</span></div>
@@ -1706,7 +1726,17 @@ export default function App() {
   );
 
   return (
-    <main className="app-shell passenger-app">
+    <main className="app-shell passenger-app">\n      <div className="christmas-3d-scene" aria-hidden="true">
+        <span className="xmas-tree xmas-tree-left">🎄</span>
+        <span className="xmas-santa">🎅</span>
+        <span className="xmas-gift xmas-gift-left">🎁</span>
+        <span className="xmas-snowman">⛄</span>
+        <span className="xmas-tree xmas-tree-right">🎄</span>
+        <span className="xmas-gift xmas-gift-right">🎁</span>
+        <span className="xmas-star xmas-star-one">⭐</span>
+        <span className="xmas-star xmas-star-two">✨</span>
+        <span className="xmas-star xmas-star-three">❄️</span>
+      </div>
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
