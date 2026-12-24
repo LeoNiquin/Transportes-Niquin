@@ -2418,3 +2418,109 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
     display: none !important;
   }
 }
+
+
+/* CONTROLES 3D PREMIUM — todos los botones de pasajero, bienvenida y administración */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-palette] :is(.welcome-screen, .app-shell) button,
+  body[data-palette] :is(.welcome-screen, .app-shell) [role="button"],
+  body[data-palette] .passenger-app .seat {
+    transform: perspective(700px) translateY(0) rotateX(0);
+    transform-origin: center bottom;
+    transition:
+      transform .18s cubic-bezier(.2,.8,.2,1),
+      box-shadow .22s ease,
+      filter .22s ease,
+      border-color .22s ease;
+    box-shadow:
+      0 4px 0 color-mix(in srgb, var(--palette-top) 72%, #071827),
+      0 7px 14px #07182728,
+      inset 0 1px 0 #ffffff80;
+    -webkit-tap-highlight-color: transparent;
+    backface-visibility: hidden;
+  }
+
+  body[data-palette] :is(.welcome-screen, .app-shell) button:not(:disabled):hover,
+  body[data-palette] :is(.welcome-screen, .app-shell) [role="button"]:hover,
+  body[data-palette] .passenger-app .seat:not(:disabled):hover {
+    transform: perspective(700px) translateY(-3px) rotateX(3deg);
+    filter: brightness(1.055) saturate(1.06);
+    box-shadow:
+      0 7px 0 color-mix(in srgb, var(--palette-top) 72%, #071827),
+      0 12px 22px #07182735,
+      0 0 13px color-mix(in srgb, var(--palette-accent) 35%, transparent),
+      inset 0 1px 0 #ffffffa0;
+  }
+
+  body[data-palette] :is(.welcome-screen, .app-shell) button:not(:disabled):active,
+  body[data-palette] :is(.welcome-screen, .app-shell) [role="button"]:active,
+  body[data-palette] .passenger-app .seat:not(:disabled):active {
+    transform: perspective(700px) translateY(3px) rotateX(-2deg) scale(.985);
+    filter: brightness(.98);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--palette-top) 72%, #071827),
+      0 2px 5px #07182728,
+      inset 0 2px 5px #07182720;
+  }
+
+  body[data-palette] :is(.welcome-screen, .app-shell) button:focus-visible,
+  body[data-palette] :is(.welcome-screen, .app-shell) [role="button"]:focus-visible,
+  body[data-palette] .passenger-app .seat:focus-visible {
+    outline: 2px solid var(--palette-accent) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px #ffffffa8, 0 0 20px var(--palette-glow) !important;
+  }
+
+  body[data-palette] :is(.welcome-screen, .app-shell) button:disabled {
+    transform: none;
+    filter: saturate(.72);
+    box-shadow: 0 1px 2px #07182718;
+    cursor: not-allowed;
+  }
+
+  /* Brillo sutil que recorre los botones principales sin tapar sus textos */
+  body[data-palette] :is(.welcome-start, .continue-button, .digital-ticket-download, .passenger-quick-nav button) {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  body[data-palette] :is(.welcome-start, .continue-button, .digital-ticket-download, .passenger-quick-nav button)::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: -60%;
+    bottom: -60%;
+    left: -75%;
+    width: 38%;
+    pointer-events: none;
+    transform: rotate(22deg);
+    background: linear-gradient(90deg, transparent, #ffffff70, transparent);
+    animation: niquin-button-glint 6.8s ease-in-out infinite;
+  }
+
+  body[data-palette] :is(.welcome-start, .continue-button, .digital-ticket-download, .passenger-quick-nav button) > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @keyframes niquin-button-glint {
+    0%, 15% { left: -75%; opacity: 0; }
+    25% { opacity: .8; }
+    48% { left: 145%; opacity: .45; }
+    60%, 100% { left: 145%; opacity: 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-palette] :is(.welcome-screen, .app-shell) button,
+  body[data-palette] :is(.welcome-screen, .app-shell) [role="button"],
+  body[data-palette] .passenger-app .seat {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  body[data-palette] :is(.welcome-start, .continue-button, .digital-ticket-download, .passenger-quick-nav button)::after {
+    display: none !important;
+  }
+}
