@@ -1172,9 +1172,56 @@ export default function App() {
           <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
+          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("alertas")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Alertas inteligentes</strong><small>Salidas, pagos y asientos</small><ChevronRight size={17} className="module-arrow"/></button>
           <button className="admin-module-card module-qr" onClick={() => setActiveAdminSection("qr")}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Compartir por QR</strong><small>Acceso a reservas web</small><ChevronRight size={17} className="module-arrow"/></button>
         </div>
         <div className="admin-home-footer"><ShieldCheck size={16}/> Administración privada · Transportes Niquin</div>
+      </section>
+      <section className="booking-card" style={{display: activeAdminSection === "alertas" ? "block" : "none"}}>
+        {(() => {
+          const todayRows = adminReservations.filter(item => item.date === limaNow.date && item.status !== "cancelled");
+          const unpaidRows = adminReservations.filter(item => item.paymentStatus !== "paid" && item.status !== "cancelled" && !isPastReservation(item));
+          const todayMovements = cashMovements.filter(item => item.date === limaNow.date);
+          const todayIncome = todayMovements.filter(item => item.type === "income").reduce((sum,item) => sum + Number(item.amount || 0),0);
+          const todayExpense = todayMovements.filter(item => item.type === "expense").reduce((sum,item) => sum + Number(item.amount || 0),0);
+          const upcoming = departures.filter(item => item.active === true && item.date >= limaNow.date).map(item => {
+            const time = item.time || (item.origin === "Huamachuco" ? "13:00" : "03:30");
+            const departureAt = new Date(item.date + "T" + time + ":00-05:00");
+            const minutes = Math.round((departureAt.getTime() - clockNow.getTime()) / 60000);
+            const rows = adminReservations.filter(row => row.date === item.date && row.status !== "cancelled" && row.origin && row.destination &&
+              journeyDirection(row.origin,row.destination) === journeyDirection(item.origin,item.destination));
+            return { item, time, minutes, rows, free: Math.max(0,15-rows.length) };
+          }).filter(item => item.minutes >= 0 && item.minutes <= 24*60).sort((a,b) => a.minutes-b.minutes);
+          const alerts: Array<{icon:string,title:string,detail:string,level:string}> = [];
+          if (upcoming.some(item => item.minutes <= 60)) {
+            const next = upcoming.find(item => item.minutes <= 60)!;
+            alerts.push({icon:"⏰",title:"Salida próxima",detail:`La ruta ${next.item.origin} → ${next.item.destination} sale a las ${next.time}. Faltan ${next.minutes} minuto(s).`,level:"warning"});
+          }
+          if (unpaidRows.length) alerts.push({icon:"💰",title:"Pagos pendientes",detail:`${unpaidRows.length} reserva(s) todavía por cobrar · S/ ${unpaidRows.reduce((sum,item)=>sum+Number(item.amount||0),0).toFixed(2)}.`,level:"warning"});
+          if (upcoming.some(item => item.free <= 3)) {
+            const next = upcoming.find(item => item.free <= 3)!;
+            alerts.push({icon:"🪑",title:"Pocos asientos disponibles",detail:`Quedan ${next.free} asiento(s) para ${next.item.origin} → ${next.item.destination} del ${next.item.date}.`,level:"info"});
+          }
+          if (!alerts.length) alerts.push({icon:"✅",title:"Todo bajo control",detail:"No hay salidas próximas, pagos pendientes ni alertas de disponibilidad que requieran atención inmediata.",level:"success"});
+          return <>
+            <div className="section-heading"><div><span className="step">11</span><h2><ShieldCheck size={20}/> Alertas inteligentes</h2></div><span className="muted">Actualización en tiempo real</span></div>
+            <div className="cash-summary-grid">
+              <article><span>Reservas de hoy</span><strong>{todayRows.length}</strong></article>
+              <article><span>Por cobrar</span><strong>{unpaidRows.length}</strong></article>
+              <article><span>Ingresos de hoy</span><strong>S/ {todayIncome.toFixed(2)}</strong></article>
+              <article><span>Gastos de hoy</span><strong>S/ {todayExpense.toFixed(2)}</strong></article>
+              <article><span>Saldo del día</span><strong>S/ {(todayIncome-todayExpense).toFixed(2)}</strong></article>
+            </div>
+            <h3 className="departure-list-title">Avisos que requieren atención</h3>
+            {alerts.map((alert,index)=><article className="reservation-row" key={index} style={{borderLeft:`4px solid ${alert.level==="warning"?"#d69b28":alert.level==="success"?"#27956b":"#4786c7"}`}}>
+              <div className="reservation-top"><strong>{alert.icon} {alert.title}</strong><span className={alert.level==="warning"?"status-pending":"history-status"}>{alert.level==="warning"?"ATENCIÓN":alert.level==="success"?"AL DÍA":"AVISO"}</span></div>
+              <p>{alert.detail}</p>
+            </article>)}
+            <h3 className="departure-list-title">Próximas salidas publicadas</h3>
+            {upcoming.length===0?<p className="demo-note">No hay salidas publicadas dentro de las próximas 24 horas.</p>:upcoming.slice(0,5).map((entry,index)=><article className="cash-movement-row" key={entry.item.id||index}><div><strong>{entry.item.origin} → {entry.item.destination}</strong><span>{entry.item.date} · {entry.time} · {entry.free} asiento(s) libres</span></div><b>{entry.minutes<60?`${entry.minutes} min`:`${Math.floor(entry.minutes/60)} h`}</b></article>)}
+            <p className="demo-note">Estas alertas se actualizan mientras la administración está abierta. Los avisos push de reservas nuevas siguen funcionando con la aplicación cerrada; para programar avisos de horario cuando la APK esté cerrada se necesita activar una tarea programada en Cloudflare.</p>
+          </>;
+        })()}
       </section>
       <section className="admin-intro" style={{display: activeAdminSection === "tarifas" ? "block" : "none"}}>
         <div className="eyebrow">PANEL DE CONTROL</div>
