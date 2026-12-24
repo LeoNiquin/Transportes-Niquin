@@ -1162,11 +1162,29 @@ export default function App() {
     )?.[1];
   };
 
+  const handleSeatSelection = (seatNumber: number, isBlocked: boolean) => {
+    if (isBlocked) return;
+    // Un toque en un asiento libre lo agrega y abre inmediatamente la pantalla de datos.
+    setSelectedSeats(current => current.includes(seatNumber)
+      ? current
+      : [...current, seatNumber].sort((a, b) => a - b));
+    setBookingMessage("");
+    setBookingStep("details");
+    playUiTapSound("seat");
+  };
+
   const renderSeat = (n: number, position: string) => {
     const lockId = `${tripKey}-seat-${n}`;
     const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
     const blocked = !!lock;
-    return <button key={n} className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"} onClick={() => { if (!blocked) { setSelectedSeats(current => current.includes(n) ? current.filter(seat => seat !== n) : [...current, n].sort((a,b) => a-b)); setBookingStep("details"); setBookingMessage(""); playUiTapSound("seat"); } }} disabled={blocked} aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}>
+    return <button
+      type="button"
+      key={n}
+      className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"}
+      onClick={() => handleSeatSelection(n, blocked)}
+      disabled={blocked}
+      aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}
+    >
       <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : selectedSeats.includes(n) ? "ELEGIDO" : position}</small>
       <b>{n.toString().padStart(2,"0")}</b>
     </button>;
