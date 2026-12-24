@@ -751,3 +751,29 @@ body[data-season="padres"] .booking-card:after{content:"⭐  ✦  ⭐";position:
 body[data-season="padres"] .seasonal-signature{color:#e0f5ff;background:linear-gradient(135deg,#315f7ddd,#1c304fdd)}
 body[data-season="padres"] .seasonal-date-card{background:linear-gradient(145deg,#f5fcff,#dceefa)!important;color:#244761}
 body[data-season="padres"] .seasonal-date-card:before{content:"⭐"}
+
+/* Panel administrativo organizado por áreas */
+.admin-module-groups{display:grid;gap:23px}
+.admin-module-group{min-width:0}
+.admin-group-heading{display:flex;align-items:center;gap:11px;margin:0 2px 12px;padding:0 0 11px;border-bottom:1px solid #dce5ed}
+.admin-group-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;color:#c18b32;background:linear-gradient(145deg,#fff,#e9eff5);border:1px solid #dce5ed;box-shadow:0 3px 0 #d5dee7}
+.admin-group-heading h2{margin:0;color:#203d57;font-size:15px;font-weight:900;letter-spacing:-.2px}
+.admin-group-heading p{margin:3px 0 0;color:#718397;font-size:11px;line-height:1.4}
+.admin-module-group .admin-module-grid{gap:11px}
+.admin-module-group .admin-module-card{min-height:137px;border-radius:16px;padding:15px 14px;background:linear-gradient(145deg,#183a56,#10283e);box-shadow:0 4px 0 #0b1e30,0 9px 20px #17334d18,inset 0 1px #ffffff25}
+.admin-module-group .admin-module-card strong{font-size:13px;line-height:1.25}
+.admin-module-group .admin-module-card small{font-size:10px;line-height:1.45}
+.admin-module-group .admin-module-icon{width:43px;height:43px;border-radius:13px}
+.admin-module-group .admin-module-card:focus-visible{outline:3px solid #d5a448;outline-offset:3px}
+@media(max-width:390px){
+  .admin-module-groups{gap:19px}
+  .admin-group-heading{margin-bottom:10px}
+  .admin-module-group .admin-module-grid{gap:9px}
+  .admin-module-group .admin-module-card{min-height:132px;padding:13px 11px}
+  .admin-module-group .admin-module-card strong{font-size:11.5px}
+  .admin-module-group .admin-module-card small{font-size:9px}
+}
+@media(min-width:700px){
+  .admin-module-groups{gap:26px}
+  .admin-module-group .admin-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
