@@ -191,6 +191,7 @@ function playReservationCelebration() {
   speakReservationThanks();
 }
 
+// El tema se determina con la fecha local de Lima y se aplica también al panel administrativo.
 function getSeasonalTheme() {
   const { date } = getLimaDateTime(new Date());
   const month = Number(date.slice(5, 7));
