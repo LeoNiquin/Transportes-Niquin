@@ -8,7 +8,8 @@ import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
-import { auth, googleProvider, db } from "./lib/firebase";
+import { auth, googleProvider, db, firebaseApp } from "./lib/firebase";
+import { getMessaging, getToken, isSupported } from "firebase/messaging";
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight, Volume2, VolumeX } from "lucide-react";
 
@@ -320,6 +321,12 @@ export default function App() {
   const [fareMessage, setFareMessage] = useState("");
   const [fareSaving, setFareSaving] = useState(false);
   const [phone, setPhone] = useState("");
+  const [passengerPushStatus, setPassengerPushStatus] = useState("");
+  const [passengerPushSaving, setPassengerPushSaving] = useState(false);
+  const [stopNoticeDate, setStopNoticeDate] = useState(() => getLimaDateTime(new Date()).date);
+  const [stopNoticeDirection, setStopNoticeDirection] = useState<Direction>("ida");
+  const [stopNoticeFeedback, setStopNoticeFeedback] = useState("");
+  const [stopNoticeSaving, setStopNoticeSaving] = useState(false);
   const [bookingMessage, setBookingMessage] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
   const [reservationCelebration, setReservationCelebration] = useState(false);
@@ -886,6 +893,69 @@ export default function App() {
       setMyTripReservations(result.reservations);
     } catch (error) { setMyTripError(error instanceof Error ? error.message : "No se pudo consultar tu viaje. Intenta nuevamente."); }
     finally { setMyTripLoading(false); }
+  }
+
+
+  async function enablePassengerPush() {
+    if (!phone.trim() || !bookingDate) {
+      setPassengerPushStatus("Primero escribe tu celular y selecciona la fecha de tu viaje.");
+      return;
+    }
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      setPassengerPushStatus("Este navegador no admite notificaciones web. Puedes seguir reservando normalmente.");
+      return;
+    }
+    const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+    if (!workerUrl) {
+      setPassengerPushStatus("Los avisos todavía no están configurados. Intenta más tarde.");
+      return;
+    }
+    setPassengerPushSaving(true);
+    setPassengerPushStatus("");
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("No autorizaste las notificaciones. Puedes cambiarlo en los ajustes del navegador.");
+      if (!(await isSupported())) throw new Error("Este navegador no es compatible con Firebase Web Push.");
+      const swPath = `${import.meta.env.BASE_URL}firebase-messaging-sw.js`;
+      const registration = await navigator.serviceWorker.register(swPath);
+      await navigator.serviceWorker.ready;
+      const messaging = getMessaging(firebaseApp);
+      const token = await getToken(messaging, { vapidKey: "BIuT0Z3YqFVTMRDyrIjczQPPkQ49FuSfbuaSmebYjfDH6C8ER_oXSRCXSFYP0MSxzcRxK_TVkJ9aOqBvb2KBCLY", serviceWorkerRegistration: registration });
+      if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
+      const response = await fetch(workerUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "registerPassenger", token, phone: phone.trim(), origin, destination, date: bookingDate })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
+      setPassengerPushStatus("¡Avisos activados! Te notificaremos sobre tu recorrido.");
+    } catch (error) {
+      setPassengerPushStatus(error instanceof Error ? error.message : "No se pudieron activar los avisos.");
+    } finally {
+      setPassengerPushSaving(false);
+    }
+  }
+
+  async function sendStopNotice(stop: string) {
+    if (!authUser || authUser.uid !== ADMIN_UID) return;
+    setStopNoticeSaving(true);
+    setStopNoticeFeedback("");
+    try {
+      const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+      if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
+      const adminIdToken = await authUser.getIdToken();
+      const response = await fetch(workerUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sendStopNotice", adminIdToken, stop, date: stopNoticeDate, direction: stopNoticeDirection })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar el aviso.");
+      setStopNoticeFeedback(`Aviso enviado a ${result.sent} dispositivo(s) de pasajeros.${result.skipped ? ` ${result.skipped} no correspondían a este tramo o ya recibieron el aviso.` : ""}`);
+    } catch (error) {
+      setStopNoticeFeedback(error instanceof Error ? error.message : "No se pudo enviar el aviso.");
+    } finally {
+      setStopNoticeSaving(false);
+    }
   }
 
   async function submitBooking() {
@@ -1510,6 +1580,7 @@ export default function App() {
             <div className="admin-module-grid">
               <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas y pasajeros anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
               <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("avisos-viaje")}><span className="admin-module-icon"><Send size={25}/></span><strong>Avisos de viaje</strong><small>Notificar llegada a cada punto</small><ChevronRight size={17} className="module-arrow"/></button>
               <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("alertas")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Alertas inteligentes</strong><small>Salidas, pagos y asientos</small><ChevronRight size={17} className="module-arrow"/></button>
             </div>
           </section>
@@ -1567,6 +1638,22 @@ export default function App() {
             <p className="demo-note">Estas alertas se actualizan mientras la administración está abierta. Los avisos push de reservas nuevas siguen funcionando con la aplicación cerrada; para programar avisos de horario cuando la APK esté cerrada se necesita activar una tarea programada en Cloudflare.</p>
           </>;
         })()}
+      </section>
+
+      <section className="booking-card" style={{display: activeAdminSection === "avisos-viaje" ? "block" : "none"}}>
+        <div className="section-heading"><div><span className="step">12</span><h2><Send size={20}/> Avisos de viaje</h2></div><span className="muted">Notificaciones PWA</span></div>
+        <p className="demo-note">Selecciona la fecha y el sentido del viaje. Al tocar un punto, se avisará únicamente a los pasajeros que tengan activadas las notificaciones y cuyo trayecto incluya ese punto.</p>
+        <div className="cash-form-grid">
+          <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={stopNoticeDate} onChange={e=>setStopNoticeDate(e.target.value)}/></label>
+          <label className="passenger-field"><span>Sentido</span><select value={stopNoticeDirection} onChange={e=>setStopNoticeDirection(e.target.value as Direction)}><option value="ida">Ida · hacia Huamachuco</option><option value="vuelta">Retorno · desde Huamachuco</option></select></label>
+        </div>
+        <h3 className="departure-list-title">{stopNoticeDirection === "ida" ? "Turushmalca → Huamachuco" : "Huamachuco → Turushmalca"}</h3>
+        <div className="admin-actions" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9}}>
+          {(stopNoticeDirection === "ida" ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"] : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"]).map(stop=><button key={stop} type="button" className="small-action" disabled={stopNoticeSaving || !stopNoticeDate} onClick={()=>sendStopNotice(stop)}><MapPin size={15}/> Llegamos a {stop}</button>)}
+        </div>
+        {stopNoticeSaving && <p className="demo-note">Enviando notificaciones...</p>}
+        {stopNoticeFeedback && <p className="booking-feedback" role="status">{stopNoticeFeedback}</p>}
+        <p className="demo-note">Los avisos se envían a los celulares que hayan autorizado las notificaciones desde la página web. El sistema evita repetir el mismo aviso al mismo dispositivo para esa fecha.</p>
       </section>
       <section className="admin-intro" style={{display: activeAdminSection === "tarifas" ? "block" : "none"}}>
         <div className="eyebrow">PANEL DE CONTROL</div>
@@ -1920,7 +2007,8 @@ export default function App() {
         </> : <>
           <div className="booking-step-banner details-step-banner"><button className="booking-step-back" type="button" onClick={() => setBookingStep("seats")}><ArrowLeft size={17}/> Asientos</button><div><strong>Completa tu reserva</strong><small>Ya casi tienes tu viaje separado.</small></div><span className="booking-step-number">02</span></div>
           <div className="selected-seat-showcase"><span>ASIENTO{selectedSeats.length > 1 ? "S" : ""} SELECCIONADO{selectedSeats.length > 1 ? "S" : ""}</span><strong>{selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(" · ")}</strong><small>{origin} → {destination} · {bookingDate || "Fecha por confirmar"}</small></div>
-          <div className="booking-details-fields"><label className="passenger-field"><span>Nombre y apellido</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre completo" autoComplete="name"/></label><label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Tu número de celular" autoComplete="tel"/></label></div>
+          <div className="booking-details-fields"><label className="passenger-field"><span>Nombre y apellido</span><input value={passenger} onChange={e => setPassenger(e.target.value)} placeholder="Escribe tu nombre completo" autoComplete="name"/></label><label className="passenger-field phone-field"><span>Teléfono de contacto</span><input type="tel" value={phone} onChange={e => { setPhone(e.target.value); setPassengerPushStatus(""); }} placeholder="Tu número de celular" autoComplete="tel"/></label></div>
+          <div className="passenger-push-optin"><button type="button" className="small-action" onClick={enablePassengerPush} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
           <div className="selection-summary"><div><span>Asientos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total del viaje</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? "S/ " + (Number(currentFare) * selectedSeats.length).toFixed(2) : "Por confirmar"}</strong></div></div>
           <button className="booking-add-seat" type="button" onClick={() => setBookingStep("seats")}><PlusCircle size={17}/> Agregar otro asiento para mi familia</button>
           <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : "Confirmar reserva · " + selectedSeats.length + " asiento(s)"} <span>→</span></button>
