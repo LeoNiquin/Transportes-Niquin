@@ -13,6 +13,8 @@ import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updat
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight, Volume2, VolumeX } from "lucide-react";
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
+// Activar solo abriendo la web con ?modoPrueba=1. Simula la confirmación sin guardar en Firebase.
+const RESERVATION_TEST_MODE = new URLSearchParams(window.location.search).get("modoPrueba") === "1";
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
@@ -566,9 +568,13 @@ export default function App() {
   );
   // Si coinciden una ida para mañana y un retorno para hoy, se prioriza el retorno
   // durante su horario para que solo haya una modalidad visible a la vez.
-  const showIdaOption = hasIdaReservations && !hasReturnReservations;
-  const showReturnOption = hasReturnReservations;
-  const availableDepartures = routeDepartures.filter(item => isReservationWindowOpen(item.date));
+  const showIdaOption = RESERVATION_TEST_MODE
+    ? departures.some(item => item.active === true && routePairs.some(route => route.direction === "Ida" && route.origin === item.origin && route.destination === item.destination))
+    : hasIdaReservations && !hasReturnReservations;
+  const showReturnOption = RESERVATION_TEST_MODE
+    ? departures.some(item => item.active === true && routePairs.some(route => route.direction === "Retorno" && route.origin === item.origin && route.destination === item.destination))
+    : hasReturnReservations;
+  const availableDepartures = routeDepartures.filter(item => RESERVATION_TEST_MODE || isReservationWindowOpen(item.date));
   const nextPublishedDeparture = routeDepartures.find(item => item.date >= limaNow.date);
   const selectedDeparture = availableDepartures.find(item => item.date === date) || availableDepartures[0];
   const bookingDate = selectedDeparture?.date || date;
@@ -745,7 +751,7 @@ export default function App() {
       return;
     }
     const bookingCheckTime = getLimaDateTime(new Date());
-    if (!selectedDeparture || !isReservationWindowOpen(bookingDate, bookingCheckTime)) {
+    if (!selectedDeparture || (!RESERVATION_TEST_MODE && !isReservationWindowOpen(bookingDate, bookingCheckTime))) {
       alert(direction === "ida"
         ? "Las reservas de ida se pueden hacer desde el día anterior y cierran a las 5:00 a. m. del día de salida."
         : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 12:30 p. m. del día publicado.");
@@ -762,6 +768,23 @@ export default function App() {
     if (occupiedSeats.length) {
       setBookingMessage(`Los asientos ${occupiedSeats.join(", ")} ya fueron ocupados. Actualiza tu selección.`);
       setSelectedSeats(current => current.filter(seat => !occupiedSeats.includes(seat)));
+      return;
+    }
+    if (RESERVATION_TEST_MODE) {
+      const previewTickets = selectedSeats.map(seat => ({
+        id: `PRUEBA-${Date.now()}-${seat}`,
+        passenger: passenger.trim(), phone: phone.trim(), origin, destination,
+        route: `${origin} → ${destination}`, date: bookingDate, seat,
+        amount: Number(currentFare), paymentStatus: "unpaid", testMode: true
+      }));
+      setBookingTickets(previewTickets);
+      setBookingMessage("Modo prueba: se mostró la confirmación, pero NO se guardó ninguna reserva ni se ocupó ningún asiento.");
+      setReservationCelebration(true);
+      playReservationCelebration();
+      setSelectedSeats([]);
+      setPassenger("");
+      setPhone("");
+      setBookingStep("seats");
       return;
     }
     setBookingSaving(true);
@@ -1601,6 +1624,7 @@ export default function App() {
         {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-label={soundEnabled ? "Desactivar sonidos" : "Activar sonidos"} title={soundEnabled ? "Sonidos activados" : "Sonidos desactivados"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
+      {RESERVATION_TEST_MODE && <div role="status" style={{margin:"12px 16px",padding:"12px 16px",borderRadius:14,border:"1px solid #d5a84b",background:"#fff7df",color:"#704d12",fontWeight:800,textAlign:"center"}}>MODO PRUEBA ACTIVADO · Las confirmaciones son simuladas. No se guarda nada ni se bloquean asientos reales.</div>}
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <div className="seasonal-signature" aria-label="Transportes Niquin">
