@@ -691,8 +691,8 @@ export default function App() {
     try {
       await setDoc(doc(db, "departures", id), { origin: journeyOrigin, destination: journeyDestination, route: `${journeyOrigin} → ${journeyDestination}`, date: departureDate, time: isReturn ? "13:00" : "03:30", active: true, stops: isReturn ? ["Huamachuco", ...[...stops].reverse()] : [...stops, "Huamachuco"], updatedAt: serverTimestamp() });
       setDepartureMessage(isReturn
-        ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 15 asientos."
-        : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 15 asientos.");
+        ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 14 asientos."
+        : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 14 asientos.");
       setDepartureDate("");
     } catch (error) { setDepartureMessage(`No se pudo publicar la salida: ${(error as {code?:string}).code || "error"}.`); }
     finally { setDepartureSaving(false); }
@@ -1340,7 +1340,7 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:30 p. m.</p>
+        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 14 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:30 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
@@ -1364,7 +1364,7 @@ export default function App() {
           const paidTotal = paidRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
           const pendingTotal = Math.max(0, expectedTotal - paidTotal);
           const expenses = cashMovements.filter(item => item.date === adminAvailabilityDate && item.type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-          const freeSeats = Math.max(0, 15 - activeRows.length);
+          const freeSeats = Math.max(0, 14 - activeRows.length);
           return <>
             <div className="section-heading"><div><span className="step">10</span><h2><ShieldCheck size={20}/> Control de salida</h2></div><span className="muted">Antes de iniciar el viaje</span></div>
             <div className="cash-form-grid">
