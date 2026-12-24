@@ -1223,18 +1223,38 @@ export default function App() {
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
       <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
         <div className="admin-home-heading"><span className="eyebrow">CENTRO DE OPERACIONES</span><h1>Panel de <em>control</em></h1><p>Selecciona un módulo para administrar tu empresa.</p></div>
-        <div className="admin-module-grid">
-          <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("salidas")}><span className="admin-module-icon"><Route size={25}/></span><strong>Salidas y rutas</strong><small>Programar viajes y horarios</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("disponibilidad")}><span className="admin-module-icon"><BusFront size={25}/></span><strong>Asientos disponibles</strong><small>Ver los lugares libres por salida</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("control-salida")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Control de salida</strong><small>Abordaje, pagos y cierre del viaje</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-qr" onClick={() => { setScannedReservation(null); setScannerFeedback(""); setActiveAdminSection("scanner"); }}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Escanear boleto</strong><small>Verificar reserva y abordaje</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("alertas")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Alertas inteligentes</strong><small>Salidas, pagos y asientos</small><ChevronRight size={17} className="module-arrow"/></button>
-          <button className="admin-module-card module-qr" onClick={() => setActiveAdminSection("qr")}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Compartir por QR</strong><small>Acceso a reservas web</small><ChevronRight size={17} className="module-arrow"/></button>
+        <div className="admin-module-groups">
+          <section className="admin-module-group">
+            <div className="admin-group-heading"><span className="admin-group-mark"><Route size={16}/></span><div><h2>Operaciones</h2><p>Organiza los viajes y atiende a tus pasajeros.</p></div></div>
+            <div className="admin-module-grid">
+              <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("salidas")}><span className="admin-module-icon"><Route size={25}/></span><strong>Salidas y rutas</strong><small>Programar viajes y horarios</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-passengers" onClick={() => setActiveAdminSection("pasajeros")}><span className="admin-module-icon"><Users size={25}/></span><strong>Pasajeros y reservas</strong><small>Consultar y gestionar reservas</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("disponibilidad")}><span className="admin-module-icon"><BusFront size={25}/></span><strong>Asientos disponibles</strong><small>Ver lugares libres por salida</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("control-salida")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Control de salida</strong><small>Abordaje y cierre del viaje</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-qr" onClick={() => { setScannedReservation(null); setScannerFeedback(""); setActiveAdminSection("scanner"); }}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Escanear boleto</strong><small>Verificar reserva y abordaje</small><ChevronRight size={17} className="module-arrow"/></button>
+            </div>
+          </section>
+          <section className="admin-module-group">
+            <div className="admin-group-heading"><span className="admin-group-mark"><Wallet size={16}/></span><div><h2>Finanzas</h2><p>Controla tarifas, cobros, gastos e ingresos.</p></div></div>
+            <div className="admin-module-grid">
+              <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("caja")}><span className="admin-module-icon"><Banknote size={25}/></span><strong>Caja e ingresos</strong><small>Pagos, gastos y cierres</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-fares" onClick={() => setActiveAdminSection("tarifas")}><span className="admin-module-icon"><Tags size={25}/></span><strong>Tarifas</strong><small>Precios por recorrido</small><ChevronRight size={17} className="module-arrow"/></button>
+            </div>
+          </section>
+          <section className="admin-module-group">
+            <div className="admin-group-heading"><span className="admin-group-mark"><History size={16}/></span><div><h2>Seguimiento</h2><p>Consulta la actividad y los avisos del servicio.</p></div></div>
+            <div className="admin-module-grid">
+              <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas y pasajeros anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("alertas")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Alertas inteligentes</strong><small>Salidas, pagos y asientos</small><ChevronRight size={17} className="module-arrow"/></button>
+            </div>
+          </section>
+          <section className="admin-module-group">
+            <div className="admin-group-heading"><span className="admin-group-mark"><QrCode size={16}/></span><div><h2>Herramientas</h2><p>Accesos rápidos para compartir el servicio.</p></div></div>
+            <div className="admin-module-grid">
+              <button className="admin-module-card module-qr" onClick={() => setActiveAdminSection("qr")}><span className="admin-module-icon"><QrCode size={25}/></span><strong>Compartir por QR</strong><small>Acceso a reservas web</small><ChevronRight size={17} className="module-arrow"/></button>
+            </div>
+          </section>
         </div>
         <div className="admin-home-footer"><ShieldCheck size={16}/> Administración privada · Transportes Niquin</div>
       </section>
