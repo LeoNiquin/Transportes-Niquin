@@ -1640,29 +1640,22 @@ export default function App() {
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         {bookingStep === "seats" ? <>
-          <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">14 asientos</span></div>
+          <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">15 asientos</span></div>
           <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
           <div className="bus-layout passenger-floorplan">
-            <div className="floorplan-end floorplan-front"><span>FRENTE</span><small>PARABRISAS</small></div>
-            <div className="floorplan-grid">
-              <div className="floorplan-driver"><BusFront size={22}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
-              <div className="floorplan-seat fp-seat-01">{renderSeat(1, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-02">{renderSeat(2, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-03">{renderSeat(3, "CENTRO")}</div>
-              <div className="floorplan-seat fp-seat-04">{renderSeat(4, "PASILLO")}</div>
-              <div className="floorplan-seat fp-seat-05">{renderSeat(5, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-06">{renderSeat(6, "PASILLO")}</div>
-              <div className="floorplan-seat fp-seat-07">{renderSeat(7, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-08">{renderSeat(8, "PASILLO")}</div>
-              <div className="floorplan-seat fp-seat-09">{renderSeat(9, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-10">{renderSeat(10, "PASILLO")}</div>
-              <div className="floorplan-seat fp-seat-11">{renderSeat(11, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-12">{renderSeat(12, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-13">{renderSeat(13, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-14">{renderSeat(14, "VENTANA")}</div>
-              <div className="floorplan-seat fp-seat-15">{renderSeat(15, "VENTANA")}</div>
+            <div className="floorplan-end floorplan-front"><span>FRENTE DE LA COMBI</span><small>PARABRISAS</small></div>
+            <div className="floorplan-body">
+              <div className="floorplan-front-row">
+                <div className="floorplan-driver"><BusFront size={22}/><strong>CONDUCTOR</strong><small>No reservable</small></div>
+                <div className="floorplan-seat">{renderSeat(1, "VENTANA")}</div>
+                <div className="floorplan-seat">{renderSeat(2, "VENTANA")}</div>
+              </div>
+              <div className="floorplan-passenger-row"><span>FILA 1</span><div className="floorplan-seat-group">{renderSeat(3, "VENTANA")}{renderSeat(4, "CENTRO")}{renderSeat(5, "PASILLO")}</div></div>
+              <div className="floorplan-passenger-row"><span>FILA 2</span><div className="floorplan-seat-group">{renderSeat(6, "VENTANA")}{renderSeat(7, "CENTRO")}{renderSeat(8, "PASILLO")}</div></div>
+              <div className="floorplan-passenger-row"><span>FILA 3</span><div className="floorplan-seat-group">{renderSeat(9, "VENTANA")}{renderSeat(10, "CENTRO")}{renderSeat(11, "PASILLO")}</div></div>
+              <div className="floorplan-last-row"><span>ÚLTIMA FILA · 4 ASIENTOS</span><div className="floorplan-seat-group four">{renderSeat(12, "VENTANA")}{renderSeat(13, "CENTRO")}{renderSeat(14, "CENTRO")}{renderSeat(15, "VENTANA")}</div></div>
             </div>
-            <div className="floorplan-end floorplan-rear"><span>PARTE POSTERIOR</span><small>14 ASIENTOS</small></div>
+            <div className="floorplan-end floorplan-rear"><span>PARTE POSTERIOR</span><small>15 ASIENTOS DE PASAJEROS</small></div>
           </div>
           <p className="demo-note">Toca un asiento disponible. Si necesitas reservar varios para tu familia, podrás regresar y agregar más.</p>
         </> : <>
