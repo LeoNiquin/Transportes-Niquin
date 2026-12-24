@@ -879,7 +879,8 @@ export default function App() {
       const reservationRef = doc(db, "reservations", scannedReservation.id);
       const lockRef = scannedReservation.lockId ? doc(db, "seatLocks", scannedReservation.lockId) : null;
       if (scannedReservation.paymentStatus !== "paid") {
-        const movementRef = doc(collection(db, "cashMovements"));
+        // Comparte el mismo ID que el cobro manual para impedir ingresos duplicados.
+        const movementRef = doc(db, "cashMovements", `reservation-${scannedReservation.id}`);
         batch.set(movementRef, {
           type: "income", category: "Pasaje",
           description: `Cobro al abordar · ${scannedReservation.passenger} · ${scannedReservation.route} · Asiento ${scannedReservation.seat}`,
@@ -969,15 +970,18 @@ export default function App() {
   }
 
   async function registerReservationPayment(item: any) {
-    if (item.paymentStatus === "paid") return;
-    if (!window.confirm(`¿Confirmas que recibiste S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger} al abordar?`)) return;
+    if (item.paymentStatus === "paid" || item.status === "cancelled") return;
+    if (!window.confirm(`¿Confirmas que recibiste S/ ${Number(item.amount || 0).toFixed(2)} de ${item.passenger}? Se registrará el ingreso en caja y el viaje quedará marcado como realizado, sin necesidad de escanear el QR.`)) return;
     try {
-      const batch = writeBatch(db), movementRef = doc(collection(db, "cashMovements"));
+      const batch = writeBatch(db);
+      // ID estable por reserva: evita duplicar el ingreso si se repite la operación.
+      const movementRef = doc(db, "cashMovements", `reservation-${item.id}`);
       batch.set(movementRef, { type:"income", category:"Pasaje", description:`Cobro al abordar · ${item.passenger} · ${item.route} · Asiento ${item.seat}`, amount:Number(item.amount||0), date:limaNow.date, source:"reservation_payment", reservationId:item.id, passenger:item.passenger, route:item.route, seat:item.seat, createdAt:serverTimestamp(), createdBy:authUser?.uid||"" });
-      if (item.lockId) batch.update(doc(db,"seatLocks",item.lockId), { status:"confirmed", updatedAt:serverTimestamp() });
-      batch.update(doc(db,"reservations",item.id), { paymentStatus:"paid", status:"confirmed", paymentRecordedAt:serverTimestamp(), updatedAt:serverTimestamp() });
+      if (item.lockId) batch.update(doc(db,"seatLocks",item.lockId), { status:"confirmed", boardingStatus:"boarded", updatedAt:serverTimestamp() });
+      batch.update(doc(db,"reservations",item.id), { paymentStatus:"paid", status:"confirmed", paymentRecordedAt:serverTimestamp(), boardingStatus:"boarded", boardedAt:serverTimestamp(), boardedBy:authUser?.uid||"", updatedAt:serverTimestamp() });
       await batch.commit();
-    } catch { alert("No se pudo registrar el pago. Comprueba la conexión y los permisos."); }
+      alert("Pago ingresado a caja y viaje registrado correctamente. No fue necesario escanear el QR.");
+    } catch { alert("No se pudo registrar el pago y el viaje. Comprueba la conexión y los permisos."); }
   }
 
   async function markReservationTraveled(item: any) {
@@ -1330,7 +1334,7 @@ export default function App() {
           <p>{item.phone} · Tarifa: S/ {Number(item.amount || 0).toFixed(2)} · {item.paymentStatus === "paid" ? "PAGADO" : "PENDIENTE · PAGA AL ABORDAR"}</p>
           <div className="admin-actions">
             {item.status !== "cancelled" && <button className="small-action" onClick={() => downloadReservationTicket(item)}><QrCode size={14}/> Generar / descargar boleta</button>}
-            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar al abordar</button>}{item.paymentStatus === "paid" && item.boardingStatus !== "boarded" && <button className="small-action" onClick={() => markReservationTraveled(item)}>Registrar viaje realizado</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
+            {item.paymentStatus !== "paid" && <button className="small-action" onClick={() => registerReservationPayment(item)}>Cobrar y registrar viaje (sin QR)</button>}{item.paymentStatus === "paid" && item.boardingStatus !== "boarded" && <button className="small-action" onClick={() => markReservationTraveled(item)}>Registrar viaje realizado</button>}<button className="small-action" onClick={() => changeReservationStatus(item, "confirmed")}>Confirmar asiento</button>
             <button className="small-action secondary" onClick={() => changeReservationStatus(item, "in_process")}>En proceso</button>
             <button className="small-action danger" onClick={() => changeReservationStatus(item, "cancelled")}>Cancelar y liberar</button>
             <button className="small-action danger" onClick={() => deleteReservation(item)}>Eliminar reserva</button>
