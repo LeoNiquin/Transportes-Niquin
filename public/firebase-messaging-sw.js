@@ -17,8 +17,8 @@ messaging.onBackgroundMessage((payload) => {
   const title = data.title || "Transportes Niquin";
   const options = {
     body: data.body || "Tienes una actualización sobre tu viaje.",
-    icon: "/niquin-icon.svg",
-    badge: "/niquin-icon.svg",
+    icon: new URL("niquin-icon.svg", self.registration.scope).toString(),
+    badge: new URL("niquin-icon.svg", self.registration.scope).toString(),
     tag: "niquin-viaje-" + (data.date || "") + "-" + (data.stop || "aviso"),
     data: { url: self.location.origin + self.registration.scope }
   };
