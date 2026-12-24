@@ -1743,3 +1743,40 @@ body[data-season="christmas"] .passenger-app .passenger-booking-card .selected-s
 body[data-season="christmas"] .passenger-app .passenger-booking-card .selected-seat-showcase>strong {
   color:#173a55!important;-webkit-text-fill-color:#173a55!important;
 }
+
+
+/* AJUSTE INTEGRAL DE LEGIBILIDAD — encabezado de ruta y bienvenida */
+body[data-season="christmas"] .passenger-app .passenger-booking-card .section-heading .muted,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .section-heading h2,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .field-grid label>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .date-field>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .direction-switch button:not(.active),
+body[data-season="christmas"] .passenger-app .passenger-booking-card .swap,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display :is(span,strong),
+body[data-season="christmas"] .passenger-app .passenger-booking-card .demo-note {
+  color:#18364f!important;-webkit-text-fill-color:#18364f!important;text-shadow:none!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .field-grid select {
+  color:#172f45!important;-webkit-text-fill-color:#172f45!important;background:#fff!important;border:1px solid #d5e0e8!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .direction-switch {background:#edf2f6!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .direction-switch button.active {
+  background:#173b57!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .date-field>span {
+  color:#243f57!important;-webkit-text-fill-color:#243f57!important;font-weight:800!important;
+}
+/* La cita bíblica vive en una tarjeta azul: recupera blanco y dorado aunque el contenedor sea claro */
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture p {
+  color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 3px 15px #000b!important;
+}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture strong,
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-ornament {
+  color:#f5cc70!important;-webkit-text-fill-color:#f5cc70!important;
+}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-subtitle {
+  color:#d5e3ef!important;-webkit-text-fill-color:#d5e3ef!important;
+}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture {
+  background:linear-gradient(145deg,#0c2139,#183b5c)!important;border:1px solid #e6c875!important;
+}
