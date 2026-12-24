@@ -761,7 +761,7 @@ export default function App() {
       alert("Este trayecto todavía no tiene una tarifa configurada. Comunícate con la empresa.");
       return;
     }
-    const occupiedSeats = selectedSeats.filter(seat => {
+    const occupiedSeats = RESERVATION_TEST_MODE ? [] : selectedSeats.filter(seat => {
       const lockId = `${tripKey}-seat-${seat}`;
       return seatLocks[lockId] || findJourneySeatLock(seat, bookingDate, origin, destination);
     });
@@ -1227,7 +1227,7 @@ export default function App() {
 
   const renderSeat = (n: number, position: string) => {
     const lockId = `${tripKey}-seat-${n}`;
-    const lock = seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination);
+    const lock = RESERVATION_TEST_MODE ? null : (seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination));
     const blocked = !!lock;
     return <button
       type="button"
