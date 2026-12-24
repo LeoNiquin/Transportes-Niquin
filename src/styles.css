@@ -598,3 +598,64 @@ body[data-season="halloween"] .continue-button,body[data-season="halloween"] .we
 body[data-season="halloween"] .booking-card:after{content:"✦  🎃  ✦  🦇";position:absolute;top:8px;right:12px;letter-spacing:5px;pointer-events:none}
 body[data-season="christmas"] .welcome-screen,body[data-season="new-year"] .welcome-screen,body[data-season="valentines"] .welcome-screen,body[data-season="patrias"] .welcome-screen,body[data-season="halloween"] .welcome-screen{filter:saturate(1.12)}
 @media(prefers-reduced-motion:reduce){body[data-season] *{animation-duration:.01ms!important}}
+
+
+/* Identidad estacional premium: movimiento suave, profundidad 3D y brillo elegante */
+.seasonal-signature{
+  display:inline-flex;align-items:center;gap:9px;margin:0 0 16px;padding:9px 15px;
+  border:1px solid rgba(230,198,125,.42);border-radius:999px;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.045));
+  color:#f5dfaa;font-size:10px;font-weight:900;letter-spacing:1.65px;
+  box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter:blur(12px);transform:translateZ(0);animation:seasonBadgeIn .8s cubic-bezier(.2,.8,.2,1) both;
+}
+.seasonal-signature-icon{font-size:17px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));animation:seasonIconFloat 3.4s ease-in-out infinite}
+.seasonal-signature-spark{font-size:17px;opacity:.9;animation:seasonSparkle 2.6s ease-in-out infinite}
+.seasonal-date-card{
+  position:relative;isolation:isolate;overflow:hidden;transform:perspective(900px) rotateX(2deg) translateZ(0);
+  transform-style:preserve-3d;border:1px solid rgba(228,197,126,.55)!important;
+  border-radius:20px!important;padding:19px 20px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(245,239,222,.94))!important;
+  box-shadow:0 15px 30px rgba(5,15,25,.2),0 5px 0 rgba(12,26,38,.12),inset 0 1px 0 #fff!important;
+  animation:seasonDateReveal .85s cubic-bezier(.2,.8,.2,1) both,seasonDateFloat 5.5s ease-in-out 1s infinite;
+}
+.seasonal-date-card:before{
+  content:"✦";position:absolute;z-index:-1;right:17px;top:-24px;font-size:104px;line-height:1;
+  opacity:.09;transform:rotate(15deg);text-shadow:0 5px 12px currentColor;animation:seasonWatermark 8s ease-in-out infinite;
+}
+.seasonal-date-card:after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 15%,rgba(255,255,255,.58) 42%,transparent 62%);
+  transform:translateX(-130%);animation:seasonSheen 6.5s ease-in-out 1.2s infinite;
+}
+.seasonal-date-card>*{position:relative;z-index:1}
+.seasonal-date-card .departure-notice-kicker{letter-spacing:1.7px;font-weight:900}
+.seasonal-date-card strong{display:block;margin:6px 0;font-size:clamp(27px,7vw,36px);font-weight:950;letter-spacing:-1.2px;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+.seasonal-date-card b{display:block;font-size:13px}
+.seasonal-date-card small{display:block;margin-top:7px}
+body[data-season="christmas"] .seasonal-signature{color:#ffe9ad;border-color:#e9c96c88;background:linear-gradient(135deg,#1d684dcc,#123b34dd)}
+body[data-season="christmas"] .seasonal-date-card{background:linear-gradient(145deg,#fff9e9,#e4f3e9)!important;color:#174532}
+body[data-season="christmas"] .seasonal-date-card:before{content:"❄"}
+body[data-season="new-year"] .seasonal-signature{color:#ffedb0;background:linear-gradient(135deg,#55417ddd,#202c58dd)}
+body[data-season="new-year"] .seasonal-date-card{background:linear-gradient(145deg,#fffbea,#ece8ff)!important;color:#29244e}
+body[data-season="new-year"] .seasonal-date-card:before{content:"✧"}
+body[data-season="valentines"] .seasonal-signature{color:#ffe0ed;background:linear-gradient(135deg,#9e426cdd,#512b50dd)}
+body[data-season="valentines"] .seasonal-date-card{background:linear-gradient(145deg,#fff6fa,#ffe3ee)!important;color:#7b2d54}
+body[data-season="valentines"] .seasonal-date-card:before{content:"♡"}
+body[data-season="patrias"] .seasonal-signature{color:#fff;background:linear-gradient(110deg,#b51f32dd,#fff2f2dd);text-shadow:0 1px 2px #721a28}
+body[data-season="patrias"] .seasonal-date-card{background:linear-gradient(145deg,#fff,#ffe9eb)!important;color:#8e1d2b}
+body[data-season="patrias"] .seasonal-date-card:before{content:"🇵🇪"}
+body[data-season="halloween"] .seasonal-signature{color:#ffdcad;background:linear-gradient(135deg,#713b86dd,#332047dd)}
+body[data-season="halloween"] .seasonal-date-card{background:linear-gradient(145deg,#fff8ef,#f1e6ff)!important;color:#633a78}
+body[data-season="halloween"] .seasonal-date-card:before{content:"🎃"}
+body[data-season="default"] .seasonal-signature{color:#f4e2b5}
+body[data-season="default"] .seasonal-date-card{background:linear-gradient(145deg,#fff,#edf3f8)!important;color:#173451}
+@keyframes seasonBadgeIn{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes seasonIconFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-4px) rotate(5deg)}}
+@keyframes seasonSparkle{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(90deg)}}
+@keyframes seasonDateReveal{from{opacity:0;transform:perspective(900px) rotateX(12deg) translateY(16px)}to{opacity:1;transform:perspective(900px) rotateX(2deg) translateY(0)}}
+@keyframes seasonDateFloat{0%,100%{box-shadow:0 15px 30px rgba(5,15,25,.2),0 5px 0 rgba(12,26,38,.12),inset 0 1px 0 #fff}50%{box-shadow:0 20px 36px rgba(5,15,25,.24),0 7px 0 rgba(12,26,38,.1),inset 0 1px 0 #fff}}
+@keyframes seasonWatermark{0%,100%{transform:translateY(0) rotate(12deg) scale(1)}50%{transform:translateY(8px) rotate(24deg) scale(1.08)}}
+@keyframes seasonSheen{0%,65%,100%{transform:translateX(-130%)}82%{transform:translateX(130%)}}
+@media(max-width:480px){.seasonal-signature{font-size:9px;letter-spacing:1.1px;padding:8px 12px}.seasonal-date-card{padding:16px!important;border-radius:17px!important}}
+@media(prefers-reduced-motion:reduce){.seasonal-signature,.seasonal-signature-icon,.seasonal-signature-spark,.seasonal-date-card,.seasonal-date-card:before,.seasonal-date-card:after{animation:none!important;transition:none!important}}
