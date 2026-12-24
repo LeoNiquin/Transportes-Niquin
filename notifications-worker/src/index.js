@@ -64,7 +64,7 @@ export default {
       // El Worker usa la cuenta de servicio; Firestore nunca expone la colección públicamente.
       if (body.action === "lookupReservation") {
         const reservationId = typeof body.reservationId === "string" ? body.reservationId.trim() : "";
-        const phone = typeof body.phone === "string" ? body.phone.replace(/\\D/g, "") : "";
+        const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
         if (!/^[A-Za-z0-9_-]{15,40}$/.test(reservationId) || phone.length < 6 || phone.length > 15) {
           return new Response(JSON.stringify({ error: "Ingresa un código y teléfono válidos." }), { status: 400, headers: corsHeaders });
         }
@@ -84,7 +84,7 @@ export default {
         const document = await response.json();
         if (!response.ok) throw new Error("No se pudo consultar la reserva.");
         const fields = document.fields || {};
-        const storedPhone = stringField(fields.phone).replace(/\\D/g, "");
+        const storedPhone = stringField(fields.phone).replace(/\D/g, "");
         if (!storedPhone || storedPhone !== phone || stringField(fields.status) === "cancelled") {
           return new Response(JSON.stringify({ error: "No encontramos una reserva con esos datos. Revisa tu código y teléfono." }), { status: 404, headers: corsHeaders });
         }
