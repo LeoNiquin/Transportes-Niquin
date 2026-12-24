@@ -1,9 +1,18 @@
 {
   "name": "Transportes Niquin",
-  "short_name": "Transportes Niquin",
+  "short_name": "Niquin",
+  "description": "Reserva tu asiento y viaja con Transportes Niquin.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3f6fa",
-  "theme_color": "#10243a",
-  "lang": "es-PE"
+  "background_color": "#0b1b2a",
+  "theme_color": "#0b1b2a",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "/niquin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
