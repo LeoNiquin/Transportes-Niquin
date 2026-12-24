@@ -2621,3 +2621,25 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
     display: none !important;
   }
 }
+
+
+/* Avisos PWA para pasajeros */
+.passenger-push-optin {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent, #d7a84b) 42%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(20, 45, 68, .08), rgba(215, 168, 75, .10));
+}
+.passenger-push-optin .small-action {
+  justify-self: start;
+  min-height: 42px;
+  font-weight: 800;
+}
+.passenger-push-optin small {
+  line-height: 1.45;
+  color: var(--text-secondary, #536273);
+}
+.passenger-push-optin .booking-feedback { margin: 2px 0 0; }
