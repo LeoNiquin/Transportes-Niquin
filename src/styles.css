@@ -1833,3 +1833,46 @@ body[data-season="christmas"] .passenger-app .passenger-booking-card .direction-
   background:linear-gradient(135deg,#244f70,#102b43)!important;
   color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
+
+/* CONTRASTE FINAL NAVIDAD: panel oscuro, letras claras y campos legibles */
+body[data-season="christmas"] .passenger-app .passenger-booking-card{background:linear-gradient(145deg,#10283f 0%,#183d59 52%,#0c2035 100%)!important;color:#f7faff!important;border:1px solid #d9b765!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .section-heading h2,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .section-heading .muted,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .field-grid>label>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .date-field>span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .swap,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-heading,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-heading *,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-progress-step b,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-count{color:#f5f8fc!important;-webkit-text-fill-color:#f5f8fc!important;text-shadow:0 1px 5px #06182b80!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card{background:linear-gradient(135deg,#091c30 0%,#173c5a 52%,#0b2239 100%)!important;border:1px solid #edc96e!important;color:#fff!important;box-shadow:0 5px 0 #061525,0 12px 24px #06152570,inset 0 1px #ffffff25!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card .departure-notice-kicker,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card b{color:#ffdc87!important;-webkit-text-fill-color:#ffdc87!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card strong{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .departure-notice-card small{color:#e0eaf3!important;-webkit-text-fill-color:#e0eaf3!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .field-grid select,
+body[data-season="christmas"] .passenger-app .passenger-booking-card input,
+body[data-season="christmas"] .passenger-app .passenger-booking-card textarea{background:#fff!important;color:#172f45!important;-webkit-text-fill-color:#172f45!important;border:1px solid #cbd9e4!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-legend,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .bus-layout,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-banner,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selection-summary{background:linear-gradient(145deg,#fbfdff 0%,#eaf1f6 100%)!important;border-color:#d5e0e8!important}
+body[data-season="christmas"] .passenger-app .passenger-booking-card .fare-display *,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .seat-legend span,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .booking-step-banner *,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .selection-summary *,
+body[data-season="christmas"] .passenger-app .passenger-booking-card .demo-note{color:#18364f!important;-webkit-text-fill-color:#18364f!important;text-shadow:none!important}
+body[data-season="christmas"] .welcome-screen .welcome-top,
+body[data-season="christmas"] .welcome-screen .welcome-top strong,
+body[data-season="christmas"] .welcome-screen .welcome-top small{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body[data-season="christmas"] .welcome-screen .welcome-content{background:linear-gradient(155deg,#fff 0%,#f4f7fa 100%)!important;color:#17334d!important}
+body[data-season="christmas"] .welcome-screen .welcome-content h1,
+body[data-season="christmas"] .welcome-screen .welcome-content h1 em{color:#142b42!important;-webkit-text-fill-color:#142b42!important}
+body[data-season="christmas"] .welcome-screen .welcome-content>p,
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-thanks{color:#435b72!important;-webkit-text-fill-color:#435b72!important}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture{background:linear-gradient(145deg,#091c30 0%,#173c5a 58%,#10283f 100%)!important;border:1px solid #edc96e!important}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture p{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture strong,
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-ornament{color:#ffdc87!important;-webkit-text-fill-color:#ffdc87!important}
+body[data-season="christmas"] .welcome-screen .welcome-content .welcome-scripture .scripture-subtitle{color:#e0eaf3!important;-webkit-text-fill-color:#e0eaf3!important}
