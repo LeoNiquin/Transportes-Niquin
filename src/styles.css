@@ -1071,3 +1071,19 @@ body[data-season="padres"] .seasonal-date-card:before{content:"⭐"}
  .reservation-celebration h2,
  .reservation-celebration .digital-ticket-preview{animation:none!important}
 }
+
+
+/* Insignia estacional automática para la identidad visual en APK y web. */
+.brand-mark,.welcome-logo{position:relative;overflow:visible}
+.seasonal-brand-badge{position:absolute;right:-7px;top:-8px;z-index:3;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border:1.5px solid #fff;border-radius:50%;background:linear-gradient(145deg,#f7d98d,#d6a33c);color:#172b40;font-size:12px;line-height:1;box-shadow:0 2px 8px #07182755;animation:seasonIconFloat 3.4s ease-in-out infinite}
+.welcome-logo .seasonal-brand-badge{right:-6px;top:-7px}
+body[data-season="christmas"] .seasonal-brand-badge{background:linear-gradient(145deg,#fff0b8,#bd3045);color:#fff}
+body[data-season="new-year"] .seasonal-brand-badge{background:linear-gradient(145deg,#fff0ae,#bda0ff);color:#282044}
+body[data-season="valentines"],body[data-season="madres"]{--season-badge-bg:#e879a3}
+body[data-season="valentines"] .seasonal-brand-badge,body[data-season="madres"] .seasonal-brand-badge{background:linear-gradient(145deg,#ffd9e8,#d94f87);color:#70284b}
+body[data-season="patrias"] .seasonal-brand-badge{background:linear-gradient(90deg,#c6283b 0 50%,#fff 50%);color:#9e1d2c}
+body[data-season="halloween"] .seasonal-brand-badge{background:linear-gradient(145deg,#ffbd73,#783b9b);color:#fff}
+body[data-season="carnaval"] .seasonal-brand-badge{background:linear-gradient(145deg,#f5a3c3,#e9bc53);color:#43245c}
+body[data-season="semana-santa"] .seasonal-brand-badge{background:linear-gradient(145deg,#e8d7b5,#80684c);color:#fff}
+body[data-season="padres"] .seasonal-brand-badge{background:linear-gradient(145deg,#b9e5f5,#356f91);color:#17364d}
+@media(prefers-reduced-motion:reduce){.seasonal-brand-badge{animation:none!important}}
