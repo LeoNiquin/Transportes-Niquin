@@ -1934,3 +1934,87 @@ body[data-season="christmas"] .passenger-app .hero .hero-route .route-line {
     50%{box-shadow:0 8px 28px rgba(4,18,32,.28),0 0 16px rgba(231,194,111,.2),inset 0 1px rgba(255,255,255,.2)}
   }
 }
+
+
+/* DETALLES PREMIUM DE INTERACCIÓN — navegación, plano de asientos y selección */
+.passenger-app .passenger-quick-nav button{
+  position:relative;overflow:hidden;
+  border-color:rgba(190,157,96,.34);
+  background:linear-gradient(145deg,#fff 0%,#f5f8fb 62%,#eaf0f5 100%);
+  box-shadow:0 4px 0 #d9e2e9,0 10px 22px rgba(12,35,54,.09),inset 0 1px #fff;
+}
+.passenger-app .passenger-quick-nav button:before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,transparent,#d7ae61,transparent);opacity:.9;
+}
+.passenger-app .passenger-quick-nav button>span{
+  background:linear-gradient(145deg,#285775,#102d47);
+  color:#ffdc91;border:1px solid rgba(225,190,115,.5);
+  box-shadow:0 4px 10px rgba(9,32,51,.18),inset 0 1px rgba(255,255,255,.2);
+}
+.passenger-app .passenger-quick-nav button b{color:#18364f}
+.passenger-app .passenger-quick-nav button small{color:#647b8e}
+.passenger-app .passenger-quick-nav button:focus-visible,
+.passenger-app .passenger-my-trip-option>summary:focus-visible{
+  outline:3px solid #d6ad61;outline-offset:3px;
+}
+.passenger-app .passenger-my-trip-option{
+  border-color:rgba(190,151,79,.55);
+  background:linear-gradient(120deg,#fff 0%,#f7f9fb 58%,#f3ecdf 100%);
+  box-shadow:0 5px 0 rgba(205,190,161,.48),0 13px 26px rgba(12,35,54,.09),inset 0 1px #fff;
+}
+.passenger-app .passenger-my-trip-option>summary{min-height:66px}
+.passenger-app .my-trip-option-icon{
+  background:linear-gradient(145deg,#f8edcf,#e8d3a0);
+  color:#76521c;border:1px solid #dfc58d;
+  box-shadow:0 3px 8px rgba(116,82,28,.12);
+}
+.passenger-app .passenger-floorplan{
+  border-color:#c9d6df;
+  box-shadow:inset 0 1px #fff,0 5px 0 #cbd6de,0 16px 30px rgba(9,31,49,.13);
+}
+.passenger-app .passenger-floorplan .floorplan-grid{
+  border-color:#aebfcb;
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.72),0 5px 14px rgba(15,42,62,.08);
+}
+.passenger-app .selected-seat-showcase{
+  position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,#fff9e9 0%,#f5ead0 62%,#e9d9b6 100%);
+  border-color:#d8bd7e;
+  box-shadow:inset 0 1px #fff,0 5px 0 #dfcfaa,0 14px 26px rgba(88,62,20,.13);
+}
+.passenger-app .selected-seat-showcase:before{
+  content:"";position:absolute;left:18%;right:18%;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,#c99b45,transparent);
+}
+.passenger-app .booking-details-fields .passenger-field input{
+  border-radius:13px;box-shadow:inset 0 1px 2px rgba(17,43,62,.05),0 2px 6px rgba(17,43,62,.04);
+}
+.passenger-app .booking-details-fields .passenger-field input:focus{
+  outline:none;border-color:#c99a45!important;
+  box-shadow:0 0 0 3px rgba(201,154,69,.2),0 5px 14px rgba(17,43,62,.08);
+}
+.passenger-app .digital-ticket-preview{
+  border-color:#d9bd7c;
+  box-shadow:0 6px 0 #d7c49d,0 16px 30px rgba(7,26,44,.2),inset 0 1px #fff;
+}
+.passenger-app .digital-ticket-download{
+  background:linear-gradient(110deg,#102b43 0%,#285b78 58%,#173b57 100%);
+  border:1px solid rgba(224,190,119,.72);
+  box-shadow:0 4px 0 #0b2135,0 8px 16px rgba(9,32,51,.18),inset 0 1px rgba(255,255,255,.18);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.passenger-app .digital-ticket-download:focus-visible{
+  outline:3px solid #d6ad61;outline-offset:3px;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .passenger-app .passenger-quick-nav button:hover{
+    transform:translateY(-3px);
+    box-shadow:0 7px 0 #d9e2e9,0 15px 26px rgba(12,35,54,.13);
+  }
+  .passenger-app .digital-ticket-download:hover{filter:brightness(1.08);transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .passenger-app .passenger-quick-nav button,
+  .passenger-app .digital-ticket-download{transition:none!important;animation:none!important}
+}
