@@ -1297,8 +1297,14 @@ export default function App() {
           const expense=today.filter(item=>item.type==="expense").reduce((n,item)=>n+Number(item.amount||0),0);
           const allIncome=cashMovements.filter(item=>item.type==="income").reduce((n,item)=>n+Number(item.amount||0),0);
           const allExpense=cashMovements.filter(item=>item.type==="expense").reduce((n,item)=>n+Number(item.amount||0),0);
+          // Las reservas sin pago se muestran como cuentas por cobrar, nunca como efectivo recibido.
+          const pendingReservations=adminReservations.filter(item=>item.paymentStatus!=="paid" && item.status!=="cancelled");
+          const pendingReservationsTotal=pendingReservations.reduce((n,item)=>n+Number(item.amount||0),0);
           return <>
-            <div className="cash-summary-grid"><article><span>Ingresos de hoy</span><strong>S/ {income.toFixed(2)}</strong></article><article><span>Egresos de hoy</span><strong>S/ {expense.toFixed(2)}</strong></article><article><span>Saldo de hoy</span><strong>S/ {(income-expense).toFixed(2)}</strong></article><article><span>Saldo acumulado</span><strong>S/ {(allIncome-allExpense).toFixed(2)}</strong></article></div>
+            <div className="cash-summary-grid"><article><span>Ingresos de hoy</span><strong>S/ {income.toFixed(2)}</strong></article><article><span>Egresos de hoy</span><strong>S/ {expense.toFixed(2)}</strong></article><article><span>Saldo de hoy</span><strong>S/ {(income-expense).toFixed(2)}</strong></article><article><span>Saldo acumulado</span><strong>S/ {(allIncome-allExpense).toFixed(2)}</strong></article><article><span>Reservas por cobrar</span><strong>S/ {pendingReservationsTotal.toFixed(2)}</strong><small>{pendingReservations.length} asiento(s) pendientes</small></article></div>
+            <div className="cash-subpanel"><h3><Users size={17}/> Reservas por cobrar</h3><p className="demo-note">Todas las reservas reales aparecen aquí desde que se separan. Cuando registres el cobro por QR o manualmente, desaparecerán de pendientes y el importe pasará a ingresos reales. Las reservas canceladas no se cuentan.</p>
+              {pendingReservations.length===0?<p className="demo-note">No hay reservas pendientes de cobro.</p>:pendingReservations.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).map(item=><article className="cash-movement-row" key={item.id}><div><strong>{item.passenger||"Pasajero"} · Asiento {item.seat}</strong><span>{item.route} · Viaje: {item.date} · Pendiente de pago</span></div><b className="cash-positive">S/ {Number(item.amount||0).toFixed(2)}</b></article>)}
+            </div>
             <div className="cash-subpanel"><h3><PlusCircle size={17}/> Registrar ingreso o egreso</h3>
               <div className="cash-form-grid">
                 <label className="passenger-field"><span>Movimiento</span><select value={cashType} onChange={e=>{const v=e.target.value as "income"|"expense";setCashType(v);setCashCategory(v==="income"?"Otros ingresos":"Combustible");}}><option value="income">Ingreso</option><option value="expense">Egreso</option></select></label>
