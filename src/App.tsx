@@ -210,23 +210,29 @@ async function speakScannerMessage(message: string, profile: ScannerVoiceProfile
     } catch {}
   }
 }
-let departureNoticeAudioContext: AudioContext | null = null;
+let departureNoticeAudio: HTMLAudioElement | null = null;
+
+function getDepartureNoticeAudio() {
+  if (!departureNoticeAudio) {
+    departureNoticeAudio = new Audio(`${import.meta.env.BASE_URL}niquin-claxon.mp3`);
+    departureNoticeAudio.preload = "auto";
+    departureNoticeAudio.volume = 1;
+  }
+  return departureNoticeAudio;
+}
 
 function unlockDepartureNoticeAudio() {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!departureNoticeAudioContext || departureNoticeAudioContext.state === "closed") {
-      departureNoticeAudioContext = new AudioCtx();
-    }
-    const audio = departureNoticeAudioContext;
-    // Se desbloquea durante el toque del usuario para que Chrome permita el claxon después.
-    if (audio.state === "suspended") void audio.resume();
-    const silentBuffer = audio.createBuffer(1, 1, audio.sampleRate);
-    const source = audio.createBufferSource();
-    source.buffer = silentBuffer;
-    source.connect(audio.destination);
-    source.start();
+    const audio = getDepartureNoticeAudio();
+    audio.muted = true;
+    void audio.play().then(() => {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }).catch(error => {
+      audio.muted = false;
+      console.info("El navegador aún no permite preparar el claxon", error);
+    });
   } catch (error) {
     console.info("No se pudo preparar el audio del claxon", error);
   }
@@ -234,43 +240,14 @@ function unlockDepartureNoticeAudio() {
 
 function playDepartureNoticeSound() {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!departureNoticeAudioContext || departureNoticeAudioContext.state === "closed") {
-      departureNoticeAudioContext = new AudioCtx();
-    }
-    const audio = departureNoticeAudioContext;
-    const honk = () => {
-      // Doble claxon grave y potente de la combi.
-      [0, 0.48].forEach(offset => {
-        const startAt = audio.currentTime + offset;
-        [294, 370, 440, 554].forEach((frequency, toneIndex) => {
-          const oscillator = audio.createOscillator();
-          const gain = audio.createGain();
-          oscillator.type = toneIndex === 3 ? "square" : "sawtooth";
-          oscillator.frequency.setValueAtTime(frequency, startAt);
-          oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.91, startAt + 0.32);
-          const peak = toneIndex === 3 ? 0.12 : 0.20;
-          gain.gain.setValueAtTime(0.0001, startAt);
-          gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.035);
-          gain.gain.setValueAtTime(peak, startAt + 0.23);
-          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.36);
-          oscillator.connect(gain);
-          gain.connect(audio.destination);
-          oscillator.start(startAt);
-          oscillator.stop(startAt + 0.38);
-        });
-      });
-    };
-    if (audio.state === "suspended") {
-      void audio.resume().then(honk).catch(error => {
-        console.info("No se pudo activar el audio del claxon", error);
-      });
-    } else {
-      honk();
-    }
+    const audio = getDepartureNoticeAudio();
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch(error => {
+      console.info("Claxon real de aviso no disponible", error);
+    });
   } catch (error) {
-    console.info("Claxon de aviso no disponible", error);
+    console.info("Claxon real de aviso no disponible", error);
   }
 }
 function playReservationCelebration() {
@@ -1990,7 +1967,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
-        {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => { if (soundEnabled && (!departureNoticeAudioContext || departureNoticeAudioContext.state !== "running")) { unlockDepartureNoticeAudio(); return; } if (!soundEnabled) unlockDepartureNoticeAudio(); setSoundEnabled(value => !value); }} aria-label={soundEnabled ? "Activar o silenciar sonidos" : "Activar sonidos"} title={soundEnabled ? "Toca para preparar el claxon; toca otra vez para silenciar" : "Activar sonidos"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
+        {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => { if (!soundEnabled) unlockDepartureNoticeAudio(); else if (departureNoticeAudio) { departureNoticeAudio.pause(); departureNoticeAudio.currentTime = 0; } setSoundEnabled(value => !value); }} aria-label={soundEnabled ? "Desactivar sonidos" : "Activar sonidos"} title={soundEnabled ? "Sonidos activados" : "Activar sonidos"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       {RESERVATION_TEST_MODE && <div role="status" style={{margin:"12px 16px",padding:"12px 16px",borderRadius:14,border:"1px solid #d5a84b",background:"#fff7df",color:"#704d12",fontWeight:800,textAlign:"center"}}>MODO PRUEBA ACTIVADO · Las confirmaciones son simuladas. No se guarda nada ni se bloquean asientos reales.</div>}
