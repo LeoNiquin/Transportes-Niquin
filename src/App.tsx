@@ -584,7 +584,6 @@ export default function App() {
           importance: 5,
           sound: "default",
           vibration: true,
-          vibrationPattern: [0, 250]
         });
         const permission = await PushNotifications.checkPermissions();
         const result = permission.receive === "granted"
