@@ -979,7 +979,10 @@ export default function App() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar el aviso.");
-      setStopNoticeFeedback(`Aviso enviado a ${result.sent} dispositivo(s) de pasajeros.${result.skipped ? ` ${result.skipped} no correspondían a este tramo o ya recibieron el aviso.` : ""}`);
+      const errorDetails = Array.isArray(result.errors) && result.errors.length
+        ? " Errores de Firebase: " + result.errors.map((item: any) => typeof item === "string" ? item : item?.error || JSON.stringify(item)).join(" | ")
+        : "";
+      setStopNoticeFeedback(`Firebase aceptó ${result.sent ?? 0} envío(s). ${result.skipped ?? 0} dispositivo(s) omitido(s).${errorDetails}`);
     } catch (error) {
       setStopNoticeFeedback(error instanceof Error ? error.message : "No se pudo enviar el aviso.");
     } finally {
