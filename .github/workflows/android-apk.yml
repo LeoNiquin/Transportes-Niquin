@@ -47,8 +47,13 @@ jobs:
           VITE_NOTIFICATION_WORKER_URL: "https://transportes-niquin-notifications.leoniquinproducciones.workers.dev"
         run: npm run build
 
-      - name: Crear proyecto Android
-        run: npx cap add android
+      - name: Crear proyecto Android si no existe
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "El proyecto Android ya existe; se reutiliza."
+          fi
 
       - name: Instalar configuracion Firebase para Android
         run: |
