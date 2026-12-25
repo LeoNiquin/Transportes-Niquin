@@ -337,7 +337,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       try {
         const L = await loadLeaflet();
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5 });
         map.setView([-7.89, -77.96], 10);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,

@@ -2757,3 +2757,15 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .route-map-attribution{left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffed;color:#263648;font-size:9px;font-weight:800}
 @media(max-width:480px){.route-real-map-wrap{height:228px!important;min-height:228px}}
 @media(prefers-reduced-motion:reduce){.route-map-live-dot{animation:none}}
+
+
+/* Mapa fijo estilo navegación: sin gestos manuales; la cámara sigue la combi simulada. */
+.route-real-map-wrap,
+.route-real-map-wrap .route-real-map {
+  touch-action: none !important;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.route-real-map-wrap .leaflet-control-zoom { display: none !important; }
+.route-real-map-wrap .leaflet-container { cursor: default !important; }
