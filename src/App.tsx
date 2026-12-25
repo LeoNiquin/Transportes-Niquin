@@ -367,10 +367,11 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
-            radius: 7, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 1
+            radius: 6, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 0.9
           }).addTo(map);
+          // La etiqueta se abre únicamente para la localidad que está recorriendo la combi.
           marker.bindTooltip(stop.name.toUpperCase(), {
-            permanent: true, direction: "top", offset: [0, -8], opacity: 1,
+            permanent: false, direction: "top", offset: [0, -8], opacity: 1,
             className: "niquin-map-label"
           });
           return { marker, index, name: stop.name };
@@ -437,27 +438,22 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     );
     const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "HUAMACHUCO"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
-    const nextStopIndex = returning
-      ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
-      : stopDistances.findIndex(value => value > target + 250);
+    // Solo queda visible el nombre de la localidad cuyo tramo está recorriendo.
+    // Al avanzar, la etiqueta anterior se cierra y se abre la siguiente; funciona también en retorno.
     stopMarkersRef.current.forEach((entry: any, index: number) => {
-      const nearest = stopDistances[index];
-      const visited = returning ? target <= nearest + 250 : target >= nearest - 250;
       const current = index === currentStopIndex;
-      const next = index === nextStopIndex;
-      const visible = visited || current || next;
       entry.marker.setStyle({
-        radius: current ? 10 : 7,
+        radius: current ? 9 : 5,
         color: "#ffffff",
-        weight: 2,
-        opacity: 1,
-        fillColor: current ? "#1769e0" : visited ? "#16a36a" : next ? "#f0a51b" : "#7b8794",
-        fillOpacity: 1
+        weight: current ? 2.5 : 1.5,
+        opacity: current ? 1 : 0.72,
+        fillColor: current ? "#1769e0" : "#7b8794",
+        fillOpacity: current ? 1 : 0.72
       });
-      const element = entry.marker.getTooltip()?.getElement();
-      if (element) {
-        element.classList.toggle("is-active", current || next);
-        element.style.opacity = "1";
+      if (current) {
+        if (!entry.marker.isTooltipOpen()) entry.marker.openTooltip();
+      } else if (entry.marker.isTooltipOpen()) {
+        entry.marker.closeTooltip();
       }
     });
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
