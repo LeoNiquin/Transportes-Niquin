@@ -210,13 +210,38 @@ async function speakScannerMessage(message: string, profile: ScannerVoiceProfile
     } catch {}
   }
 }
+let departureNoticeAudioContext: AudioContext | null = null;
+
+function unlockDepartureNoticeAudio() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!departureNoticeAudioContext || departureNoticeAudioContext.state === "closed") {
+      departureNoticeAudioContext = new AudioCtx();
+    }
+    const audio = departureNoticeAudioContext;
+    // Se desbloquea durante el toque del usuario para que Chrome permita el claxon después.
+    if (audio.state === "suspended") void audio.resume();
+    const silentBuffer = audio.createBuffer(1, 1, audio.sampleRate);
+    const source = audio.createBufferSource();
+    source.buffer = silentBuffer;
+    source.connect(audio.destination);
+    source.start();
+  } catch (error) {
+    console.info("No se pudo preparar el audio del claxon", error);
+  }
+}
+
 function playDepartureNoticeSound() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
-    const audio = new AudioCtx();
+    if (!departureNoticeAudioContext || departureNoticeAudioContext.state === "closed") {
+      departureNoticeAudioContext = new AudioCtx();
+    }
+    const audio = departureNoticeAudioContext;
     const honk = () => {
-      // Claxon doble más grave y fuerte, para que se distinga de la voz y del timbre.
+      // Doble claxon grave y potente de la combi.
       [0, 0.48].forEach(offset => {
         const startAt = audio.currentTime + offset;
         [294, 370, 440, 554].forEach((frequency, toneIndex) => {
@@ -236,15 +261,17 @@ function playDepartureNoticeSound() {
           oscillator.stop(startAt + 0.38);
         });
       });
-      window.setTimeout(() => { if (audio.state !== "closed") void audio.close(); }, 1300);
     };
     if (audio.state === "suspended") {
       void audio.resume().then(honk).catch(error => {
         console.info("No se pudo activar el audio del claxon", error);
-        if (audio.state !== "closed") void audio.close();
       });
-    } else honk();
-  } catch (error) { console.info("Claxon de aviso no disponible", error); }
+    } else {
+      honk();
+    }
+  } catch (error) {
+    console.info("Claxon de aviso no disponible", error);
+  }
 }
 function playReservationCelebration() {
   try {
@@ -1963,7 +1990,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark"><BusFront size={25} /><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
         <div><strong>TRANSPORTES NIQUIN</strong><span>Turushmalca – Huamachuco</span></div>
-        {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-label={soundEnabled ? "Desactivar sonidos" : "Activar sonidos"} title={soundEnabled ? "Sonidos activados" : "Sonidos desactivados"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
+        {WEB_PASSENGER_ONLY && <button className="sound-toggle" onClick={() => { if (soundEnabled && (!departureNoticeAudioContext || departureNoticeAudioContext.state !== "running")) { unlockDepartureNoticeAudio(); return; } if (!soundEnabled) unlockDepartureNoticeAudio(); setSoundEnabled(value => !value); }} aria-label={soundEnabled ? "Activar o silenciar sonidos" : "Activar sonidos"} title={soundEnabled ? "Toca para preparar el claxon; toca otra vez para silenciar" : "Activar sonidos"}>{soundEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{soundEnabled ? "SONIDO" : "MUDO"}</span></button>}
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       {RESERVATION_TEST_MODE && <div role="status" style={{margin:"12px 16px",padding:"12px 16px",borderRadius:14,border:"1px solid #d5a84b",background:"#fff7df",color:"#704d12",fontWeight:800,textAlign:"center"}}>MODO PRUEBA ACTIVADO · Las confirmaciones son simuladas. No se guarda nada ni se bloquean asientos reales.</div>}
