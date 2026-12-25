@@ -82,7 +82,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "reservas-v5";
+    private static final String CHANNEL_ID = "reservas-v6";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
@@ -152,7 +152,6 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .build();
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
     }
