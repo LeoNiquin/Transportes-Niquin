@@ -2746,12 +2746,14 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .hero-route{display:block}
 
 
-/* Mapa compacto permanente: deja visible la ruta completa y destaca la combi. */
-.route-real-map-wrap{height:210px!important;min-height:210px;transition:none}
-.route-real-map-wrap .route-real-map{height:100%}
-.niquin-combi-marker span{
-  width:54px;height:54px;font-size:34px;
-  border-width:3px;border-radius:50%;
-  box-shadow:0 3px 12px #142b4bcc,0 0 0 4px #ffffffaa;
-}
-.route-map-attribution{font-size:9px;padding:3px 6px}
+.route-real-map-wrap{position:relative;isolation:isolate;height:228px!important;min-height:228px;overflow:hidden;border:2px solid #d6e5f4;border-radius:20px;background:#e8f0e7;box-shadow:0 9px 24px #0b244033,0 0 0 4px #ffffffa8}
+.route-real-map-wrap .route-real-map{height:100%;width:100%}
+.route-map-live-place{position:absolute;z-index:650;top:10px;left:10px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 20px);padding:8px 11px;border:1px solid #ffffffd9;border-radius:999px;background:linear-gradient(135deg,#102f50f2,#1769e0ed);color:#fff;font-size:11px;font-weight:900;letter-spacing:.55px;box-shadow:0 3px 12px #10253a55}
+.route-map-live-place small{margin-left:3px;padding:3px 6px;border-radius:999px;background:#ffffff27;font-size:9px;letter-spacing:.4px}
+.route-map-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#57edaa;box-shadow:0 0 0 4px #57edaa35;animation:niquin-live-pulse 1.8s ease-in-out infinite}
+@keyframes niquin-live-pulse{50%{box-shadow:0 0 0 7px #57edaa12}}
+.niquin-combi-marker span{width:54px;height:54px;font-size:35px;border:3px solid #fff;border-radius:50%;background:linear-gradient(145deg,#ffcf4a,#ed8c16);box-shadow:0 4px 14px #142b4bcc,0 0 0 5px #ffffffa8}
+.niquin-map-label{font-size:10px!important}
+.route-map-attribution{left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffed;color:#263648;font-size:9px;font-weight:800}
+@media(max-width:480px){.route-real-map-wrap{height:228px!important;min-height:228px}}
+@media(prefers-reduced-motion:reduce){.route-map-live-dot{animation:none}}

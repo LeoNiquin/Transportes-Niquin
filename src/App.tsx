@@ -297,6 +297,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
   const mapRef = useRef<any>(null);
   const routeRef = useRef<any[]>([]);
   const combiMarkerRef = useRef<any>(null);
+  const currentPlaceRef = useRef<HTMLSpanElement | null>(null);
   const stopMarkersRef = useRef<any[]>([]);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
   const [routeReady, setRouteReady] = useState(false);
@@ -362,7 +363,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
         const road = L.polyline(latLngs, { color: "#1769e0", weight: 10, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 3, opacity: 0.95, dashArray: "4 9" }).addTo(map);
-        map.fitBounds(road.getBounds(), { padding: [26, 26] });
+        map.setView(latLngs[0], 12.5);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
@@ -415,6 +416,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
     ];
     combiMarkerRef.current.setLatLng(position);
+    mapRef.current.panTo(position, { animate: true, duration: 0.65 });
     const stopCoordinates = [
       [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
     ];
@@ -430,6 +432,8 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
     );
+    const stopNames = ["TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "HUAMACHUCO"];
+    if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
     const nextStopIndex = returning
       ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
       : stopDistances.findIndex(value => value > target + 250);
@@ -458,8 +462,9 @@ function RouteMap({ progress, returning }: RouteMapProps) {
 
   return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
+    <div className="route-map-live-place"><span className="route-map-live-dot" /> <span ref={currentPlaceRef}>TURUSHMALCA</span><small>{returning ? "RETORNO" : "IDA"}</small></div>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
-    <div className="route-map-attribution">Simulación por horario · Sin GPS del teléfono</div>
+    <div className="route-map-attribution">Ruta simulada por horario · OpenStreetMap</div>
   </div>;
 }
 
