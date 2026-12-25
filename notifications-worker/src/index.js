@@ -139,9 +139,9 @@ export default {
         if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
-        // Un documento por token FCM: varias reservas del mismo celular son suscripciones del mismo dispositivo.
+        // Un documento por celular y plataforma: varias reservas se guardan como suscripciones del mismo dispositivo.
         const existingDocuments = await listCollectionDocuments(base, "passengerDevices", authHeaders);
-        // Identidad estable por celular y plataforma: reservar varias veces no crea dispositivos nuevos.
+        // Identidad estable por celular y plataforma: reservar varias veces no crea documentos nuevos.
         // También recupera registros antiguos cuyo token haya cambiado, siempre que sea el mismo celular/plataforma.
         const matching = existingDocuments.filter(doc => {
           const fields = doc.fields || {};
@@ -222,7 +222,7 @@ export default {
           const storedSubscriptions = arrayStringObjects(storedFields.subscriptions);
           const legacy = { date: stringField(storedFields.date), origin: stringField(storedFields.origin), destination: stringField(storedFields.destination) };
           if (legacy.date && legacy.origin && legacy.destination) storedSubscriptions.push(legacy);
-          const updatedAtMs = Date.parse(stringField(storedFields.updatedAt)) || 0;
+          const updatedAtMs = Date.parse(storedFields.updatedAt?.timestampValue || "") || 0;
           const current = uniqueDevices.get(deviceKey) || {
             name: storedDevice.name, token: storedToken, platform, phone, subscriptions: [], updatedAtMs
           };
