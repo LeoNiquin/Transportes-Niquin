@@ -595,14 +595,7 @@ export default function App() {
           speakPassengerNotice(`Transportes Niquin informa: ${message}`);
         }));
 
-        await PushNotifications.createChannel({
-          id: "reservas-v5",
-          name: "Reservas de Transportes Niquin",
-          description: "Claxon y vibración para todos los avisos de Transportes Niquin",
-          importance: 5,
-          sound: "niquin_claxon",
-          vibration: true,
-        });
+        // El canal Android lo crea el servicio nativo con el MP3 y el patrón de vibración.
         const permission = await PushNotifications.checkPermissions();
         const result = permission.receive === "granted"
           ? permission
