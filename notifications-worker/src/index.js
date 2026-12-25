@@ -256,7 +256,7 @@ export default {
             message: {
               token,
               data: { title: "Transportes Niquin", body: stopMessage, stop, date, direction, noticeType: "stop" },
-              android: { priority: "high", ttl: "3600s" },
+              android: { priority: "HIGH", ttl: "3600s" },
               ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: stopMessage, tag: "niquin-viaje-" + date + "-" + stop } } })
             }
           };
@@ -358,27 +358,3 @@ export default {
           if (fcmResponse.ok) sent++;
           else if (isUnregisteredToken(fcmResult)) {
             // El token del admin ya no existe en FCM: quitarlo para que no vuelva a generar errores.
-            for (const device of (deviceData.documents || [])) {
-              if (stringField(device.fields?.token) === token) {
-                await deleteDeviceDocument(base, "adminDevices", device.name, headers);
-              }
-            }
-          } else errors.push({ reservationId: id, error: fcmResult.error?.message || "FCM rechazó el mensaje" });
-        }
-
-        if (errors.every(item => item.reservationId !== id)) {
-          const patch = await fetch(docUrl + "?updateMask.fieldPaths=notificationSentAt", {
-            method: "PATCH",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ fields: { notificationSentAt: { timestampValue: new Date().toISOString() } } })
-          });
-          if (!patch.ok) errors.push({ reservationId: id, error: "Se envió el aviso, pero no se pudo marcar como notificado." });
-        }
-      }
-
-      return new Response(JSON.stringify({ sent, errors }), { status: 200, headers: corsHeaders });
-    } catch (error) {
-      return new Response(JSON.stringify({ error: error?.message || "Error interno" }), { status: 500, headers: corsHeaders });
-    }
-  }
-};
