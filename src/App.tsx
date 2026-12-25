@@ -348,7 +348,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
-          { name: "Huamachuco", lat: -7.81557, lon: -78.04868 }
+          { name: "Huamachuco", lat: -7.8158484, lon: -78.0490118 }
         ];
         const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
@@ -415,7 +415,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     const stopCoordinates = [
-      [-7.9701, -77.8771], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.81557, -78.04868]
+      [-7.9701, -77.8771], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
     ];
     const stopDistances = stopCoordinates.map(stop => {
       let nearest = 0, nearestDistance = Infinity;
@@ -425,10 +425,10 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       });
       return nearest;
     });
-    const nextStopIndex = stopDistances.findIndex(value => value > target + 250);
+    const nextStopIndex = returning\n      ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)\n      : stopDistances.findIndex(value => value > target + 250);
     stopMarkersRef.current.forEach((entry: any, index: number) => {
       const nearest = stopDistances[index];
-      const visited = target >= nearest - 250;
+      const visited = returning ? target <= nearest + 250 : target >= nearest - 250;
       const current = Math.abs(target - nearest) < 1800;
       const next = index === nextStopIndex;
       entry.marker.setStyle({
