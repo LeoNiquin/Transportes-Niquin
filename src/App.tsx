@@ -291,21 +291,11 @@ function playReservationCelebration() {
 }
 
 export default function App() {
-  // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva. // v2
-  const paletteRotationInitialized = useRef(false);
+  // Identidad visual fija de Transportes Niquin: azul noche y dorado.
+  // Mantener la misma paleta en cada apertura evita que la app parezca una demo cambiante.
   useEffect(() => {
-    if (paletteRotationInitialized.current) return;
-    paletteRotationInitialized.current = true;
-    const palettes = ["cacao", "naranja", "electrico", "esmeralda", "violeta", "rojo"];
-    try {
-      const previous = localStorage.getItem("niquin-visual-palette");
-      const previousIndex = palettes.indexOf(previous || "");
-      const nextPalette = palettes[(previousIndex + 1 + palettes.length) % palettes.length];
-      document.body.dataset.palette = nextPalette;
-      localStorage.setItem("niquin-visual-palette", nextPalette);
-    } catch {
-      document.body.dataset.palette = palettes[Math.floor(Math.random() * palettes.length)];
-    }
+    document.body.dataset.palette = "cacao";
+    try { localStorage.setItem("niquin-visual-palette", "cacao"); } catch {}
   }, []);
 
   // La apariencia cambia sola según el calendario de celebraciones en Perú.
