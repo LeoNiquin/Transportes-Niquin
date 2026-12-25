@@ -344,13 +344,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
         }).addTo(map);
 
-        // Fotografía satelital real con nombres geográficos superpuestos.
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
-          maxZoom: 19,
-          opacity: 0.95,
-          attribution: 'Labels &copy; <a href="https://www.esri.com/">Esri</a>'
-        }).addTo(map);
-
         const stops = [
           { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
@@ -370,13 +363,12 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
         L.polyline(latLngs, { color: "#ffffff", weight: 7, opacity: 0.58, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#2788ff", weight: 3.5, opacity: 0.78, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 15);
+        map.setView(latLngs[0], 16.5);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
             radius: 7, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 1
           }).addTo(map);
-          marker.bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -8], className: "niquin-map-label" });
           return { marker, index, name: stop.name };
         });
         const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -471,7 +463,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
     <div className="route-map-live-place"><span className="route-map-live-dot" /> <span ref={currentPlaceRef}>TURUSHMALCA</span><small>{status}</small></div>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
-    <div className="route-map-attribution">Ruta simulada por horario · OpenStreetMap</div>
   </div>;
 }
 
