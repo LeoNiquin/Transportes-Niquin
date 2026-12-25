@@ -473,7 +473,7 @@ export default function App() {
           speakPassengerNotice(`${title}: ${body}`);
           void navigator.serviceWorker.ready.then(registration => registration.showNotification(
             title,
-            { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), vibrate: [200, 100, 200], silent: false, data: { url: window.location.href } }
+            { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), silent: false, data: { url: window.location.href } }
           ));
         });
         if (cancelled) stop(); else unsubscribe = stop;
