@@ -130,13 +130,14 @@ export default {
 
       if (body.action === "registerPassenger") {
         const token = typeof body.token === "string" ? body.token.trim() : "";
+        const installationId = typeof body.installationId === "string" ? body.installationId.trim() : "";
         const phone = normalizePhone(body.phone);
         const origin = typeof body.origin === "string" ? body.origin : "";
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const platform = body.platform === "android" ? "android" : "web";
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
-        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (token.length < 40 || token.length > 4096 || !/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
         // Un documento por celular y plataforma: varias reservas se guardan como suscripciones del mismo dispositivo.
@@ -148,7 +149,7 @@ export default {
           const storedPhone = normalizePhone(stringField(fields.phone));
           const storedPlatform = stringField(fields.platform) || "web";
           return stringField(fields.token) === token ||
-            (storedPhone === phone && storedPlatform === platform);
+            stringField(fields.installationId) === installationId;
         });
         const subscriptions = [];
         for (const doc of matching) {
@@ -159,10 +160,10 @@ export default {
         }
         subscriptions.push({ date, origin, destination });
         const uniqueSubscriptions = [...new Map(subscriptions.map(item => [item.date + "|" + item.origin + "|" + item.destination, item])).values()];
-        const deviceId = await stableDeviceId(platform + "|" + phone);
+        const deviceId = await stableDeviceId(platform + "|" + installationId);
         const canonicalName = base + "/passengerDevices/" + deviceId;
         const deviceFields = {
-          token: { stringValue: token }, phone: { stringValue: phone },
+          token: { stringValue: token }, installationId: { stringValue: installationId }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
           date: { stringValue: date }, platform: { stringValue: platform },
           updatedAt: { timestampValue: new Date().toISOString() },
@@ -170,7 +171,7 @@ export default {
             date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination }
           } } })) } }
         };
-        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
+        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=installationId&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
@@ -218,7 +219,10 @@ export default {
           if (!storedToken) continue;
           const platform = stringField(storedFields.platform) || "web";
           const phone = normalizePhone(stringField(storedFields.phone));
-          const deviceKey = phone ? platform + "|" + phone : platform + "|token|" + storedToken;
+          const installationId = stringField(storedFields.installationId);
+          const deviceKey = installationId
+            ? platform + "|installation|" + installationId
+            : phone ? platform + "|legacy-phone|" + phone : platform + "|token|" + storedToken;
           const storedSubscriptions = arrayStringObjects(storedFields.subscriptions);
           const legacy = { date: stringField(storedFields.date), origin: stringField(storedFields.origin), destination: stringField(storedFields.destination) };
           if (legacy.date && legacy.origin && legacy.destination) storedSubscriptions.push(legacy);
