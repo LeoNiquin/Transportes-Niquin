@@ -425,25 +425,31 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       });
       return nearest;
     });
+    const currentStopIndex = stopDistances.reduce(
+      (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
+      0
+    );
     const nextStopIndex = returning
       ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
       : stopDistances.findIndex(value => value > target + 250);
     stopMarkersRef.current.forEach((entry: any, index: number) => {
       const nearest = stopDistances[index];
       const visited = returning ? target <= nearest + 250 : target >= nearest - 250;
-      const current = Math.abs(target - nearest) < 1800;
+      const current = index === currentStopIndex;
       const next = index === nextStopIndex;
+      const visible = visited || current || next;
       entry.marker.setStyle({
         radius: current ? 10 : 7,
         color: "#ffffff",
         weight: 2,
+        opacity: visible ? 1 : 0,
         fillColor: current ? "#1769e0" : visited ? "#16a36a" : next ? "#f0a51b" : "#7b8794",
-        fillOpacity: 1
+        fillOpacity: visible ? 1 : 0
       });
       const element = entry.marker.getTooltip()?.getElement();
       if (element) {
         element.classList.toggle("is-active", current || next);
-        element.style.opacity = visited || current || next ? "1" : "0.42";
+        element.style.opacity = visible ? "1" : "0";
       }
     });
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
