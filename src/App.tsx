@@ -216,29 +216,33 @@ function playDepartureNoticeSound() {
     if (!AudioCtx) return;
     const audio = new AudioCtx();
     const honk = () => {
-      // Doble claxon corto de combi: dos tonos ásperos y ligeramente desafinados.
-      [0, 0.42].forEach((offset, index) => {
+      // Claxon doble más grave y fuerte, para que se distinga de la voz y del timbre.
+      [0, 0.48].forEach(offset => {
         const startAt = audio.currentTime + offset;
-        [392, 494, 587].forEach((frequency, toneIndex) => {
+        [294, 370, 440, 554].forEach((frequency, toneIndex) => {
           const oscillator = audio.createOscillator();
           const gain = audio.createGain();
-          oscillator.type = toneIndex === 2 ? "square" : "sawtooth";
+          oscillator.type = toneIndex === 3 ? "square" : "sawtooth";
           oscillator.frequency.setValueAtTime(frequency, startAt);
-          oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.94, startAt + 0.24);
+          oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.91, startAt + 0.32);
+          const peak = toneIndex === 3 ? 0.12 : 0.20;
           gain.gain.setValueAtTime(0.0001, startAt);
-          gain.gain.exponentialRampToValueAtTime(toneIndex === 2 ? 0.025 : 0.075, startAt + 0.025);
-          gain.gain.setValueAtTime(toneIndex === 2 ? 0.025 : 0.075, startAt + 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.27);
+          gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.035);
+          gain.gain.setValueAtTime(peak, startAt + 0.23);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.36);
           oscillator.connect(gain);
           gain.connect(audio.destination);
           oscillator.start(startAt);
-          oscillator.stop(startAt + 0.29);
+          oscillator.stop(startAt + 0.38);
         });
       });
-      window.setTimeout(() => { void audio.close(); }, 1000);
+      window.setTimeout(() => { if (audio.state !== "closed") void audio.close(); }, 1300);
     };
     if (audio.state === "suspended") {
-      void audio.resume().then(honk).catch(() => { void audio.close(); });
+      void audio.resume().then(honk).catch(error => {
+        console.info("No se pudo activar el audio del claxon", error);
+        if (audio.state !== "closed") void audio.close();
+      });
     } else honk();
   } catch (error) { console.info("Claxon de aviso no disponible", error); }
 }
