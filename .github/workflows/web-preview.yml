@@ -35,7 +35,7 @@ jobs:
         env:
           WEB_PREVIEW: "true"
           VITE_WEB_PASSENGER_ONLY: "true"
-          VITE_NOTIFICATION_WORKER_URL: ${{ vars.VITE_NOTIFICATION_WORKER_URL }}
+          VITE_NOTIFICATION_WORKER_URL: "https://transportes-niquin-notifications.leoniquinproducciones.workers.dev"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
