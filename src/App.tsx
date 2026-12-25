@@ -596,9 +596,9 @@ export default function App() {
         }));
 
         await PushNotifications.createChannel({
-          id: "reservas-v3",
+          id: "reservas-v4",
           name: "Reservas de Transportes Niquin",
-          description: "Avisos de nuevas reservas",
+          description: "Claxon y vibración para todos los avisos de Transportes Niquin",
           importance: 5,
           sound: "niquin_claxon",
           vibration: true,
