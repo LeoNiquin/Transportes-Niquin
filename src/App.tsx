@@ -1734,7 +1734,7 @@ export default function App() {
             <div className="admin-module-grid">
               <button className="admin-module-card module-history" onClick={() => setActiveAdminSection("historial")}><span className="admin-module-icon"><History size={25}/></span><strong>Historial de viajes</strong><small>Salidas y pasajeros anteriores</small><ChevronRight size={17} className="module-arrow"/></button>
               <button className="admin-module-card module-messages" onClick={() => setActiveAdminSection("mensajes")}><span className="admin-module-icon"><MessageSquareText size={25}/></span><strong>Mensajes</strong><small>Consultas de pasajeros</small><ChevronRight size={17} className="module-arrow"/></button>
-              <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("avisos-viaje")}><span className="admin-module-icon"><Send size={25}/></span><strong>Avisos de viaje</strong><small>Notificar llegada a cada punto</small><ChevronRight size={17} className="module-arrow"/></button>
+              <button className="admin-module-card module-routes" onClick={() => setActiveAdminSection("avisos-viaje")}><span className="admin-module-icon"><Send size={25}/></span><strong>Avisos de viaje</strong><small>Cuatro avisos del recorrido de ida</small><ChevronRight size={17} className="module-arrow"/></button>
               <button className="admin-module-card module-cash" onClick={() => setActiveAdminSection("alertas")}><span className="admin-module-icon"><ShieldCheck size={25}/></span><strong>Alertas inteligentes</strong><small>Salidas, pagos y asientos</small><ChevronRight size={17} className="module-arrow"/></button>
             </div>
           </section>
@@ -1804,7 +1804,7 @@ export default function App() {
         </div>
         {stopNoticeSaving && <p className="demo-note">Enviando notificaciones...</p>}
         {stopNoticeFeedback && <p className="booking-feedback" role="status">{stopNoticeFeedback}</p>}
-        <p className="demo-note">Los avisos se envían a los celulares que hayan autorizado las notificaciones desde la página web. El sistema evita repetir el mismo aviso al mismo dispositivo para esa fecha.</p>
+        <p className="demo-note">Los avisos llegan a los pasajeros que activaron las notificaciones en la web o en la app. La salida se envía a todos los registrados para la ida; cada llegada respeta el tramo reservado.</p>
       </section>
       <section className="admin-intro" style={{display: activeAdminSection === "tarifas" ? "block" : "none"}}>
         <div className="eyebrow">PANEL DE CONTROL</div>
