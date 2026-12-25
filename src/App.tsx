@@ -425,7 +425,9 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       });
       return nearest;
     });
-    const nextStopIndex = returning\n      ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)\n      : stopDistances.findIndex(value => value > target + 250);
+    const nextStopIndex = returning
+      ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
+      : stopDistances.findIndex(value => value > target + 250);
     stopMarkersRef.current.forEach((entry: any, index: number) => {
       const nearest = stopDistances[index];
       const visited = returning ? target <= nearest + 250 : target >= nearest - 250;
