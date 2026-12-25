@@ -43,6 +43,8 @@ jobs:
         run: npm install
 
       - name: Compilar aplicacion web
+        env:
+          VITE_NOTIFICATION_WORKER_URL: "https://transportes-niquin-notifications.leoniquinproducciones.workers.dev"
         run: npm run build
 
       - name: Crear proyecto Android
