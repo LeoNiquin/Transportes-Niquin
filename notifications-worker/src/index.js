@@ -59,8 +59,8 @@ function arrayStringObjects(value) {
   }).filter(item => item.date && item.origin && item.destination);
 }
 
-async function stableDeviceId(token) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+async function stableDeviceId(identity) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -120,7 +120,15 @@ export default {
         const existingResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
         const existingData = await existingResponse.json();
         if (!existingResponse.ok) throw new Error("No se pudieron consultar los dispositivos existentes.");
-        const matching = (existingData.documents || []).filter(doc => stringField(doc.fields?.token) === token);
+        // Identidad estable por celular y plataforma: reservar varias veces no crea dispositivos nuevos.
+        // También recupera registros antiguos cuyo token haya cambiado, siempre que sea el mismo celular/plataforma.
+        const matching = (existingData.documents || []).filter(doc => {
+          const fields = doc.fields || {};
+          const storedPhone = stringField(fields.phone).replace(/\\D/g, "");
+          const storedPlatform = stringField(fields.platform) || "web";
+          return stringField(fields.token) === token ||
+            (storedPhone === phone && storedPlatform === platform);
+        });
         const subscriptions = [];
         for (const doc of matching) {
           const fields = doc.fields || {};
@@ -130,7 +138,7 @@ export default {
         }
         subscriptions.push({ date, origin, destination });
         const uniqueSubscriptions = [...new Map(subscriptions.map(item => [item.date + "|" + item.origin + "|" + item.destination, item])).values()];
-        const deviceId = await stableDeviceId(token);
+        const deviceId = await stableDeviceId(platform + "|" + phone);
         const canonicalName = base + "/passengerDevices/" + deviceId;
         const deviceFields = {
           token: { stringValue: token }, phone: { stringValue: phone },
