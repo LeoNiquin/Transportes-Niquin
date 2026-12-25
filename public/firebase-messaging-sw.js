@@ -26,6 +26,7 @@ messaging.onBackgroundMessage((payload) => {
     badge: icon,
     tag: "niquin-viaje-" + (data.date || Date.now()) + "-" + (data.stop || Date.now()),
     renotify: true,
+    vibrate: [250],
     data: { url: self.location.origin + self.registration.scope }
   });
 });
