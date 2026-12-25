@@ -49,10 +49,19 @@ jobs:
 
       - name: Crear proyecto Android si no existe
         run: |
-          if [ ! -d android ]; then
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            mkdir -p /tmp/niquin-assets
+            if [ -f android/app/src/main/res/raw/niquin_claxon.mp3 ]; then
+              cp android/app/src/main/res/raw/niquin_claxon.mp3 /tmp/niquin-assets/niquin_claxon.mp3
+            fi
+            rm -rf android
             npx cap add android
+            mkdir -p android/app/src/main/res/raw
+            if [ -f /tmp/niquin-assets/niquin_claxon.mp3 ]; then
+              cp /tmp/niquin-assets/niquin_claxon.mp3 android/app/src/main/res/raw/niquin_claxon.mp3
+            fi
           else
-            echo "El proyecto Android ya existe; se reutiliza."
+            echo "El proyecto Android nativo ya existe; se reutiliza."
           fi
 
       - name: Instalar configuracion Firebase para Android
