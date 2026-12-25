@@ -141,7 +141,7 @@ export default {
               token,
               data: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", stop, date, origin, destination },
               android: { priority: "high" },
-              webpush: { headers: { TTL: "3600", Urgency: "high" } }
+              webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", tag: "niquin-viaje-" + date + "-" + stop } }
             }
           };
           const pushResponse = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
