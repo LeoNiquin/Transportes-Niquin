@@ -466,9 +466,14 @@ export default function App() {
         const messaging = getMessaging(firebaseApp);
         const stop = onMessage(messaging, payload => {
           const data = payload.data || {};
+          const title = data.title || "Transportes Niquin";
+          const body = data.body || "Tienes una actualización sobre tu viaje.";
+          // Si la web está visible, anuncia el aviso con voz; en segundo plano
+          // el Service Worker muestra la notificación normal del sistema.
+          speakPassengerNotice(`${title}: ${body}`);
           void navigator.serviceWorker.ready.then(registration => registration.showNotification(
-            data.title || "Transportes Niquin",
-            { body: data.body || "Tienes una actualización sobre tu viaje.", icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), data: { url: window.location.href } }
+            title,
+            { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), vibrate: [200, 100, 200], silent: false, data: { url: window.location.href } }
           ));
         });
         if (cancelled) stop(); else unsubscribe = stop;
@@ -564,9 +569,12 @@ export default function App() {
           console.error("Error al registrar notificaciones push", error);
         }));
         listeners.push(await PushNotifications.addListener("pushNotificationReceived", notification => {
-          setNewReservationAlert({ passenger: notification.body || "Tienes una nueva reserva", seat: "", route: "", date: "" });
+          const message = notification.body || "Tienes una nueva reserva";
+          setNewReservationAlert({ passenger: message, seat: "", route: "", date: "" });
           setReservationNoticeCount(count => count + 1);
           playDepartureNoticeSound();
+          // En la APK, cuando está abierta, también lee el contenido del aviso.
+          speakPassengerNotice(`Transportes Niquin informa: ${message}`);
         }));
 
         await PushNotifications.createChannel({
