@@ -215,21 +215,35 @@ function playDepartureNoticeSound() {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const audio = new AudioCtx();
-    const notes = [587.33, 783.99, 987.77];
-    notes.forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const start = audio.currentTime + index * 0.12;
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(frequency, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
-      oscillator.connect(gain); gain.connect(audio.destination);
-      oscillator.start(start); oscillator.stop(start + 0.27);
-    });
-    window.setTimeout(() => { void audio.close(); }, 900);
-  } catch (error) { console.info("Sonido de salida no disponible", error); }
+    const ring = () => {
+      // Timbre brillante de doble campanazo, con armónicos para que destaque.
+      const notes = [
+        { frequency: 880, at: 0, duration: 0.62 },
+        { frequency: 1174.66, at: 0.16, duration: 0.72 },
+        { frequency: 880, at: 0.82, duration: 0.62 },
+        { frequency: 1174.66, at: 0.98, duration: 0.78 }
+      ];
+      notes.forEach(note => {
+        [1, 2.01, 2.99].forEach((harmonic, index) => {
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          const start = audio.currentTime + note.at;
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(note.frequency * harmonic, start);
+          const volume = [0.12, 0.035, 0.012][index];
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+          oscillator.connect(gain); gain.connect(audio.destination);
+          oscillator.start(start); oscillator.stop(start + note.duration + 0.03);
+        });
+      });
+      window.setTimeout(() => { void audio.close(); }, 2300);
+    };
+    if (audio.state === "suspended") {
+      void audio.resume().then(ring).catch(() => { void audio.close(); });
+    } else ring();
+  } catch (error) { console.info("Sonido de aviso no disponible", error); }
 }
 
 function playReservationCelebration() {
@@ -468,8 +482,8 @@ export default function App() {
           const data = payload.data || {};
           const title = data.title || "Transportes Niquin";
           const body = data.body || "Tienes una actualización sobre tu viaje.";
-          // Si la web está visible, anuncia el aviso con voz; en segundo plano
-          // el Service Worker muestra la notificación normal del sistema.
+          // Sonido de timbre y anuncio hablado cuando la página está visible.
+          playDepartureNoticeSound();
           speakPassengerNotice(`${title}: ${body}`);
           void navigator.serviceWorker.ready.then(registration => registration.showNotification(
             title,
