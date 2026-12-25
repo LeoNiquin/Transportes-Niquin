@@ -1008,8 +1008,8 @@ export default function App() {
           errorListener = await PushNotifications.addListener("registrationError", async error => {
             if (settled) return;
             settled = true;
-            await registrationListener.remove();
-            await errorListener.remove();
+            await registrationListener?.remove();
+            await errorListener?.remove();
             reject(new Error("No se pudo registrar el celular en Firebase: " + JSON.stringify(error)));
           });
           try {
@@ -1017,15 +1017,15 @@ export default function App() {
             window.setTimeout(async () => {
               if (settled) return;
               settled = true;
-              await registrationListener.remove();
-              await errorListener.remove();
+              await registrationListener?.remove();
+              await errorListener?.remove();
               reject(new Error("Firebase tardó demasiado en registrar este celular. Intenta nuevamente."));
             }, 20000);
           } catch (error) {
             if (!settled) {
               settled = true;
-              await registrationListener.remove();
-              await errorListener.remove();
+              await registrationListener?.remove();
+              await errorListener?.remove();
               reject(error);
             }
           }
