@@ -417,15 +417,20 @@ function RouteMap({ progress, returning }: RouteMapProps) {
     const stopCoordinates = [
       [-7.9701, -77.8771], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.81557, -78.04868]
     ];
-    stopMarkersRef.current.forEach((entry: any, index: number) => {
+    const stopDistances = stopCoordinates.map(stop => {
       let nearest = 0, nearestDistance = Infinity;
       route.forEach((point, pointIndex) => {
-        const currentDistance = distance(point, stopCoordinates[index]);
+        const currentDistance = distance(point, stop);
         if (currentDistance < nearestDistance) { nearestDistance = currentDistance; nearest = lengths[pointIndex]; }
       });
+      return nearest;
+    });
+    const nextStopIndex = stopDistances.findIndex(value => value > target + 250);
+    stopMarkersRef.current.forEach((entry: any, index: number) => {
+      const nearest = stopDistances[index];
       const visited = target >= nearest - 250;
       const current = Math.abs(target - nearest) < 1800;
-      const next = !visited && index > 0 && target < nearest;
+      const next = index === nextStopIndex;
       entry.marker.setStyle({
         radius: current ? 10 : 7,
         color: "#ffffff",
@@ -434,7 +439,10 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         fillOpacity: 1
       });
       const element = entry.marker.getTooltip()?.getElement();
-      if (element) element.classList.toggle("is-active", current || next);
+      if (element) {
+        element.classList.toggle("is-active", current || next);
+        element.style.opacity = visited || current || next ? "1" : "0.42";
+      }
     });
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
   }, [progress, returning, routeReady]);
