@@ -361,9 +361,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
-        L.polyline(latLngs, { color: "#ffffff", weight: 7, opacity: 0.58, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#2788ff", weight: 3.5, opacity: 0.78, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 16.5);
+        L.polyline(latLngs, { color: "#ffffff", weight: 4, opacity: 0.42, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#2788ff", weight: 2, opacity: 0.68, lineCap: "round", lineJoin: "round" }).addTo(map);
+        map.setView(latLngs[0], 17);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
@@ -371,7 +371,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           }).addTo(map);
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [22, 22], iconAnchor: [11, 11] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         mapRef.current = map;
@@ -461,7 +461,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
 
   return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
-    <div className="route-map-live-place"><span className="route-map-live-dot" /> <span ref={currentPlaceRef}>TURUSHMALCA</span><small>{status}</small></div>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
   </div>;
 }
