@@ -752,6 +752,21 @@ export default function App() {
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
+  const routeClockMinutes = Number(limaNow.time.slice(0, 2)) * 60 + Number(limaNow.time.slice(3, 5));
+  const idaStartMinutes = 3 * 60 + 30;
+  const idaEndMinutes = 6 * 60;
+  const retornoStartMinutes = 13 * 60;
+  const retornoEndMinutes = 15 * 60 + 30;
+  const combiIsReturning = routeClockMinutes >= retornoStartMinutes;
+  const combiProgress = routeClockMinutes < idaStartMinutes
+    ? 0
+    : routeClockMinutes < idaEndMinutes
+      ? ((routeClockMinutes - idaStartMinutes) / (idaEndMinutes - idaStartMinutes)) * 100
+      : routeClockMinutes < retornoStartMinutes
+        ? 100
+        : routeClockMinutes < retornoEndMinutes
+          ? 100 - ((routeClockMinutes - retornoStartMinutes) / (retornoEndMinutes - retornoStartMinutes)) * 100
+          : 0;
   // La ida sale de pendientes a las 5:00 a. m.; el retorno sale a las 4:00 p. m.
   // Los registros se conservan en Firestore y pasan al historial sin borrar reservas.
   const isPastReservation = (item: any) => {
@@ -2083,7 +2098,7 @@ export default function App() {
         </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
-        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"/><span>Huamachuco</span></div>
+        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"><span className="route-combi" style={{ left: `${combiProgress}%`, transform: `translate(-50%, -50%) ${combiIsReturning ? "scaleX(-1)" : ""}` }} aria-hidden="true">🚐</span></span><span>Huamachuco</span></div>
       </section>
       <details className="passenger-my-trip-option">
         <summary><span className="my-trip-option-icon"><QrCode size={18}/></span><span><strong>Mi viaje</strong><small>Consultar reserva y boleto QR</small></span><span className="my-trip-chevron">⌄</span></summary>
