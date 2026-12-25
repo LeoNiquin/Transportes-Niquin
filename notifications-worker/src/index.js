@@ -52,6 +52,18 @@ function stringField(value) {
   return value?.stringValue || "";
 }
 
+function arrayStringObjects(value) {
+  return (value?.arrayValue?.values || []).map(item => {
+    const fields = item?.mapValue?.fields || {};
+    return { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
+  }).filter(item => item.date && item.origin && item.destination);
+}
+
+async function stableDeviceId(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function isUnregisteredToken(result) {
   const details = result?.error?.details || [];
   const fcmError = details.find(item =>
@@ -95,40 +107,53 @@ export default {
 
       if (body.action === "registerPassenger") {
         const token = typeof body.token === "string" ? body.token.trim() : "";
-        const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
+        const phone = typeof body.phone === "string" ? body.phone.replace(/\\D/g, "") : "";
         const origin = typeof body.origin === "string" ? body.origin : "";
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const platform = body.platform === "android" ? "android" : "web";
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
-        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
-        // Un token solo conserva su registro vigente: elimina rutas/fechas antiguas del mismo dispositivo.
+        // Un documento por token FCM: varias reservas del mismo celular son suscripciones del mismo dispositivo.
         const existingResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
         const existingData = await existingResponse.json();
-        if (!existingResponse.ok) throw new Error("No se pudieron limpiar registros anteriores del dispositivo.");
-        let cleaned = 0;
-        for (const existing of (existingData.documents || [])) {
-          if (stringField(existing.fields?.token) === token) {
-            const removed = await deleteDeviceDocument(base, "passengerDevices", existing.name, authHeaders);
-            if (removed) cleaned++;
-          }
+        if (!existingResponse.ok) throw new Error("No se pudieron consultar los dispositivos existentes.");
+        const matching = (existingData.documents || []).filter(doc => stringField(doc.fields?.token) === token);
+        const subscriptions = [];
+        for (const doc of matching) {
+          const fields = doc.fields || {};
+          subscriptions.push(...arrayStringObjects(fields.subscriptions));
+          const legacy = { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
+          if (legacy.date && legacy.origin && legacy.destination) subscriptions.push(legacy);
         }
+        subscriptions.push({ date, origin, destination });
+        const uniqueSubscriptions = [...new Map(subscriptions.map(item => [item.date + "|" + item.origin + "|" + item.destination, item])).values()];
+        const deviceId = await stableDeviceId(token);
+        const canonicalName = base + "/passengerDevices/" + deviceId;
         const deviceFields = {
           token: { stringValue: token }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
           date: { stringValue: date }, platform: { stringValue: platform },
           updatedAt: { timestampValue: new Date().toISOString() },
-          notifiedStops: { arrayValue: { values: [] } }
+          subscriptions: { arrayValue: { values: uniqueSubscriptions.map(item => ({ mapValue: { fields: {
+            date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination }
+          } } })) } }
         };
-        const deviceId = token + "_" + date + "_" + origin + "_" + destination;
-        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(deviceId) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt", {
+        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
-        if (!save.ok) throw new Error("No se pudo registrar el dispositivo para avisos.");
-        return new Response(JSON.stringify({ success: true, cleaned }), { status: 200, headers: corsHeaders });
+        if (!save.ok) throw new Error("No se pudo actualizar el dispositivo para avisos.");
+        let cleaned = 0;
+        for (const doc of matching) {
+          if (doc.name !== canonicalName) {
+            const removed = await deleteDeviceDocument(base, "passengerDevices", doc.name, authHeaders);
+            if (removed) cleaned++;
+          }
+        }
+        return new Response(JSON.stringify({ success: true, cleaned, subscriptions: uniqueSubscriptions.length, deviceCount: 1 }), { status: 200, headers: corsHeaders });
       }
 
       if (body.action === "sendStopNotice") {
@@ -160,32 +185,30 @@ export default {
         for (const device of (listData.documents || [])) {
           const fields = device.fields || {};
           const token = stringField(fields.token);
-          const deviceDate = stringField(fields.date);
-          const origin = stringField(fields.origin);
-          const destination = stringField(fields.destination);
           const platform = stringField(fields.platform) || "web";
-          const deviceDirection = origin === "Huamachuco" ? "vuelta" : "ida";
-          const routeStops = deviceDirection === "ida"
-            ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
-            : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
-          const fromIndex = routeStops.indexOf(origin), toIndex = routeStops.indexOf(destination);
-          // Permitir reenviar el mismo aviso varias veces si el administrador vuelve a pulsar el punto.
-          // El aviso de salida desde Turushmalca se envía a TODOS los pasajeros
-          // registrados para la ida de esa fecha, incluso si suben en Llanten,
-          // Mullate o San Juan. Los avisos de llegada sí respetan el tramo reservado.
-          const isDepartureFromTurushmalca = stop === "Turushmalca" && direction === "ida";
-          if (!token || deviceDate !== date || deviceDirection !== direction ||
-              (!isDepartureFromTurushmalca && (fromIndex < 0 || toIndex < 0 ||
-                stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex)))) {
-            skipped++; continue;
+          const subscriptions = arrayStringObjects(fields.subscriptions);
+          if (!subscriptions.length) {
+            const legacy = { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
+            if (legacy.date && legacy.origin && legacy.destination) subscriptions.push(legacy);
           }
-          const stopMessage = stop === "Turushmalca" && direction === "ida"
+          const stopMessage = stop === "Turushmalca"
             ? "¡La combi está saliendo de Turushmalca!"
             : "¡La combi está llegando a " + stop + "!";
+          const hasMatchingTrip = subscriptions.some(subscription => {
+            if (subscription.date !== date) return false;
+            const deviceDirection = subscription.origin === "Huamachuco" ? "vuelta" : "ida";
+            if (deviceDirection !== direction) return false;
+            if (stop === "Turushmalca") return true;
+            const routeStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
+            const fromIndex = routeStops.indexOf(subscription.origin);
+            const toIndex = routeStops.indexOf(subscription.destination);
+            return fromIndex >= 0 && toIndex >= 0 && stopIndex >= Math.min(fromIndex,toIndex) && stopIndex <= Math.max(fromIndex,toIndex);
+          });
+          if (!token || !hasMatchingTrip) { skipped++; continue; }
           const message = {
             message: {
               token,
-              data: { title: "Transportes Niquin", body: stopMessage, stop, date, origin, destination, direction, noticeType: "stop" },
+              data: { title: "Transportes Niquin", body: stopMessage, stop, date, direction, noticeType: "stop" },
               android: { priority: "high", ttl: "3600s" },
               ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: stopMessage, tag: "niquin-viaje-" + date + "-" + stop } } })
             }
@@ -194,10 +217,8 @@ export default {
             method: "POST", headers: { ...authHeaders, "Content-Type": "application/json" }, body: JSON.stringify(message)
           });
           const pushResult = await pushResponse.json();
-          if (pushResponse.ok) {
-            sent++;
-            // Cada envío manual es independiente.
-          } else if (isUnregisteredToken(pushResult)) {
+          if (pushResponse.ok) sent++;
+          else if (isUnregisteredToken(pushResult)) {
             const removed = await deleteDeviceDocument(base, "passengerDevices", device.name, authHeaders);
             if (removed) cleaned++;
             skipped++;
