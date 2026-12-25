@@ -52,6 +52,30 @@ function stringField(value) {
   return value?.stringValue || "";
 }
 
+function isUnregisteredToken(result) {
+  const details = result?.error?.details || [];
+  const fcmError = details.find(item =>
+    String(item?.["@type"] || "").includes("google.firebase.fcm.v1.FcmError")
+  );
+  const code = String(fcmError?.errorCode || "").toUpperCase();
+  const status = String(result?.error?.status || "").toUpperCase();
+  const message = String(result?.error?.message || "").toLowerCase();
+  return code === "UNREGISTERED" ||
+    status === "NOT_FOUND" ||
+    message.includes("registration-token-not-registered") ||
+    message.includes("requested entity was not found");
+}
+
+async function deleteDeviceDocument(base, collectionName, documentName, headers) {
+  const id = String(documentName || "").split("/").pop();
+  if (!id) return false;
+  const response = await fetch(
+    base + "/" + collectionName + "/" + encodeURIComponent(id),
+    { method: "DELETE", headers }
+  );
+  return response.ok || response.status === 404;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
@@ -131,7 +155,7 @@ export default {
         const listData = await listResponse.json();
         if (!listResponse.ok) throw new Error("No se pudieron consultar los dispositivos de pasajeros.");
         const stopIndex = orderedStops.indexOf(stop);
-        let sent = 0, skipped = 0;
+        let sent = 0, skipped = 0, cleaned = 0;
         const errors = [];
         for (const device of (listData.documents || [])) {
           const fields = device.fields || {};
