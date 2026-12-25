@@ -363,7 +363,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
         const road = L.polyline(latLngs, { color: "#1769e0", weight: 10, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 3, opacity: 0.95, dashArray: "4 9" }).addTo(map);
-        map.setView(latLngs[0], 12.5);
+        map.setView(latLngs[0], 13.5);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
