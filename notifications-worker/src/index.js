@@ -144,12 +144,12 @@ export default {
         }
         const stop = typeof body.stop === "string" ? body.stop : "";
         const date = typeof body.date === "string" ? body.date : "";
-        const direction = body.direction === "vuelta" ? "vuelta" : "ida";
-        const orderedStops = direction === "ida"
-          ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
-          : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
-        if (!orderedStops.includes(stop) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-          return new Response(JSON.stringify({ error: "Punto o fecha no válidos." }), { status: 400, headers: corsHeaders });
+        const direction = body.direction === "ida" ? "ida" : "";
+        // Este servicio de avisos queda dedicado exclusivamente al recorrido de ida.
+        const orderedStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
+        const noticeStops = ["Turushmalca","Llanten","Mullate","San Juan"];
+        if (direction !== "ida" || !noticeStops.includes(stop) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          return new Response(JSON.stringify({ error: "Este servicio solo admite avisos de ida en los cuatro puntos autorizados." }), { status: 400, headers: corsHeaders });
         }
         const listResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
         const listData = await listResponse.json();
