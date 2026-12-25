@@ -1531,7 +1531,7 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
-        <button className="welcome-start" onClick={() => { playUiTapSound(); playChristmasWelcomeSound(); void speakPassengerNotice("¡Bienvenido a Transportes Niquin! Elige tu destino y prepara tu viaje. Estamos felices de acompañarte."); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
+        <button className="welcome-start" onClick={() => { playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
       <footer>© {new Date().getFullYear()} Transportes Niquin – Huamachuco</footer>
