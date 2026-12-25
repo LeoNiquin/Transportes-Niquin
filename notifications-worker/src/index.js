@@ -75,6 +75,7 @@ export default {
         const origin = typeof body.origin === "string" ? body.origin : "";
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
+        const platform = body.platform === "android" ? "android" : "web";
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
         if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
@@ -82,11 +83,12 @@ export default {
         const deviceFields = {
           token: { stringValue: token }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
-          date: { stringValue: date }, updatedAt: { timestampValue: new Date().toISOString() },
+          date: { stringValue: date }, platform: { stringValue: platform },
+          updatedAt: { timestampValue: new Date().toISOString() },
           notifiedStops: { arrayValue: { values: [] } }
         };
         const deviceId = token + "_" + date + "_" + origin + "_" + destination;
-        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(deviceId) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=updatedAt", {
+        const save = await fetch(base + "/passengerDevices/" + encodeURIComponent(deviceId) + "?updateMask.fieldPaths=token&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
@@ -126,6 +128,7 @@ export default {
           const deviceDate = stringField(fields.date);
           const origin = stringField(fields.origin);
           const destination = stringField(fields.destination);
+          const platform = stringField(fields.platform) || "web";
           const deviceDirection = origin === "Huamachuco" ? "vuelta" : "ida";
           const routeStops = deviceDirection === "ida"
             ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
@@ -141,7 +144,7 @@ export default {
               token,
               data: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", stop, date, origin, destination, noticeType: "stop" },
               android: { priority: "high", ttl: "3600s" },
-              webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", tag: "niquin-viaje-" + date + "-" + stop } }
+              ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", tag: "niquin-viaje-" + date + "-" + stop } } })
             }
           };
           const pushResponse = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
