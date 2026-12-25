@@ -80,6 +80,17 @@ export default {
         if (token.length < 40 || token.length > 4096 || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
+        // Un token solo conserva su registro vigente: elimina rutas/fechas antiguas del mismo dispositivo.
+        const existingResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
+        const existingData = await existingResponse.json();
+        if (!existingResponse.ok) throw new Error("No se pudieron limpiar registros anteriores del dispositivo.");
+        let cleaned = 0;
+        for (const existing of (existingData.documents || [])) {
+          if (stringField(existing.fields?.token) === token) {
+            const removed = await deleteDeviceDocument(base, "passengerDevices", existing.name, authHeaders);
+            if (removed) cleaned++;
+          }
+        }
         const deviceFields = {
           token: { stringValue: token }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
@@ -93,7 +104,7 @@ export default {
           body: JSON.stringify({ fields: deviceFields })
         });
         if (!save.ok) throw new Error("No se pudo registrar el dispositivo para avisos.");
-        return new Response(JSON.stringify({ success: true }), { status: 200, headers: corsHeaders });
+        return new Response(JSON.stringify({ success: true, cleaned }), { status: 200, headers: corsHeaders });
       }
 
       if (body.action === "sendStopNotice") {
@@ -153,13 +164,17 @@ export default {
           const pushResult = await pushResponse.json();
           if (pushResponse.ok) {
             sent++;
-            // No se bloquea ni se marca el aviso: cada envío manual es independiente.
+            // Cada envío manual es independiente.
+          } else if (isUnregisteredToken(pushResult)) {
+            const removed = await deleteDeviceDocument(base, "passengerDevices", device.name, authHeaders);
+            if (removed) cleaned++;
+            skipped++;
           } else {
             errors.push(pushResult.error?.message || "FCM rechazó un dispositivo");
             skipped++;
           }
         }
-        return new Response(JSON.stringify({ success: true, sent, skipped, errors }), { status: 200, headers: corsHeaders });
+        return new Response(JSON.stringify({ success: true, sent, skipped, cleaned, errors }), { status: 200, headers: corsHeaders });
       }
 
       // Búsqueda exacta por nombre completo o celular completo.
@@ -241,7 +256,14 @@ export default {
           });
           const fcmResult = await fcmResponse.json();
           if (fcmResponse.ok) sent++;
-          else errors.push({ reservationId: id, error: fcmResult.error?.message || "FCM rechazó el mensaje" });
+          else if (isUnregisteredToken(fcmResult)) {
+            // El token del admin ya no existe en FCM: quitarlo para que no vuelva a generar errores.
+            for (const device of (deviceData.documents || [])) {
+              if (stringField(device.fields?.token) === token) {
+                await deleteDeviceDocument(base, "adminDevices", device.name, headers);
+              }
+            }
+          } else errors.push({ reservationId: id, error: fcmResult.error?.message || "FCM rechazó el mensaje" });
         }
 
         if (errors.every(item => item.reservationId !== id)) {
