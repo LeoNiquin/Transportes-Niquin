@@ -65,7 +65,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 public class PassengerRouteMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v3";
+    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v4";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
@@ -140,4 +140,4 @@ audio = Path("public/niquin-claxon.mp3")
 if not audio.exists():
     raise SystemExit("No se encontró public/niquin-claxon.mp3")
 (raw / "niquin_claxon.mp3").write_bytes(audio.read_bytes())
-print("Servicio nativo de avisos de viaje integrado con claxon, voz y vibración.")
+print("Servicio nativo de avisos de viaje integrado con claxon y vibración.")
