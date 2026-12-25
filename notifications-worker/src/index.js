@@ -170,8 +170,13 @@ export default {
             : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
           const fromIndex = routeStops.indexOf(origin), toIndex = routeStops.indexOf(destination);
           // Permitir reenviar el mismo aviso varias veces si el administrador vuelve a pulsar el punto.
-          if (!token || deviceDate !== date || deviceDirection !== direction || fromIndex < 0 || toIndex < 0 ||
-              stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex)) {
+          // El aviso de salida desde Turushmalca se envía a TODOS los pasajeros
+          // registrados para la ida de esa fecha, incluso si suben en Llanten,
+          // Mullate o San Juan. Los avisos de llegada sí respetan el tramo reservado.
+          const isDepartureFromTurushmalca = stop === "Turushmalca" && direction === "ida";
+          if (!token || deviceDate !== date || deviceDirection !== direction ||
+              (!isDepartureFromTurushmalca && (fromIndex < 0 || toIndex < 0 ||
+                stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex)))) {
             skipped++; continue;
           }
           const stopMessage = stop === "Turushmalca" && direction === "ida"
