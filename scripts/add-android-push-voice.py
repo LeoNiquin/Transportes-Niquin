@@ -67,6 +67,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.media.AudioAttributes;
+import android.net.Uri;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
@@ -80,7 +82,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "reservas";
+    private static final String CHANNEL_ID = "reservas-v5";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
@@ -119,8 +121,15 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Avisos de nuevas reservas");
+            channel.setDescription("Claxon de combi y vibración para avisos de Transportes Niquin");
             channel.enableVibration(true);
+            channel.setVibrationPattern(new long[] { 0, 700, 250, 700, 250, 900 });
+            Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
+            AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            channel.setSound(horn, audioAttributes);
             manager.createNotificationChannel(channel);
         }
 
