@@ -2752,7 +2752,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .route-map-live-place small{margin-left:3px;padding:3px 6px;border-radius:999px;background:#ffffff27;font-size:9px;letter-spacing:.4px}
 .route-map-live-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#57edaa;box-shadow:0 0 0 4px #57edaa35;animation:niquin-live-pulse 1.8s ease-in-out infinite}
 @keyframes niquin-live-pulse{50%{box-shadow:0 0 0 7px #57edaa12}}
-.niquin-combi-marker span{width:54px;height:54px;font-size:35px;border:3px solid #fff;border-radius:50%;background:linear-gradient(145deg,#ffcf4a,#ed8c16);box-shadow:0 4px 14px #142b4bcc,0 0 0 5px #ffffffa8}
+.niquin-combi-marker span{width:28px;height:28px;font-size:17px;border:2px solid #fff;border-radius:50%;background:linear-gradient(145deg,#ffcf4a,#ed8c16);box-shadow:0 2px 7px #142b4bcc,0 0 0 2px #ffffffa8}
 .niquin-map-label{font-size:10px!important}
 .route-map-attribution{left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffed;color:#263648;font-size:9px;font-weight:800}
 @media(max-width:480px){.route-real-map-wrap{height:228px!important;min-height:228px}}
