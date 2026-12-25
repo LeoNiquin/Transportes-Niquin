@@ -310,6 +310,33 @@ export default function App() {
     };
   }, []);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [showInstallInvite, setShowInstallInvite] = useState(false);
+  const [installEvent, setInstallEvent] = useState<any>(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    if (standalone) return;
+    try {
+      if (localStorage.getItem("niquin-pwa-install-invite-v1") === "closed") return;
+    } catch {}
+    setShowInstallInvite(true);
+    const captureInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as any);
+    };
+    const installed = () => {
+      setShowInstallInvite(false);
+      setInstallEvent(null);
+      try { localStorage.setItem("niquin-pwa-install-invite-v1", "closed"); } catch {}
+    };
+    window.addEventListener("beforeinstallprompt", captureInstall);
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstall);
+      window.removeEventListener("appinstalled", installed);
+    };
+  }, []);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [scriptureIndex, setScriptureIndex] = useState(0);
   const welcomeVerses = [
@@ -1578,6 +1605,25 @@ export default function App() {
     </button>;
   };
 
+  const closeInstallInvite = () => {
+    setShowInstallInvite(false);
+    try { localStorage.setItem("niquin-pwa-install-invite-v1", "closed"); } catch {}
+  };
+  const installPassengerPwa = async () => {
+    if (installEvent) {
+      try {
+        await installEvent.prompt();
+        await installEvent.userChoice;
+      } catch (error) {
+        console.info("No se pudo abrir la instalación de la PWA", error);
+      }
+      closeInstallInvite();
+      setInstallEvent(null);
+      return;
+    }
+    setShowInstallHelp(true);
+  };
+
   if (showWelcome && !adminOpen && !loginOpen) return (
     <main className="welcome-screen">\n      <div className="christmas-3d-scene" aria-hidden="true">
         <span className="xmas-tree xmas-tree-left">🎄</span>
@@ -1597,6 +1643,18 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
+        {showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
+          <div style={{fontSize:28, marginBottom:5}}>📲</div>
+          <strong style={{display:"block", fontSize:16, letterSpacing:".04em"}}>LLEVA NIQUIN EN TU CELULAR</strong>
+          <p style={{fontSize:13, lineHeight:1.45, margin:"7px 0 13px", opacity:.9}}>Instala la aplicación una sola vez y abre tus reservas desde el ícono, sin volver a buscar la página.</p>
+          {!showInstallHelp ? <>
+            <button onClick={installPassengerPwa} style={{width:"100%", border:0, borderRadius:12, padding:"13px 16px", background:"#f5b942", color:"#172638", fontWeight:900, fontSize:14, cursor:"pointer"}}>⬇ INSTALAR PWA</button>
+            <button onClick={closeInstallInvite} style={{marginTop:9, border:0, background:"transparent", color:"#d8e3ed", fontSize:12, padding:7, cursor:"pointer"}}>Ahora no</button>
+          </> : <>
+            <p style={{fontSize:13, lineHeight:1.5, margin:"8px 0 12px"}}>{/iphone|ipad|ipod/i.test(navigator.userAgent) ? "En Safari, toca Compartir y luego «Agregar a pantalla de inicio»." : "En Chrome, abre el menú ⋮ y elige «Instalar aplicación» o «Agregar a pantalla de inicio»."}</p>
+            <button onClick={closeInstallInvite} style={{width:"100%", border:0, borderRadius:12, padding:"11px", background:"#f5b942", color:"#172638", fontWeight:800, cursor:"pointer"}}>ENTENDIDO</button>
+          </>}
+        </section>}
         <button className="welcome-start" onClick={() => { unlockDepartureNoticeAudio(); playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
