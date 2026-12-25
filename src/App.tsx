@@ -300,6 +300,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
   const stopMarkersRef = useRef<any[]>([]);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
   const [routeReady, setRouteReady] = useState(false);
+  const [mapExpanded, setMapExpanded] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -344,7 +345,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         }).addTo(map);
 
         const stops = [
-          { name: "Turushmalca", lat: -7.9701, lon: -77.8771 },
+          { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
@@ -393,6 +394,13 @@ function RouteMap({ progress, returning }: RouteMapProps) {
   }, []);
 
   useEffect(() => {
+    if (!mapRef.current || !routeReady) return;
+    mapRef.current.invalidateSize();
+    const resizeTimer = window.setTimeout(() => mapRef.current?.invalidateSize(), 360);
+    return () => window.clearTimeout(resizeTimer);
+  }, [mapExpanded, routeReady]);
+
+  useEffect(() => {
     const L = (window as any).L;
     const route = routeRef.current;
     if (!L || !mapRef.current || route.length < 2 || !combiMarkerRef.current) return;
@@ -416,7 +424,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     const stopCoordinates = [
-      [-7.9701, -77.8771], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
+      [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
     ];
     const stopDistances = stopCoordinates.map(stop => {
       let nearest = 0, nearestDistance = Infinity;
@@ -456,8 +464,9 @@ function RouteMap({ progress, returning }: RouteMapProps) {
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
   }, [progress, returning, routeReady]);
 
-  return <div className="route-real-map-wrap">
-    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera entre Turushmalca, Llanten, Mullate, San Juan y Huamachuco" />
+  return <div className={`route-real-map-wrap ${mapExpanded ? "is-expanded" : "is-collapsed"}`}>
+    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
+    <button type="button" className="route-map-size-toggle" onClick={() => setMapExpanded(value => !value)} aria-expanded={mapExpanded}>{mapExpanded ? "Reducir mapa" : "Ampliar mapa"}</button>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
     <div className="route-map-attribution">Simulación por horario · Sin GPS del teléfono</div>
   </div>;
