@@ -473,7 +473,7 @@ export default function App() {
           speakPassengerNotice(`${title}: ${body}`);
           void navigator.serviceWorker.ready.then(registration => registration.showNotification(
             title,
-            { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), silent: false, data: { url: window.location.href } }
+            { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: "niquin-viaje-" + Date.now(), silent: false, vibrate: [250], data: { url: window.location.href } } as NotificationOptions & { vibrate: number[] }
           ));
         });
         if (cancelled) stop(); else unsubscribe = stop;
@@ -578,12 +578,13 @@ export default function App() {
         }));
 
         await PushNotifications.createChannel({
-          id: "reservas",
+          id: "reservas-v2",
           name: "Reservas de Transportes Niquin",
           description: "Avisos de nuevas reservas",
           importance: 5,
           sound: "default",
-          vibration: true
+          vibration: true,
+          vibrationPattern: [0, 250]
         });
         const permission = await PushNotifications.checkPermissions();
         const result = permission.receive === "granted"
