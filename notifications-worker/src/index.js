@@ -139,8 +139,9 @@ export default {
           const message = {
             message: {
               token,
+              notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!" },
               data: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", stop, date, origin, destination },
-              android: { priority: "high" },
+              android: { priority: "high", notification: { channel_id: "reservas-v4", sound: "niquin_claxon", default_vibrate_timings: true } },
               webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", tag: "niquin-viaje-" + date + "-" + stop } }
             }
           };
@@ -232,7 +233,7 @@ export default {
               message: {
                 token,
                 notification: { title: "Transportes Niquin", body: messageBody },
-                android: { priority: "high", notification: { channel_id: "reservas-v3", sound: "niquin_claxon" } }
+                android: { priority: "high", notification: { channel_id: "reservas-v4", sound: "niquin_claxon" } }
               }
             })
           });
