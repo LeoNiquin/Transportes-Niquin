@@ -291,8 +291,8 @@ function playReservationCelebration() {
 }
 
 
-type RouteMapProps = { progress: number; returning: boolean };
-function RouteMap({ progress, returning }: RouteMapProps) {
+type RouteMapProps = { progress: number; returning: boolean; status: "IDA" | "RETORNO" | "ESTACIONADA" };
+function RouteMap({ progress, returning, status }: RouteMapProps) {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const routeRef = useRef<any[]>([]);
@@ -462,7 +462,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
 
   return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
-    <div className="route-map-live-place"><span className="route-map-live-dot" /> <span ref={currentPlaceRef}>TURUSHMALCA</span><small>{returning ? "RETORNO" : "IDA"}</small></div>
+    <div className="route-map-live-place"><span className="route-map-live-dot" /> <span ref={currentPlaceRef}>TURUSHMALCA</span><small>{status}</small></div>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
     <div className="route-map-attribution">Ruta simulada por horario · OpenStreetMap</div>
   </div>;
@@ -935,7 +935,12 @@ export default function App() {
   const idaEndMinutes = 6 * 60;
   const retornoStartMinutes = 13 * 60;
   const retornoEndMinutes = 15 * 60 + 30;
-  const combiIsReturning = routeClockMinutes >= retornoStartMinutes;
+  const combiIsReturning = routeClockMinutes >= retornoStartMinutes && routeClockMinutes < retornoEndMinutes;
+  const combiMapStatus: "IDA" | "RETORNO" | "ESTACIONADA" = routeClockMinutes >= idaStartMinutes && routeClockMinutes < idaEndMinutes
+    ? "IDA"
+    : routeClockMinutes >= retornoStartMinutes && routeClockMinutes < retornoEndMinutes
+      ? "RETORNO"
+      : "ESTACIONADA";
   const combiProgress = routeClockMinutes < idaStartMinutes
     ? 0
     : routeClockMinutes < idaEndMinutes
@@ -2277,7 +2282,7 @@ export default function App() {
         </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
-        <div className="hero-route"><RouteMap progress={combiProgress} returning={combiIsReturning}/></div>
+        <div className="hero-route"><RouteMap progress={combiProgress} returning={combiIsReturning} status={combiMapStatus}/></div>
       </section>
       <details className="passenger-my-trip-option">
         <summary><span className="my-trip-option-icon"><QrCode size={18}/></span><span><strong>Mi viaje</strong><small>Consultar reserva y boleto QR</small></span><span className="my-trip-chevron">⌄</span></summary>
