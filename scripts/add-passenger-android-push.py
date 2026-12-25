@@ -71,7 +71,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PassengerRouteMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v1";
+    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v2";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
