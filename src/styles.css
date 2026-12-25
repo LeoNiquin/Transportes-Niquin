@@ -2679,3 +2679,67 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 @media(prefers-reduced-motion:reduce){
   .passenger-app .hero .hero-route .route-combi{transition:none}
 }
+
+
+/* MAPA GPS SIMULADO — trazado visual curvo, avance sincronizado con el reloj de Perú */
+.passenger-app .hero .hero-route{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center;
+  gap:8px 12px;
+  width:100%;
+  max-width:520px;
+}
+.passenger-app .hero .hero-route>span:first-child{
+  grid-column:1;grid-row:1;min-width:0;text-align:left;
+}
+.passenger-app .hero .hero-route>span:last-child{
+  grid-column:2;grid-row:1;min-width:0;text-align:right;
+}
+.passenger-app .hero .hero-route .route-line.route-gps-map{
+  grid-column:1 / -1;grid-row:2;
+  display:block;position:relative;flex:none;
+  width:100%;height:76px;min-width:0;
+  overflow:hidden;border-radius:16px;
+  background:
+    radial-gradient(ellipse at 18% 75%,rgba(111,157,112,.25),transparent 36%),
+    radial-gradient(ellipse at 82% 22%,rgba(111,157,112,.22),transparent 34%),
+    linear-gradient(145deg,#183b4a,#102b3b 55%,#173b48)!important;
+  border:1px solid rgba(217,235,222,.25);
+  box-shadow:inset 0 1px 5px #071b2b99,0 5px 14px #071b2b55!important;
+}
+.passenger-app .hero .hero-route .route-gps-map:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+  background-image:linear-gradient(rgba(220,239,228,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(220,239,228,.2) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.passenger-app .hero .hero-route .route-gps-map:after{display:none!important}
+.route-map-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.route-map-terrain{fill:none;stroke:#6d9b80;stroke-width:1.5;stroke-dasharray:3 5;opacity:.45}
+.route-map-road-shadow{fill:none;stroke:#071b25;stroke-width:17;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.route-map-road{fill:none;stroke:#d9c49a;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.route-map-road-center{fill:none;stroke:#fff3cf;stroke-width:1.35;stroke-dasharray:5 6;stroke-linecap:round;opacity:.95}
+.passenger-app .hero .hero-route .route-combi{
+  position:absolute;z-index:3;display:block;
+  width:30px;height:30px;font-size:25px;line-height:30px;
+  text-align:center;white-space:nowrap;
+  filter:drop-shadow(0 3px 3px #061522cc);
+  transition:left 15s linear,top 15s linear;
+  pointer-events:none;
+}
+.route-map-pulse{
+  position:absolute;z-index:2;width:12px;height:12px;border-radius:50%;
+  background:#ffd76a;border:2px solid #fff7dc;
+  box-shadow:0 0 0 5px #ffd76a35,0 0 16px #ffd76acc;
+  transform:translate(-50%,-50%);
+  transition:left 15s linear,top 15s linear;
+  pointer-events:none;
+}
+@media(max-width:480px){
+  .passenger-app .hero .hero-route{gap:7px 9px}
+  .passenger-app .hero .hero-route .route-line.route-gps-map{height:70px}
+}
+@media(prefers-reduced-motion:reduce){
+  .passenger-app .hero .hero-route .route-combi,
+  .route-map-pulse{transition:none!important}
+}
