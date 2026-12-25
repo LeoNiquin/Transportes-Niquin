@@ -299,6 +299,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
   const combiMarkerRef = useRef<any>(null);
   const stopMarkersRef = useRef<any[]>([]);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
+  const [routeReady, setRouteReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -373,6 +374,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         mapRef.current = map;
+        setRouteReady(true);
         setMapStatus("");
       } catch (error) {
         if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar la ruta real. Revisa tu conexión.");
@@ -435,7 +437,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       if (element) element.classList.toggle("is-active", current || next);
     });
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
-  }, [progress, returning]);
+  }, [progress, returning, routeReady]);
 
   return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera entre Turushmalca, Llanten, Mullate, San Juan y Huamachuco" />
