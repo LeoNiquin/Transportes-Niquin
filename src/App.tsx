@@ -349,10 +349,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
+          { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "Huamachuco", lat: -7.8158484, lon: -78.0490118 }
         ];
-        const routeEndpoints = [stops[0], stops[stops.length - 1]];
-        const coords = routeEndpoints.map(stop => `${stop.lon},${stop.lat}`).join(";");
+        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
         if (!response.ok) throw new Error("El servicio de carreteras no respondió");
         const data = await response.json();
@@ -369,6 +369,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           const marker = L.circleMarker([stop.lat, stop.lon], {
             radius: 7, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 1
           }).addTo(map);
+          marker.bindTooltip(stop.name.toUpperCase(), {
+            permanent: true, direction: "top", offset: [0, -8], opacity: 1,
+            className: "niquin-map-label"
+          });
           return { marker, index, name: stop.name };
         });
         const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [22, 22], iconAnchor: [11, 11] });
@@ -417,7 +421,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     combiMarkerRef.current.setLatLng(position);
     mapRef.current.panTo(position, { animate: true, duration: 0.65 });
     const stopCoordinates = [
-      [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
+      [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.8158484, -78.0490118]
     ];
     const stopDistances = stopCoordinates.map(stop => {
       let nearest = 0, nearestDistance = Infinity;
@@ -431,7 +435,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
     );
-    const stopNames = ["TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "HUAMACHUCO"];
+    const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "HUAMACHUCO"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
     const nextStopIndex = returning
       ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
@@ -446,14 +450,14 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         radius: current ? 10 : 7,
         color: "#ffffff",
         weight: 2,
-        opacity: visible ? 1 : 0,
+        opacity: 1,
         fillColor: current ? "#1769e0" : visited ? "#16a36a" : next ? "#f0a51b" : "#7b8794",
-        fillOpacity: visible ? 1 : 0
+        fillOpacity: 1
       });
       const element = entry.marker.getTooltip()?.getElement();
       if (element) {
         element.classList.toggle("is-active", current || next);
-        element.style.opacity = visible ? "1" : "0";
+        element.style.opacity = "1";
       }
     });
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
