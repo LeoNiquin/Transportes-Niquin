@@ -1594,7 +1594,7 @@ export default function App() {
     setBookingMessage("");
     setBookingStep("details");
     playUiTapSound("seat");
-    void speakPassengerNotice(`¡Asiento número ${seatNumber.toString().padStart(2, "0")} seleccionado!`);
+    void speakPassengerNotice(`¡Excelente elección! Asiento ${seatNumber.toString().padStart(2, "0")} seleccionado. Completa tus datos para continuar. ¡Gracias por elegirnos!`);
   };
 
   const renderSeat = (n: number, position: string) => {
