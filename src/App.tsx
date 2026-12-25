@@ -767,6 +767,7 @@ export default function App() {
         : routeClockMinutes < retornoEndMinutes
           ? 100 - ((routeClockMinutes - retornoStartMinutes) / (retornoEndMinutes - retornoStartMinutes)) * 100
           : 0;
+  const combiTrackY = 69 - Math.sin((combiProgress / 100) * Math.PI) * 44;
   // La ida sale de pendientes a las 5:00 a. m.; el retorno sale a las 4:00 p. m.
   // Los registros se conservan en Firestore y pasan al historial sin borrar reservas.
   const isPastReservation = (item: any) => {
@@ -2098,7 +2099,7 @@ export default function App() {
         </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
-        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line"><span className="route-combi" style={{ left: `${combiProgress}%`, transform: `translate(-50%, -50%) ${combiIsReturning ? "scaleX(-1)" : ""}` }} aria-hidden="true">🚐</span></span><span>Huamachuco</span></div>
+        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line route-gps-map" role="img" aria-label="Recorrido simulado de la combi entre Turushmalca y Huamachuco"><svg className="route-map-art" viewBox="0 0 320 72" preserveAspectRatio="none" aria-hidden="true"><path className="route-map-terrain" d="M0 60 Q35 4 75 34 T150 42 T225 14 T320 46"/><path className="route-map-road-shadow" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/><path className="route-map-road" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/><path className="route-map-road-center" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/></svg><span className="route-combi" style={{ left: `${combiProgress}%`, top: `${combiTrackY}%`, transform: `translate(-50%, -50%) ${combiIsReturning ? "scaleX(-1)" : ""}` }} aria-hidden="true">🚐</span><span className="route-map-pulse" style={{ left: `${combiProgress}%`, top: `${combiTrackY}%` }} aria-hidden="true"/></span><span>Huamachuco</span></div>
       </section>
       <details className="passenger-my-trip-option">
         <summary><span className="my-trip-option-icon"><QrCode size={18}/></span><span><strong>Mi viaje</strong><small>Consultar reserva y boleto QR</small></span><span className="my-trip-chevron">⌄</span></summary>
