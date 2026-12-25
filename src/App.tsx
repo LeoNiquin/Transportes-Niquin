@@ -1643,7 +1643,8 @@ export default function App() {
         <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
         <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
         <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
-        {showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
+        {showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{position:"relative", width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
+          <button type="button" aria-label="Cerrar invitación de instalación" onClick={closeInstallInvite} style={{position:"absolute", top:7, right:9, width:32, height:32, border:0, borderRadius:"50%", background:"rgba(255,255,255,.13)", color:"#fff", fontSize:22, cursor:"pointer"}}>×</button>
           <div style={{fontSize:28, marginBottom:5}}>📲</div>
           <strong style={{display:"block", fontSize:16, letterSpacing:".04em"}}>LLEVA NIQUIN EN TU CELULAR</strong>
           <p style={{fontSize:13, lineHeight:1.45, margin:"7px 0 13px", opacity:.9}}>Instala la aplicación una sola vez y abre tus reservas desde el ícono, sin volver a buscar la página.</p>
@@ -1655,6 +1656,7 @@ export default function App() {
             <button onClick={closeInstallInvite} style={{width:"100%", border:0, borderRadius:12, padding:"11px", background:"#f5b942", color:"#172638", fontWeight:800, cursor:"pointer"}}>ENTENDIDO</button>
           </>}
         </section>}
+        {!showInstallInvite && <button type="button" onClick={() => { setShowInstallHelp(false); setShowInstallInvite(true); }} style={{display:"block", margin:"0 auto 14px", padding:"9px 14px", border:"1px solid rgba(255,255,255,.45)", borderRadius:999, background:"rgba(255,255,255,.10)", color:"#fff", fontWeight:800, fontSize:12, cursor:"pointer"}}>📲 INSTALAR TRANSPORTES NIQUIN</button>}
         <button className="welcome-start" onClick={() => { unlockDepartureNoticeAudio(); playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
