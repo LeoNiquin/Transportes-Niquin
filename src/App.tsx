@@ -969,14 +969,16 @@ export default function App() {
         if (result.receive !== "granted") throw new Error("Debes permitir las notificaciones para recibir avisos de llegada.");
         token = await new Promise<string>(async (resolve, reject) => {
           let settled = false;
-          const registrationListener = await PushNotifications.addListener("registration", async registered => {
+          let registrationListener: { remove: () => Promise<void> };
+          let errorListener: { remove: () => Promise<void> };
+          registrationListener = await PushNotifications.addListener("registration", async registered => {
             if (settled) return;
             settled = true;
             await registrationListener.remove();
             await errorListener.remove();
             resolve(registered.value);
           });
-          const errorListener = await PushNotifications.addListener("registrationError", async error => {
+          errorListener = await PushNotifications.addListener("registrationError", async error => {
             if (settled) return;
             settled = true;
             await registrationListener.remove();
