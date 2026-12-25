@@ -300,7 +300,6 @@ function RouteMap({ progress, returning }: RouteMapProps) {
   const stopMarkersRef = useRef<any[]>([]);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
   const [routeReady, setRouteReady] = useState(false);
-  const [mapExpanded, setMapExpanded] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -361,8 +360,8 @@ function RouteMap({ progress, returning }: RouteMapProps) {
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
-        const road = L.polyline(latLngs, { color: "#1769e0", weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#ffffff", weight: 2, opacity: 0.9, dashArray: "3 9" }).addTo(map);
+        const road = L.polyline(latLngs, { color: "#1769e0", weight: 10, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#ffffff", weight: 3, opacity: 0.95, dashArray: "4 9" }).addTo(map);
         map.fitBounds(road.getBounds(), { padding: [26, 26] });
 
         stopMarkersRef.current = stops.map((stop, index) => {
@@ -372,7 +371,7 @@ function RouteMap({ progress, returning }: RouteMapProps) {
           marker.bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -8], className: "niquin-map-label" });
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [38, 38], iconAnchor: [19, 19] });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [56, 56], iconAnchor: [28, 28] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         mapRef.current = map;
@@ -392,13 +391,6 @@ function RouteMap({ progress, returning }: RouteMapProps) {
       stopMarkersRef.current = [];
     };
   }, []);
-
-  useEffect(() => {
-    if (!mapRef.current || !routeReady) return;
-    mapRef.current.invalidateSize();
-    const resizeTimer = window.setTimeout(() => mapRef.current?.invalidateSize(), 360);
-    return () => window.clearTimeout(resizeTimer);
-  }, [mapExpanded, routeReady]);
 
   useEffect(() => {
     const L = (window as any).L;
@@ -464,9 +456,8 @@ function RouteMap({ progress, returning }: RouteMapProps) {
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
   }, [progress, returning, routeReady]);
 
-  return <div className={`route-real-map-wrap ${mapExpanded ? "is-expanded" : "is-collapsed"}`}>
+  return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta Huamachuco, pasando por Llanten, Mullate y San Juan" />
-    <button type="button" className="route-map-size-toggle" onClick={() => setMapExpanded(value => !value)} aria-expanded={mapExpanded}>{mapExpanded ? "Reducir mapa" : "Ampliar mapa"}</button>
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
     <div className="route-map-attribution">Simulación por horario · Sin GPS del teléfono</div>
   </div>;
