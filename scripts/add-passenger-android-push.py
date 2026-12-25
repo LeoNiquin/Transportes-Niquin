@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 app = Path("android/app")
 root_gradle = Path("android/build.gradle")
@@ -22,33 +23,56 @@ if "com.google.firebase:firebase-messaging" not in app_text:
 app_gradle.write_text(app_text, encoding="utf-8")
 
 manifest = app / "src/main/AndroidManifest.xml"
-text = manifest.read_text(encoding="utf-8")
-for permission in [
-    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-    '    <uses-permission android:name="android.permission.VIBRATE" />'
-]:
-    if permission.split('"')[1] not in text:
-        close = text.find(">", text.find("<manifest")) + 1
-        text = text[:close] + "\n" + permission + text[close:]
-service_name = "pe.niquin.transportesniquin.pasajeros.PassengerRouteMessagingService"
-if service_name not in text:
-    service = """
+manifest_text = manifest.read_text(encoding="utf-8")
+if "xmlns:tools=" not in manifest_text:
+    manifest_text = re.sub(
+        r"<manifest\b",
+        '<manifest xmlns:tools="http://schemas.android.com/tools"',
+        manifest_text,
+        count=1
+    )
+
+# Capacitor ya declara su propio servicio FCM. Se retira mediante el manifest
+# merger y se reemplaza por un único servicio que conserva los callbacks
+# originales del plugin y añade el aviso nativo con claxon.
+plugin_service = "com.capacitorjs.plugins.pushnotifications.MessagingService"
+remove_marker = 'android:name="' + plugin_service + '"'
+if remove_marker not in manifest_text:
+    removal = f'''
         <service
-            android:name="pe.niquin.transportesniquin.pasajeros.PassengerRouteMessagingService"
+            android:name="{plugin_service}"
+            tools:node="remove" />
+'''
+    manifest_text = manifest_text.replace("</application>", removal + "    </application>")
+
+service_name = "pe.niquin.transportesniquin.pasajeros.PassengerRouteMessagingService"
+if f'android:name="{service_name}"' not in manifest_text:
+    service = f'''
+        <service
+            android:name="{service_name}"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-"""
-    text = text.replace("</application>", service + "    </application>")
-manifest.write_text(text, encoding="utf-8")
+'''
+    manifest_text = manifest_text.replace("</application>", service + "    </application>")
+
+for permission in [
+    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+    '    <uses-permission android:name="android.permission.VIBRATE" />'
+]:
+    permission_name = permission.split('"')[1]
+    if permission_name not in manifest_text:
+        close = manifest_text.find(">", manifest_text.find("<manifest")) + 1
+        manifest_text = manifest_text[:close] + "\n" + permission + manifest_text[close:]
+
+manifest.write_text(manifest_text, encoding="utf-8")
 
 java_dir = app / "src/main/java/pe/niquin/transportesniquin/pasajeros"
 java_dir.mkdir(parents=True, exist_ok=True)
 source = r'''package pe.niquin.transportesniquin.pasajeros;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -57,19 +81,27 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+
+import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 
+import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import java.util.Map;
 
 public class PassengerRouteMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v4";
+    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v5";
 
     @Override
-    public void onMessageReceived(RemoteMessage message) {
+    public void onMessageReceived(@NonNull RemoteMessage message) {
         super.onMessageReceived(message);
+
+        // Mantiene intacta la entrega de TODOS los mensajes al plugin Capacitor.
+        // Así siguen funcionando sus eventos y el resto de notificaciones.
+        PushNotificationsPlugin.sendRemoteMessage(message);
+
         Map<String, String> data = message.getData();
         if (data == null || !"stop".equals(data.get("noticeType"))) return;
 
@@ -78,29 +110,41 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
         showNotice(body, data);
     }
 
+    @Override
+    public void onNewToken(@NonNull String token) {
+        super.onNewToken(token);
+        // Conserva el registro/renovación de tokens que hacía el servicio original.
+        PushNotificationsPlugin.onNewToken(token);
+    }
+
     private String clean(String value, String fallback) {
         return value == null || value.trim().isEmpty() ? fallback : value.trim();
     }
 
     private void showNotice(String body, Map<String, String> data) {
-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationManager manager =
+            (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
 
+        Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Avisos de viaje - Transportes Niquin",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            channel.setDescription("Avisos de salida y llegada con claxon y vibración");
-            channel.enableVibration(true);
-            channel.setVibrationPattern(new long[] { 0, 650, 250, 650, 250, 900 });
-            Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
-            AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-            channel.setSound(horn, attributes);
-            manager.createNotificationChannel(channel);
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Avisos de viaje - Transportes Niquin",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("Avisos de salida y llegada con claxon y vibración");
+                channel.enableVibration(true);
+                channel.setVibrationPattern(new long[] { 0, 650, 250, 650, 250, 900 });
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                channel.setSound(horn, attributes);
+                manager.createNotificationChannel(channel);
+            }
         }
 
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -109,8 +153,11 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
         for (Map.Entry<String, String> item : data.entrySet()) {
             launch.putExtra(item.getKey(), item.getValue());
         }
+
         PendingIntent pending = PendingIntent.getActivity(
-            this, (int) System.currentTimeMillis(), launch,
+            this,
+            (int) (System.currentTimeMillis() & 0x7fffffff),
+            launch,
             PendingIntent.FLAG_UPDATE_CURRENT |
                 (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)
         );
@@ -124,10 +171,12 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setAutoCancel(true)
             .setContentIntent(pending);
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
             builder.setSound(horn);
+            builder.setVibrate(new long[] { 0, 650, 250, 650, 250, 900 });
         }
+
         manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), builder.build());
     }
 }
@@ -137,7 +186,8 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
 raw = app / "src/main/res/raw"
 raw.mkdir(parents=True, exist_ok=True)
 audio = Path("public/niquin-claxon.mp3")
-if not audio.exists():
-    raise SystemExit("No se encontró public/niquin-claxon.mp3")
+if not audio.exists() or audio.stat().st_size < 1024:
+    raise SystemExit("No se encontró un archivo de claxon válido en public/niquin-claxon.mp3")
 (raw / "niquin_claxon.mp3").write_bytes(audio.read_bytes())
-print("Servicio nativo de avisos de viaje integrado con claxon y vibración.")
+
+print("Servicio FCM único integrado: claxon nativo + entrega y renovación de tokens de Capacitor.")
