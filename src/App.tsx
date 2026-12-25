@@ -350,12 +350,13 @@ function RouteMap({ progress, returning }: RouteMapProps) {
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Huamachuco", lat: -7.8158484, lon: -78.0490118 }
         ];
-        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
+        const routeEndpoints = [stops[0], stops[stops.length - 1]];
+        const coords = routeEndpoints.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
         if (!response.ok) throw new Error("El servicio de carreteras no respondió");
         const data = await response.json();
         const geometry = data?.routes?.[0]?.geometry?.coordinates;
-        if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera continua para todos los lugares");
+        if (!geometry || geometry.length < 2) throw new Error("No se encontró la carretera principal entre Turushmalca y Huamachuco");
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
