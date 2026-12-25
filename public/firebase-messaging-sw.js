@@ -7,7 +7,7 @@ firebase.initializeApp({
   projectId: "rutas-turushmalca-huamachuco",
   storageBucket: "rutas-turushmalca-huamachuco.firebasestorage.app",
   messagingSenderId: "141483992470",
-  appId: "1:141483992470:web:acb8fe7dcfb645e9b7",
+  appId: "1:141483992470:web:acb8fe7dcfb645a698e9b7",
   measurementId: "G-3FY0P64RQJ"
 });
 const messaging = firebase.messaging();
