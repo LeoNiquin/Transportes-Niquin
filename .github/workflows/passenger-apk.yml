@@ -70,7 +70,7 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Integrar claxon, voz y vibracion nativos
+      - name: Integrar claxon y vibracion nativos
         run: python3 scripts/add-passenger-android-push.py
 
       - name: Aplicar icono Transportes Niquin
