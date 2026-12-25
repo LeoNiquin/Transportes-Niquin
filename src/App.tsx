@@ -344,6 +344,13 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
         }).addTo(map);
 
+        // Fotografía satelital real con nombres geográficos superpuestos.
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19,
+          opacity: 0.95,
+          attribution: 'Labels &copy; <a href="https://www.esri.com/">Esri</a>'
+        }).addTo(map);
+
         const stops = [
           { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
