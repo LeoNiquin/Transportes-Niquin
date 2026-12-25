@@ -232,7 +232,7 @@ export default {
               message: {
                 token,
                 notification: { title: "Transportes Niquin", body: messageBody },
-                android: { priority: "high", notification: { channel_id: "reservas-v2", sound: "default" } }
+                android: { priority: "high", notification: { channel_id: "reservas-v3", sound: "niquin_claxon" } }
               }
             })
           });

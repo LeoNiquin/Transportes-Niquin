@@ -596,11 +596,11 @@ export default function App() {
         }));
 
         await PushNotifications.createChannel({
-          id: "reservas-v2",
+          id: "reservas-v3",
           name: "Reservas de Transportes Niquin",
           description: "Avisos de nuevas reservas",
           importance: 5,
-          sound: "default",
+          sound: "niquin_claxon",
           vibration: true,
         });
         const permission = await PushNotifications.checkPermissions();
