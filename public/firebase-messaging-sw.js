@@ -12,7 +12,23 @@ firebase.initializeApp({
 });
 const messaging = firebase.messaging();
 
-// Firebase muestra automáticamente los mensajes con notification en segundo plano.
+// Mostrar explícitamente los avisos cuando la web está cerrada o en segundo plano.
+messaging.onBackgroundMessage((payload) => {
+  const data = payload.data || {};
+  const notification = payload.notification || {};
+  const title = data.title || notification.title || "Transportes Niquin";
+  const body = data.body || notification.body || "Tienes una actualización sobre tu viaje.";
+  const icon = new URL("niquin-icon.svg", self.registration.scope).toString();
+
+  self.registration.showNotification(title, {
+    body,
+    icon,
+    badge: icon,
+    tag: "niquin-viaje-" + (data.date || Date.now()) + "-" + (data.stop || Date.now()),
+    renotify: true,
+    data: { url: self.location.origin + self.registration.scope }
+  });
+});
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = event.notification.data?.url || self.registration.scope;
