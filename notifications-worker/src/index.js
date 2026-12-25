@@ -124,7 +124,7 @@ export default {
         // También recupera registros antiguos cuyo token haya cambiado, siempre que sea el mismo celular/plataforma.
         const matching = (existingData.documents || []).filter(doc => {
           const fields = doc.fields || {};
-          const storedPhone = stringField(fields.phone).replace(/\\D/g, "");
+          const storedPhone = stringField(fields.phone).replace(/\D/g, "");
           const storedPlatform = stringField(fields.platform) || "web";
           return stringField(fields.token) === token ||
             (storedPhone === phone && storedPlatform === platform);
