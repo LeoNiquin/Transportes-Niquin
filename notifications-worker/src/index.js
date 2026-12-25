@@ -174,12 +174,15 @@ export default {
               stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex)) {
             skipped++; continue;
           }
+          const stopMessage = stop === "Turushmalca" && direction === "ida"
+            ? "¡La combi está saliendo de Turushmalca!"
+            : "¡La combi está llegando a " + stop + "!";
           const message = {
             message: {
               token,
-              data: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", stop, date, origin, destination, noticeType: "stop" },
+              data: { title: "Transportes Niquin", body: stopMessage, stop, date, origin, destination, direction, noticeType: "stop" },
               android: { priority: "high", ttl: "3600s" },
-              ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: "¡La combi está llegando a " + stop + "!", tag: "niquin-viaje-" + date + "-" + stop } } })
+              ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title: "Transportes Niquin", body: stopMessage, tag: "niquin-viaje-" + date + "-" + stop } } })
             }
           };
           const pushResponse = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
