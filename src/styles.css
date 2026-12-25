@@ -2741,3 +2741,6 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .niquin-map-label:before{display:none!important}
 .niquin-map-label.is-active{background:#1769e0!important;color:white!important}
 @media(max-width:480px){.route-real-map-wrap{height:280px}}
+
+/* El mapa ocupa todo el ancho disponible en el encabezado. */
+.hero-route{display:block}
