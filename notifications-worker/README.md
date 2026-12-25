@@ -29,3 +29,9 @@ Si todavía no publicaste las reglas del archivo `firestore.rules`, publícalas 
 
 ## Límites
 El plan gratuito de Cloudflare Workers incluye 100.000 solicitudes al día. El aviso se envía al terminar el guardado de la reserva, sin esperar a una tarea programada. La entrega depende de conexión, permisos y ajustes de notificación de Android.
+
+## 5. Avisos nativos para la APK de pasajeros
+
+La misma URL del Worker atiende a la web/PWA y a la nueva APK Android de pasajeros. El registro `registerPassenger` acepta `platform: "web"` o `platform: "android"`; los registros antiguos sin plataforma se siguen tratando como web.
+
+Después de actualizar el código de `src/index.js` en el Worker existente y desplegarlo, la APK nativa registra su token FCM en `passengerDevices`. Los avisos de llegada se envían como mensajes de datos Android de prioridad alta para que el servicio nativo reproduzca el claxon `niquin-claxon.mp3`, anuncie el texto en español y active la vibración. No se crea un segundo Worker ni se reemplazan los tokens web o de administración.
