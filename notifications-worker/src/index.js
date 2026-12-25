@@ -65,6 +65,23 @@ function arrayStringObjects(value) {
   }).filter(item => item.date && item.origin && item.destination);
 }
 
+async function listCollectionDocuments(base, collectionName, headers) {
+  const documents = [];
+  let pageToken = "";
+  for (let page = 0; page < 20; page++) {
+    const url = new URL(base + "/" + collectionName);
+    url.searchParams.set("pageSize", "1000");
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    const response = await fetch(url.toString(), { headers });
+    const data = await response.json();
+    if (!response.ok) throw new Error("No se pudieron consultar los dispositivos de " + collectionName + ".");
+    documents.push(...(data.documents || []));
+    if (!data.nextPageToken) return documents;
+    pageToken = data.nextPageToken;
+  }
+  throw new Error("La lista de dispositivos es demasiado grande; no se pudo completar la consulta.");
+}
+
 async function stableDeviceId(identity) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -123,12 +140,10 @@ export default {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
         }
         // Un documento por token FCM: varias reservas del mismo celular son suscripciones del mismo dispositivo.
-        const existingResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
-        const existingData = await existingResponse.json();
-        if (!existingResponse.ok) throw new Error("No se pudieron consultar los dispositivos existentes.");
+        const existingDocuments = await listCollectionDocuments(base, "passengerDevices", authHeaders);
         // Identidad estable por celular y plataforma: reservar varias veces no crea dispositivos nuevos.
         // También recupera registros antiguos cuyo token haya cambiado, siempre que sea el mismo celular/plataforma.
-        const matching = (existingData.documents || []).filter(doc => {
+        const matching = existingDocuments.filter(doc => {
           const fields = doc.fields || {};
           const storedPhone = normalizePhone(stringField(fields.phone));
           const storedPlatform = stringField(fields.platform) || "web";
@@ -190,24 +205,34 @@ export default {
         if (direction !== "ida" || !noticeStops.includes(stop) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Este servicio solo admite avisos de ida en los cuatro puntos autorizados." }), { status: 400, headers: corsHeaders });
         }
-        const listResponse = await fetch(base + "/passengerDevices?pageSize=1000", { headers: authHeaders });
-        const listData = await listResponse.json();
-        if (!listResponse.ok) throw new Error("No se pudieron consultar los dispositivos de pasajeros.");
+        const passengerDocuments = await listCollectionDocuments(base, "passengerDevices", authHeaders);
         const stopIndex = orderedStops.indexOf(stop);
         let sent = 0, skipped = 0, cleaned = 0;
         const errors = [];
-        // También agrupar los registros antiguos duplicados por token para no enviar tres avisos al mismo celular.
+        // Un dispositivo por número y plataforma. Si quedaron registros antiguos con tokens distintos,
+        // se conservan sus viajes y se usa el token actualizado más recientemente para enviar un solo aviso.
         const uniqueDevices = new Map();
-        for (const storedDevice of (listData.documents || [])) {
+        for (const storedDevice of passengerDocuments) {
           const storedFields = storedDevice.fields || {};
           const storedToken = stringField(storedFields.token);
           if (!storedToken) continue;
+          const platform = stringField(storedFields.platform) || "web";
+          const phone = normalizePhone(stringField(storedFields.phone));
+          const deviceKey = phone ? platform + "|" + phone : platform + "|token|" + storedToken;
           const storedSubscriptions = arrayStringObjects(storedFields.subscriptions);
           const legacy = { date: stringField(storedFields.date), origin: stringField(storedFields.origin), destination: stringField(storedFields.destination) };
           if (legacy.date && legacy.origin && legacy.destination) storedSubscriptions.push(legacy);
-          const current = uniqueDevices.get(storedToken) || { name: storedDevice.name, token: storedToken, platform: stringField(storedFields.platform) || "web", subscriptions: [] };
+          const updatedAtMs = Date.parse(stringField(storedFields.updatedAt)) || 0;
+          const current = uniqueDevices.get(deviceKey) || {
+            name: storedDevice.name, token: storedToken, platform, phone, subscriptions: [], updatedAtMs
+          };
           current.subscriptions.push(...storedSubscriptions);
-          uniqueDevices.set(storedToken, current);
+          if (updatedAtMs >= current.updatedAtMs) {
+            current.name = storedDevice.name;
+            current.token = storedToken;
+            current.updatedAtMs = updatedAtMs;
+          }
+          uniqueDevices.set(deviceKey, current);
         }
         for (const device of uniqueDevices.values()) {
           const token = device.token;
