@@ -949,7 +949,8 @@ export default function App() {
       setPassengerPushStatus("Primero confirma tu reserva para activar los avisos de ese viaje.");
       return;
     }
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    const nativePassenger = Capacitor.isNativePlatform() && import.meta.env.VITE_NATIVE_PASSENGER_APP === "true";
+    if (!nativePassenger && (!("Notification" in window) || !("serviceWorker" in navigator))) {
       setPassengerPushStatus("Este navegador no admite notificaciones web. Puedes seguir reservando normalmente.");
       return;
     }
@@ -961,18 +962,59 @@ export default function App() {
     setPassengerPushSaving(true);
     setPassengerPushStatus("");
     try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") throw new Error("No autorizaste las notificaciones. Puedes cambiarlo en los ajustes del navegador.");
-      if (!(await isSupported())) throw new Error("Este navegador no es compatible con Firebase Web Push.");
-      const swPath = `${import.meta.env.BASE_URL}firebase-messaging-sw.js`;
-      const registration = await navigator.serviceWorker.register(swPath);
-      await navigator.serviceWorker.ready;
-      const messaging = getMessaging(firebaseApp);
-      const token = await getToken(messaging, { vapidKey: "BIuT0Z3YqFVTMRDyrIjczQPPkQ49FuSfbuaSmebYjfDH6C8ER_oXSRCXSFYP0MSxzcRxK_TVkJ9aOqBvb2KBCLY", serviceWorkerRegistration: registration });
+      let token = "";
+      if (nativePassenger) {
+        const permission = await PushNotifications.checkPermissions();
+        const result = permission.receive === "granted" ? permission : await PushNotifications.requestPermissions();
+        if (result.receive !== "granted") throw new Error("Debes permitir las notificaciones para recibir avisos de llegada.");
+        token = await new Promise<string>(async (resolve, reject) => {
+          let settled = false;
+          const registrationListener = await PushNotifications.addListener("registration", async registered => {
+            if (settled) return;
+            settled = true;
+            await registrationListener.remove();
+            await errorListener.remove();
+            resolve(registered.value);
+          });
+          const errorListener = await PushNotifications.addListener("registrationError", async error => {
+            if (settled) return;
+            settled = true;
+            await registrationListener.remove();
+            await errorListener.remove();
+            reject(new Error("No se pudo registrar el celular en Firebase: " + JSON.stringify(error)));
+          });
+          try {
+            await PushNotifications.register();
+            window.setTimeout(async () => {
+              if (settled) return;
+              settled = true;
+              await registrationListener.remove();
+              await errorListener.remove();
+              reject(new Error("Firebase tardó demasiado en registrar este celular. Intenta nuevamente."));
+            }, 20000);
+          } catch (error) {
+            if (!settled) {
+              settled = true;
+              await registrationListener.remove();
+              await errorListener.remove();
+              reject(error);
+            }
+          }
+        });
+      } else {
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") throw new Error("No autorizaste las notificaciones. Puedes cambiarlo en los ajustes del navegador.");
+        if (!(await isSupported())) throw new Error("Este navegador no es compatible con Firebase Web Push.");
+        const swPath = `${import.meta.env.BASE_URL}firebase-messaging-sw.js`;
+        const registration = await navigator.serviceWorker.register(swPath);
+        await navigator.serviceWorker.ready;
+        const messaging = getMessaging(firebaseApp);
+        token = await getToken(messaging, { vapidKey: "BIuT0Z3YqFVTMRDyrIjczQPPkQ49FuSfbuaSmebYjfDH6C8ER_oXSRCXSFYP0MSxzcRxK_TVkJ9aOqBvb2KBCLY", serviceWorkerRegistration: registration });
+      }
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
+        body: JSON.stringify({ action: "registerPassenger", token, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
