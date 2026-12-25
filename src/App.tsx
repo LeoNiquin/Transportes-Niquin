@@ -368,9 +368,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
-        const road = L.polyline(latLngs, { color: "#1769e0", weight: 10, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#ffffff", weight: 3, opacity: 0.95, dashArray: "4 9" }).addTo(map);
-        map.setView(latLngs[0], 13.5);
+        L.polyline(latLngs, { color: "#ffffff", weight: 7, opacity: 0.58, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#2788ff", weight: 3.5, opacity: 0.78, lineCap: "round", lineJoin: "round" }).addTo(map);
+        map.setView(latLngs[0], 15);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
@@ -379,7 +379,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           marker.bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -8], className: "niquin-map-label" });
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [56, 56], iconAnchor: [28, 28] });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [30, 30], iconAnchor: [15, 15] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         mapRef.current = map;
