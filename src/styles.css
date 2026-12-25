@@ -2796,3 +2796,18 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
     padding: 7px 9px !important;
   }
 }
+
+
+/* Mantener el tamaño original de las etiquetas y aclarar únicamente el color del texto. */
+.leaflet-tooltip.niquin-map-label {
+  color: #ffffff !important;
+  font-size: 10px !important;
+  padding: 4px 7px !important;
+  letter-spacing: .35px !important;
+}
+@media (max-width: 480px) {
+  .leaflet-tooltip.niquin-map-label {
+    font-size: 10px !important;
+    padding: 4px 7px !important;
+  }
+}
