@@ -2802,6 +2802,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .leaflet-tooltip.niquin-map-label {
   color: #ffffff !important;
   font-size: 10px !important;
+  font-weight: 900 !important;
   padding: 4px 7px !important;
   letter-spacing: .35px !important;
 }
