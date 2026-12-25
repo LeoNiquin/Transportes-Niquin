@@ -52,6 +52,12 @@ function stringField(value) {
   return value?.stringValue || "";
 }
 
+function normalizePhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  // Unifica 9XXXXXXXX y 51 9XXXXXXXX como el mismo número peruano.
+  return digits.length === 11 && digits.startsWith("51") ? digits.slice(2) : digits;
+}
+
 function arrayStringObjects(value) {
   return (value?.arrayValue?.values || []).map(item => {
     const fields = item?.mapValue?.fields || {};
@@ -107,7 +113,7 @@ export default {
 
       if (body.action === "registerPassenger") {
         const token = typeof body.token === "string" ? body.token.trim() : "";
-        const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
+        const phone = normalizePhone(body.phone);
         const origin = typeof body.origin === "string" ? body.origin : "";
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
@@ -124,7 +130,7 @@ export default {
         // También recupera registros antiguos cuyo token haya cambiado, siempre que sea el mismo celular/plataforma.
         const matching = (existingData.documents || []).filter(doc => {
           const fields = doc.fields || {};
-          const storedPhone = stringField(fields.phone).replace(/\D/g, "");
+          const storedPhone = normalizePhone(stringField(fields.phone));
           const storedPlatform = stringField(fields.platform) || "web";
           return stringField(fields.token) === token ||
             (storedPhone === phone && storedPlatform === platform);
