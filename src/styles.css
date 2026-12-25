@@ -2727,3 +2727,20 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 @media(prefers-reduced-motion:reduce){
   .passenger-app .hero .hero-route .route-combi,.route-map-pulse{transition:none!important}
 }
+
+
+/* Mapa vial real OpenStreetMap con combi simulada por horario */
+.passenger-app .hero .hero-route{display:block;width:100%;max-width:100%;margin-top:12px}
+.route-real-map-wrap{position:relative;width:100%;height:clamp(250px,58vw,360px);overflow:hidden;border:1px solid #cbd5e1;border-radius:18px;background:#e7edf2;box-shadow:0 8px 22px #07182725}
+.route-real-map{width:100%;height:100%;z-index:1}
+.route-map-status{position:absolute;z-index:500;inset:0;display:grid;place-items:center;padding:22px;text-align:center;background:#edf2f7;color:#24364a;font-weight:800}
+.route-map-attribution{position:absolute;z-index:450;left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffdf;color:#263648;font-size:10px;font-weight:700;pointer-events:none}
+.niquin-combi-marker{background:transparent;border:0}
+.niquin-combi-marker span{display:grid;place-items:center;width:38px;height:38px;border:2px solid white;border-radius:50%;background:#1769e0;box-shadow:0 2px 9px #142b4b88;font-size:23px}
+.niquin-map-label{border:0!important;border-radius:7px!important;background:#ffffffed!important;color:#1c2d40!important;padding:4px 7px!important;font-size:11px!important;font-weight:800!important;box-shadow:0 1px 5px #10253a35!important}
+.niquin-map-label:before{display:none!important}
+.niquin-map-label.is-active{background:#1769e0!important;color:white!important}
+@media(max-width:480px){.route-real-map-wrap{height:280px}}
+
+/* El mapa ocupa todo el ancho disponible en el encabezado. */
+.hero-route{display:block}

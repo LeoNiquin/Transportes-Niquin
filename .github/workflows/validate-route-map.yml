@@ -1,0 +1,57 @@
+name: Validate passenger app and route map
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "vite.config.ts"
+      - "tsconfig*.json"
+      - ".github/workflows/validate-route-map.yml"
+  push:
+    branches: [feature/mapa-real-ruta-simulada]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-route:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build passenger app
+        run: npm run build
+
+      - name: Verify real road route for all five stops
+        run: |
+          node --input-type=module <<'NODE'
+          const stops = [
+            [-77.8771, -7.9701],
+            [-77.87466, -7.95073],
+            [-77.866879, -7.933528],
+            [-77.8837, -7.92579],
+            [-78.0490118, -7.8158484]
+          ];
+          const coordinates = stops.map(([lon, lat]) => `${lon},${lat}`).join(";");
+          const url = new URL(`https://router.project-osrm.org/route/v1/driving/${coordinates}`);
+          url.searchParams.set("overview", "full");
+          url.searchParams.set("geometries", "geojson");
+          url.searchParams.set("steps", "false");
+          const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+          const result = await response.json();
+          if (!response.ok || result.code !== "Ok" || !result.routes?.[0]?.geometry?.coordinates?.length) {
+            throw new Error(`No se pudo trazar la ruta por carretera: HTTP ${response.status}; ${result.code || "sin código"}; ${result.message || ""}`);
+          }
+          console.log(`Ruta vial comprobada: ${result.routes[0].distance.toFixed(0)} m, ${result.routes[0].geometry.coordinates.length} puntos.`);
+          NODE

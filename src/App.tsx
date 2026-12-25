@@ -290,6 +290,178 @@ function playReservationCelebration() {
   window.setTimeout(() => { void speakReservationThanks(); }, 820);
 }
 
+
+type RouteMapProps = { progress: number; returning: boolean };
+function RouteMap({ progress, returning }: RouteMapProps) {
+  const mapElement = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<any>(null);
+  const routeRef = useRef<any[]>([]);
+  const combiMarkerRef = useRef<any>(null);
+  const stopMarkersRef = useRef<any[]>([]);
+  const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
+  const [routeReady, setRouteReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let map: any = null;
+    const loadLeaflet = async () => {
+      if (!document.querySelector('link[data-niquin-leaflet]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+        link.dataset.niquinLeaflet = "true";
+        document.head.appendChild(link);
+      }
+      if (!(window as any).L) {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector('script[data-niquin-leaflet]');
+          if (existing) {
+            existing.addEventListener("load", () => resolve(), { once: true });
+            existing.addEventListener("error", () => reject(new Error("No se pudo cargar Leaflet")), { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+          script.async = true;
+          script.dataset.niquinLeaflet = "true";
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("No se pudo cargar Leaflet"));
+          document.head.appendChild(script);
+        });
+      }
+      return (window as any).L;
+    };
+
+    const start = async () => {
+      try {
+        const L = await loadLeaflet();
+        if (cancelled || !mapElement.current) return;
+        map = L.map(mapElement.current, { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+        map.setView([-7.89, -77.96], 10);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        const stops = [
+          { name: "Turushmalca", lat: -7.9701, lon: -77.8771 },
+          { name: "Llanten", lat: -7.95073, lon: -77.87466 },
+          { name: "Mullate", lat: -7.933528, lon: -77.866879 },
+          { name: "San Juan", lat: -7.92579, lon: -77.8837 },
+          { name: "Huamachuco", lat: -7.8158484, lon: -78.0490118 }
+        ];
+        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
+        const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
+        if (!response.ok) throw new Error("El servicio de carreteras no respondió");
+        const data = await response.json();
+        const geometry = data?.routes?.[0]?.geometry?.coordinates;
+        if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera continua para todos los lugares");
+        if (cancelled) return;
+
+        const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
+        const road = L.polyline(latLngs, { color: "#1769e0", weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#ffffff", weight: 2, opacity: 0.9, dashArray: "3 9" }).addTo(map);
+        map.fitBounds(road.getBounds(), { padding: [26, 26] });
+
+        stopMarkersRef.current = stops.map((stop, index) => {
+          const marker = L.circleMarker([stop.lat, stop.lon], {
+            radius: 7, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 1
+          }).addTo(map);
+          marker.bindTooltip(stop.name, { permanent: true, direction: "top", offset: [0, -8], className: "niquin-map-label" });
+          return { marker, index, name: stop.name };
+        });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [38, 38], iconAnchor: [19, 19] });
+        combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
+        routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
+        mapRef.current = map;
+        setRouteReady(true);
+        setMapStatus("");
+      } catch (error) {
+        if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar la ruta real. Revisa tu conexión.");
+      }
+    };
+    void start();
+    return () => {
+      cancelled = true;
+      if (map) map.remove();
+      mapRef.current = null;
+      routeRef.current = [];
+      combiMarkerRef.current = null;
+      stopMarkersRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    const L = (window as any).L;
+    const route = routeRef.current;
+    if (!L || !mapRef.current || route.length < 2 || !combiMarkerRef.current) return;
+    const distance = (a: number[], b: number[]) => {
+      const rad = (v: number) => v * Math.PI / 180;
+      const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+      return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    };
+    const lengths = [0];
+    for (let i = 1; i < route.length; i++) lengths.push(lengths[i - 1] + distance(route[i - 1], route[i]));
+    const total = lengths[lengths.length - 1];
+    const target = total * Math.max(0, Math.min(100, progress)) / 100;
+    let segment = lengths.findIndex((value, index) => index > 0 && value >= target);
+    if (segment < 1) segment = route.length - 1;
+    const startDistance = lengths[segment - 1], segmentLength = lengths[segment] - startDistance;
+    const ratio = segmentLength ? (target - startDistance) / segmentLength : 0;
+    const position = [
+      route[segment - 1][0] + (route[segment][0] - route[segment - 1][0]) * ratio,
+      route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
+    ];
+    combiMarkerRef.current.setLatLng(position);
+    const stopCoordinates = [
+      [-7.9701, -77.8771], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.8158484, -78.0490118]
+    ];
+    const stopDistances = stopCoordinates.map(stop => {
+      let nearest = 0, nearestDistance = Infinity;
+      route.forEach((point, pointIndex) => {
+        const currentDistance = distance(point, stop);
+        if (currentDistance < nearestDistance) { nearestDistance = currentDistance; nearest = lengths[pointIndex]; }
+      });
+      return nearest;
+    });
+    const currentStopIndex = stopDistances.reduce(
+      (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
+      0
+    );
+    const nextStopIndex = returning
+      ? stopDistances.reduce((candidate, value, index) => value < target - 250 ? index : candidate, -1)
+      : stopDistances.findIndex(value => value > target + 250);
+    stopMarkersRef.current.forEach((entry: any, index: number) => {
+      const nearest = stopDistances[index];
+      const visited = returning ? target <= nearest + 250 : target >= nearest - 250;
+      const current = index === currentStopIndex;
+      const next = index === nextStopIndex;
+      const visible = visited || current || next;
+      entry.marker.setStyle({
+        radius: current ? 10 : 7,
+        color: "#ffffff",
+        weight: 2,
+        opacity: visible ? 1 : 0,
+        fillColor: current ? "#1769e0" : visited ? "#16a36a" : next ? "#f0a51b" : "#7b8794",
+        fillOpacity: visible ? 1 : 0
+      });
+      const element = entry.marker.getTooltip()?.getElement();
+      if (element) {
+        element.classList.toggle("is-active", current || next);
+        element.style.opacity = visible ? "1" : "0";
+      }
+    });
+    combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
+  }, [progress, returning, routeReady]);
+
+  return <div className="route-real-map-wrap">
+    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera entre Turushmalca, Llanten, Mullate, San Juan y Huamachuco" />
+    {mapStatus && <div className="route-map-status">{mapStatus}</div>}
+    <div className="route-map-attribution">Simulación por horario · Sin GPS del teléfono</div>
+  </div>;
+}
+
 export default function App() {
   // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva.
   const paletteRotationInitialized = useRef(false);
@@ -2099,7 +2271,7 @@ export default function App() {
         </div>
         <h1>Tu próximo viaje<br/><em>comienza aquí.</em></h1>
         <p>Elige tu ruta y reserva el asiento que prefieras.</p>
-        <div className="hero-route"><span>Turushmalca · Llanten · Mullate · San Juan</span><span className="route-line route-gps-map" role="img" aria-label="Recorrido simulado de la combi entre Turushmalca y Huamachuco"><svg className="route-map-art" viewBox="0 0 320 72" preserveAspectRatio="none" aria-hidden="true"><path className="route-map-park" d="M0 0H74L60 20 25 28 0 20Z M232 0H320V24L288 32 252 22Z M0 58L35 48 58 72H0Z M260 72L282 48 320 54V72Z"/><path className="route-map-minor-road" d="M-8 12L62 36 112 4 M80 76L122 48 175 64 225 42 330 62 M190 -8L210 22 265 34 330 12"/><path className="route-map-terrain" d="M0 60 Q35 4 75 34 T150 42 T225 14 T320 46"/><path className="route-map-road-shadow" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/><path className="route-map-road" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/><path className="route-map-road-center" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/><path className="route-map-route" d="M8 50 C74 50 78 18 160 18 S246 50 312 50"/></svg><span className="route-combi" style={{ left: `${combiProgress}%`, top: `${combiTrackY}%`, transform: `translate(-50%, -50%) ${combiIsReturning ? "scaleX(-1)" : ""}` }} aria-hidden="true">🚐</span><span className="route-map-pulse" style={{ left: `${combiProgress}%`, top: `${combiTrackY}%` }} aria-hidden="true"/></span><span>Huamachuco</span></div>
+        <div className="hero-route"><RouteMap progress={combiProgress} returning={combiIsReturning}/></div>
       </section>
       <details className="passenger-my-trip-option">
         <summary><span className="my-trip-option-icon"><QrCode size={18}/></span><span><strong>Mi viaje</strong><small>Consultar reserva y boleto QR</small></span><span className="my-trip-chevron">⌄</span></summary>
