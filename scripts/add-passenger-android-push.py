@@ -57,21 +57,15 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
-
 import androidx.core.app.NotificationCompat;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
-import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PassengerRouteMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v2";
+    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v3";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
@@ -82,7 +76,6 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
         String stop = clean(data.get("stop"), "tu destino");
         String body = clean(data.get("body"), "La combi está llegando a " + stop + ".");
         showNotice(body, data);
-        speak("Transportes Niquin informa. " + body);
     }
 
     private String clean(String value, String fallback) {
@@ -122,7 +115,7 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
                 (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)
         );
 
-        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(getApplicationInfo().icon)
             .setContentTitle("Transportes Niquin")
             .setContentText(body)
@@ -130,39 +123,12 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setAutoCancel(true)
-            .setContentIntent(pending)
-            .build();
-        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
-    }
-
-    private void speak(String message) {
-        final AtomicBoolean closed = new AtomicBoolean(false);
-        final TextToSpeech[] engine = new TextToSpeech[1];
-        engine[0] = new TextToSpeech(getApplicationContext(), status -> {
-            if (status != TextToSpeech.SUCCESS || engine[0] == null) {
-                if (engine[0] != null) engine[0].shutdown();
-                return;
-            }
-            int language = engine[0].setLanguage(new Locale("es", "PE"));
-            if (language == TextToSpeech.LANG_MISSING_DATA ||
-                language == TextToSpeech.LANG_NOT_SUPPORTED) {
-                engine[0].setLanguage(new Locale("es", "ES"));
-            }
-            engine[0].setPitch(1.08f);
-            engine[0].setSpeechRate(0.94f);
-            engine[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                private void finish() {
-                    if (closed.compareAndSet(false, true) && engine[0] != null) engine[0].shutdown();
-                }
-                @Override public void onStart(String id) {}
-                @Override public void onDone(String id) { finish(); }
-                @Override public void onError(String id) { finish(); }
-                @Override public void onError(String id, int errorCode) { finish(); }
-            });
-            Bundle params = new Bundle();
-            engine[0].speak(message, TextToSpeech.QUEUE_FLUSH, params,
-                "niquin-stop-" + System.currentTimeMillis());
-        });
+            .setContentIntent(pending);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
+            builder.setSound(horn);
+        }
+        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), builder.build());
     }
 }
 '''
