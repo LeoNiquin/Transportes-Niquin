@@ -182,15 +182,23 @@ export default {
         const stopIndex = orderedStops.indexOf(stop);
         let sent = 0, skipped = 0, cleaned = 0;
         const errors = [];
-        for (const device of (listData.documents || [])) {
-          const fields = device.fields || {};
-          const token = stringField(fields.token);
-          const platform = stringField(fields.platform) || "web";
-          const subscriptions = arrayStringObjects(fields.subscriptions);
-          if (!subscriptions.length) {
-            const legacy = { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
-            if (legacy.date && legacy.origin && legacy.destination) subscriptions.push(legacy);
-          }
+        // También agrupar los registros antiguos duplicados por token para no enviar tres avisos al mismo celular.
+        const uniqueDevices = new Map();
+        for (const storedDevice of (listData.documents || [])) {
+          const storedFields = storedDevice.fields || {};
+          const storedToken = stringField(storedFields.token);
+          if (!storedToken) continue;
+          const storedSubscriptions = arrayStringObjects(storedFields.subscriptions);
+          const legacy = { date: stringField(storedFields.date), origin: stringField(storedFields.origin), destination: stringField(storedFields.destination) };
+          if (legacy.date && legacy.origin && legacy.destination) storedSubscriptions.push(legacy);
+          const current = uniqueDevices.get(storedToken) || { name: storedDevice.name, token: storedToken, platform: stringField(storedFields.platform) || "web", subscriptions: [] };
+          current.subscriptions.push(...storedSubscriptions);
+          uniqueDevices.set(storedToken, current);
+        }
+        for (const device of uniqueDevices.values()) {
+          const token = device.token;
+          const platform = device.platform;
+          const subscriptions = [...new Map(device.subscriptions.map(item => [item.date + "|" + item.origin + "|" + item.destination, item])).values()];
           const stopMessage = stop === "Turushmalca"
             ? "¡La combi está saliendo de Turushmalca!"
             : "¡La combi está llegando a " + stop + "!";
