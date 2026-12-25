@@ -215,37 +215,33 @@ function playDepartureNoticeSound() {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const audio = new AudioCtx();
-    const ring = () => {
-      // Timbre brillante de doble campanazo, con armónicos para que destaque.
-      const notes = [
-        { frequency: 880, at: 0, duration: 0.62 },
-        { frequency: 1174.66, at: 0.16, duration: 0.72 },
-        { frequency: 880, at: 0.82, duration: 0.62 },
-        { frequency: 1174.66, at: 0.98, duration: 0.78 }
-      ];
-      notes.forEach(note => {
-        [1, 2.01, 2.99].forEach((harmonic, index) => {
+    const honk = () => {
+      // Doble claxon corto de combi: dos tonos ásperos y ligeramente desafinados.
+      [0, 0.42].forEach((offset, index) => {
+        const startAt = audio.currentTime + offset;
+        [392, 494, 587].forEach((frequency, toneIndex) => {
           const oscillator = audio.createOscillator();
           const gain = audio.createGain();
-          const start = audio.currentTime + note.at;
-          oscillator.type = "sine";
-          oscillator.frequency.setValueAtTime(note.frequency * harmonic, start);
-          const volume = [0.12, 0.035, 0.012][index];
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
-          oscillator.connect(gain); gain.connect(audio.destination);
-          oscillator.start(start); oscillator.stop(start + note.duration + 0.03);
+          oscillator.type = toneIndex === 2 ? "square" : "sawtooth";
+          oscillator.frequency.setValueAtTime(frequency, startAt);
+          oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.94, startAt + 0.24);
+          gain.gain.setValueAtTime(0.0001, startAt);
+          gain.gain.exponentialRampToValueAtTime(toneIndex === 2 ? 0.025 : 0.075, startAt + 0.025);
+          gain.gain.setValueAtTime(toneIndex === 2 ? 0.025 : 0.075, startAt + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.27);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + 0.29);
         });
       });
-      window.setTimeout(() => { void audio.close(); }, 2300);
+      window.setTimeout(() => { void audio.close(); }, 1000);
     };
     if (audio.state === "suspended") {
-      void audio.resume().then(ring).catch(() => { void audio.close(); });
-    } else ring();
-  } catch (error) { console.info("Sonido de aviso no disponible", error); }
+      void audio.resume().then(honk).catch(() => { void audio.close(); });
+    } else honk();
+  } catch (error) { console.info("Claxon de aviso no disponible", error); }
 }
-
 function playReservationCelebration() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
