@@ -369,7 +369,6 @@ export default function App() {
   const [passengerPushStatus, setPassengerPushStatus] = useState("");
   const [passengerPushSaving, setPassengerPushSaving] = useState(false);
   const [stopNoticeDate, setStopNoticeDate] = useState(() => getLimaDateTime(new Date()).date);
-  const [stopNoticeDirection, setStopNoticeDirection] = useState<Direction>("ida");
   const [stopNoticeFeedback, setStopNoticeFeedback] = useState("");
   const [stopNoticeSaving, setStopNoticeSaving] = useState(false);
   const [bookingMessage, setBookingMessage] = useState("");
@@ -1065,7 +1064,7 @@ export default function App() {
       const adminIdToken = await authUser.getIdToken();
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sendStopNotice", adminIdToken, stop, date: stopNoticeDate, direction: stopNoticeDirection })
+        body: JSON.stringify({ action: "sendStopNotice", adminIdToken, stop, date: stopNoticeDate, direction: "ida" })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar el aviso.");
@@ -1796,8 +1795,8 @@ export default function App() {
       </section>
 
       <section className="booking-card" style={{display: activeAdminSection === "avisos-viaje" ? "block" : "none"}}>
-        <div className="section-heading"><div><span className="step">12</span><h2><Send size={20}/> Avisos de viaje</h2></div><span className="muted">Notificaciones PWA</span></div>
-        <p className="demo-note">Selecciona la fecha del viaje. Estos son los únicos avisos de recorrido para los pasajeros que tengan activadas las notificaciones y cuyo trayecto incluya cada punto.</p>
+        <div className="section-heading"><div><span className="step">12</span><h2><Send size={20}/> Avisos de viaje</h2></div><span className="muted">Notificaciones de ida</span></div>
+        <p className="demo-note">Selecciona la fecha del viaje. Estos cuatro avisos corresponden únicamente a la ida. La salida desde Turushmalca avisa a todos los pasajeros registrados; las llegadas avisan según el tramo reservado.</p>
         <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={stopNoticeDate} onChange={e=>setStopNoticeDate(e.target.value)}/></label>
         <h3 className="departure-list-title">Salida Turushmalca → Huamachuco</h3>
         <div className="admin-actions" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9}}>
