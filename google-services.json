@@ -8,31 +8,20 @@
     {
       "client_info": {
         "mobilesdk_app_id": "1:141483992470:android:23742cfbe7c16a1398e9b7",
-        "android_client_info": {
-          "package_name": "pe.niquin.rutasturushmalca"
-        }
+        "android_client_info": { "package_name": "pe.niquin.rutasturushmalca" }
       },
-      "oauth_client": [
-        {
-          "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBdXBAnAqWV5YzI526KCqsjLWQfCefMLZ8"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
+      "oauth_client": [{ "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyBdXBAnAqWV5YzI526KCqsjLWQfCefMLZ8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com", "client_type": 3 }] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:141483992470:android:a444c2c658b0f13e98e9b7",
+        "android_client_info": { "package_name": "pe.niquin.transportesniquin.pasajeros" }
+      },
+      "oauth_client": [{ "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com", "client_type": 3 }],
+      "api_key": [{ "current_key": "AIzaSyBdXBAnAqWV5YzI526KCqsjLWQfCefMLZ8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "141483992470-pgva69m8bgildepad0rakfj92h3p76k2.apps.googleusercontent.com", "client_type": 3 }] } }
     }
   ],
   "configuration_version": "1"
