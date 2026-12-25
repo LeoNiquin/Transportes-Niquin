@@ -319,12 +319,13 @@ export default {
       if (!ids.length) return new Response(JSON.stringify({ error: "No hay reservas válidas" }), { status: 400, headers: corsHeaders });
 
       const headers = authHeaders;
-      const deviceResponse = await fetch(base + "/adminDevices?pageSize=100", { headers });
-      const deviceData = await deviceResponse.json();
-      if (!deviceResponse.ok) throw new Error("No se pudieron consultar los dispositivos: " + JSON.stringify(deviceData));
-      const tokens = (deviceData.documents || [])
+      // Leer todos los dispositivos administradores, no solo la primera página de 100.
+      const deviceDocuments = await listCollectionDocuments(base, "adminDevices", headers);
+      const deviceData = { documents: deviceDocuments };
+      // Un token por dispositivo: evita avisos duplicados si quedó algún registro repetido.
+      const tokens = [...new Set(deviceDocuments
         .map(doc => stringField(doc.fields?.token))
-        .filter(Boolean);
+        .filter(Boolean))];
       if (!tokens.length) return new Response(JSON.stringify({ sent: 0, message: "La APK todavía no ha registrado un dispositivo administrador." }), { status: 200, headers: corsHeaders });
 
       let sent = 0;
