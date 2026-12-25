@@ -46,6 +46,15 @@ function journeyDepartureId(origin: string, destination: string, date: string) {
   return journeyLockPrefix(origin, destination, date);
 }
 
+function getPassengerInstallationId() {
+  const key = "niquin-passenger-installation-id";
+  const existing = window.localStorage.getItem(key);
+  if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
+  const installationId = window.crypto.randomUUID();
+  window.localStorage.setItem(key, installationId);
+  return installationId;
+}
+
 
 function getEasterSunday(year: number) {
   const a = year % 19, b = Math.floor(year / 100), c = year % 100;
@@ -988,6 +997,7 @@ export default function App() {
     setPassengerPushSaving(true);
     setPassengerPushStatus("");
     try {
+      const installationId = getPassengerInstallationId();
       let token = "";
       if (nativePassenger) {
         const permission = await PushNotifications.checkPermissions();
@@ -1042,7 +1052,7 @@ export default function App() {
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
+        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
