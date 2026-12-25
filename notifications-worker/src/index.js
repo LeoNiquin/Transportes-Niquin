@@ -131,9 +131,9 @@ export default {
             ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"]
             : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"];
           const fromIndex = routeStops.indexOf(origin), toIndex = routeStops.indexOf(destination);
-          const alreadySent = (fields.notifiedStops?.arrayValue?.values || []).some(item => stringField(item) === date + "|" + stop);
+          // Permitir reenviar el mismo aviso varias veces si el administrador vuelve a pulsar el punto.
           if (!token || deviceDate !== date || deviceDirection !== direction || fromIndex < 0 || toIndex < 0 ||
-              stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex) || alreadySent) {
+              stopIndex < Math.min(fromIndex,toIndex) || stopIndex > Math.max(fromIndex,toIndex)) {
             skipped++; continue;
           }
           const message = {
@@ -150,13 +150,7 @@ export default {
           const pushResult = await pushResponse.json();
           if (pushResponse.ok) {
             sent++;
-            const previous = fields.notifiedStops?.arrayValue?.values || [];
-            const updated = [...previous, { stringValue: date + "|" + stop }];
-            const docName = device.name.split("/").pop();
-            await fetch(base + "/passengerDevices/" + encodeURIComponent(docName) + "?updateMask.fieldPaths=notifiedStops", {
-              method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
-              body: JSON.stringify({ fields: { notifiedStops: { arrayValue: { values: updated } } } })
-            });
+            // No se bloquea ni se marca el aviso: cada envío manual es independiente.
           } else {
             errors.push(pushResult.error?.message || "FCM rechazó un dispositivo");
             skipped++;
