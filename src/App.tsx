@@ -2120,16 +2120,16 @@ export default function App() {
                 <b>{direction === "ida" ? "¡Este día tendremos salida de ruta!" : "¡Este día tendremos viaje de retorno!"}</b>
                 <small>Hora de salida: {nextPublishedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</small>
               </div>
-            </> : <div className="departure-notice-card no-departure"><strong>Aún no hay fecha publicada</strong><small>La empresa anunciará aquí la próxima salida.</small></div>}
+            </> : <div className="departure-notice-card no-departure"><strong>No hay reservas disponibles</strong><small>La empresa todavía no ha publicado una nueva fecha de salida.</small></div>}
           </div>
         </div>
         {availableDepartures.length === 0 && <p className="demo-note">{direction === "ida"
-          ? "La ida se habilita desde el día anterior y se cierra a las 5:00 a. m. del día de salida. Revisa las fechas publicadas."
+          ? "No hay reservas disponibles por ahora. Cuando la empresa publique una nueva fecha, aparecerá aquí automáticamente."
           : limaNow.time < "05:00"
-            ? "Las reservas de retorno se abrirán a las 5:00 a. m. del día publicado."
+            ? "No hay reservas disponibles por ahora. Cuando la empresa publique una fecha de retorno, aparecerá aquí automáticamente."
             : limaNow.time > "12:30"
-              ? "Las reservas de retorno cerraron a las 12:30 p. m. Revisa la próxima fecha publicada."
-              : "No hay una salida de retorno publicada para hoy."}</p>}
+              ? "No hay reservas disponibles por ahora. La empresa anunciará aquí la próxima fecha de retorno."
+              : "No hay reservas disponibles. La empresa todavía no ha publicado una fecha de retorno."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
         <div className="fare-display"><span>Precio del pasaje</span><strong>{currentFare && Number(currentFare) > 0 ? `S/ ${Number(currentFare).toFixed(2)}` : "Tarifa por confirmar"}</strong></div>
         <div className="booking-progress" aria-label={bookingStep === "seats" ? "Paso 1 de 2" : "Paso 2 de 2"}>
