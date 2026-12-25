@@ -1693,14 +1693,11 @@ export default function App() {
 
       <section className="booking-card" style={{display: activeAdminSection === "avisos-viaje" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">12</span><h2><Send size={20}/> Avisos de viaje</h2></div><span className="muted">Notificaciones PWA</span></div>
-        <p className="demo-note">Selecciona la fecha y el sentido del viaje. Al tocar un punto, se avisará únicamente a los pasajeros que tengan activadas las notificaciones y cuyo trayecto incluya ese punto.</p>
-        <div className="cash-form-grid">
-          <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={stopNoticeDate} onChange={e=>setStopNoticeDate(e.target.value)}/></label>
-          <label className="passenger-field"><span>Sentido</span><select value={stopNoticeDirection} onChange={e=>setStopNoticeDirection(e.target.value as Direction)}><option value="ida">Ida · hacia Huamachuco</option><option value="vuelta">Retorno · desde Huamachuco</option></select></label>
-        </div>
-        <h3 className="departure-list-title">{stopNoticeDirection === "ida" ? "Turushmalca → Huamachuco" : "Huamachuco → Turushmalca"}</h3>
+        <p className="demo-note">Selecciona la fecha del viaje. Estos son los únicos avisos de recorrido para los pasajeros que tengan activadas las notificaciones y cuyo trayecto incluya cada punto.</p>
+        <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={stopNoticeDate} onChange={e=>setStopNoticeDate(e.target.value)}/></label>
+        <h3 className="departure-list-title">Salida Turushmalca → Huamachuco</h3>
         <div className="admin-actions" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9}}>
-          {(stopNoticeDirection === "ida" ? ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"] : ["Huamachuco","San Juan","Mullate","Llanten","Turushmalca"]).map(stop=><button key={stop} type="button" className="small-action" disabled={stopNoticeSaving || !stopNoticeDate} onClick={()=>sendStopNotice(stop)}><MapPin size={15}/> Llegamos a {stop}</button>)}
+          {[{stop:"Turushmalca",label:"Saliendo de Turushmalca"},{stop:"Llanten",label:"Llegando a Llanten"},{stop:"Mullate",label:"Llegando a Mullate"},{stop:"San Juan",label:"Llegando a San Juan"}].map(item=><button key={item.stop} type="button" className="small-action" disabled={stopNoticeSaving || !stopNoticeDate} onClick={()=>sendStopNotice(item.stop)}><MapPin size={15}/> {item.label}</button>)}
         </div>
         {stopNoticeSaving && <p className="demo-note">Enviando notificaciones...</p>}
         {stopNoticeFeedback && <p className="booking-feedback" role="status">{stopNoticeFeedback}</p>}
