@@ -1072,7 +1072,7 @@ export default function App() {
       const errorDetails = Array.isArray(result.errors) && result.errors.length
         ? " Errores de Firebase: " + result.errors.map((item: any) => typeof item === "string" ? item : item?.error || JSON.stringify(item)).join(" | ")
         : "";
-      setStopNoticeFeedback(`Firebase aceptó ${result.sent ?? 0} envío(s). ${result.skipped ?? 0} dispositivo(s) omitido(s).${errorDetails}`);
+      setStopNoticeFeedback(`Firebase aceptó ${result.sent ?? 0} envío(s). ${result.skipped ?? 0} dispositivo(s) omitido(s). ${result.cleaned ?? 0} token(s) inválido(s) eliminado(s).${errorDetails}`);
     } catch (error) {
       setStopNoticeFeedback(error instanceof Error ? error.message : "No se pudo enviar el aviso.");
     } finally {
