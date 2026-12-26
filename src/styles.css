@@ -3284,5 +3284,5 @@ body[data-palette] .passenger-app .route-map-live-place *{
 .route-video-save:disabled{opacity:.75;cursor:wait}
 
 
-/* PWA: ocultar el mapa interactivo para evitar que el recorrido se desplace y quede fuera de lugar. */
-.route-real-map-wrap { display: none !important; }
+/* Mapa visible en la PWA: conservar el contenedor y su tamaño estable. */
+.route-real-map-wrap { display: block !important; }
