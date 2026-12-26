@@ -2853,7 +2853,7 @@ export default function App() {
           
           <div className="selection-summary"><div><span>Asientos</span><strong>{selectedSeats.length ? selectedSeats.map(seat => seat.toString().padStart(2,"0")).join(", ") : "Ninguno"}</strong></div><div><span>Trayecto</span><strong>{origin} → {destination}</strong></div><div><span>Total del viaje</span><strong>{currentFare && Number(currentFare) > 0 && selectedSeats.length ? "S/ " + (Number(currentFare) * selectedSeats.length).toFixed(2) : "Por confirmar"}</strong></div></div>
           <button className="booking-add-seat" type="button" onClick={() => setBookingStep("seats")}><PlusCircle size={17}/> Agregar otro asiento para mi familia</button>
-          <button className="continue-button" onClick={submitBooking} disabled={bookingSaving || !selectedDeparture || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : "Confirmar reserva · " + selectedSeats.length + " asiento(s)"} <span>→</span></button>
+          <button type="button" className="continue-button" onClick={submitBooking} disabled={bookingSaving || selectedSeats.length === 0}>{bookingSaving ? "Separando..." : "Confirmar reserva · " + selectedSeats.length + " asiento(s)"} <span>→</span></button>
           {bookingMessage && <p className="booking-feedback" role="status">{bookingMessage}</p>}
         </>}
         {reservationCelebration && createPortal(<div className="reservation-celebration" role="status" aria-live="polite">
