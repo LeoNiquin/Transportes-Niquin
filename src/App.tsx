@@ -1233,7 +1233,9 @@ export default function App() {
     }
     try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
     setDepartureAlarmEnabled(true);
-    setAlarmFeedback("Alarma activada. Avisará 15 minutos antes de la salida, mientras la web esté abierta.");
+    setAlarmFeedback("Registrando este teléfono para recibir la notificación automática 15 minutos antes...");
+    try { await enablePassengerPush(true); }
+    catch { setAlarmFeedback("La alarma local quedó activada, pero no se pudo registrar la notificación en segundo plano. Revisa tu conexión e inténtalo de nuevo."); }
   }
 
 
@@ -1547,7 +1549,7 @@ export default function App() {
   }
 
 
-  async function enablePassengerPush() {
+  async function enablePassengerPush(forDepartureAlarm = false) {
     const confirmedTrip = bookingTickets[0];
     const passengerPhone = confirmedTrip?.phone || phone.trim();
     const tripOrigin = confirmedTrip?.origin || origin;
@@ -1625,7 +1627,7 @@ export default function App() {
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
+        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate, alarmEnabled: forDepartureAlarm || localStorage.getItem("niquin-passenger-alarm-v1") === "on" })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
@@ -2673,10 +2675,10 @@ export default function App() {
       {WEB_PASSENGER_ONLY && <section className="booking-card" style={{margin:"14px 16px",padding:16,border:"1px solid rgba(193,151,76,.4)",background:"linear-gradient(135deg,#fffdf7,#f4f7fb)"}}>
         <div style={{display:"flex",alignItems:"center",gap:12}}>
           <span style={{width:44,height:44,borderRadius:14,display:"grid",placeItems:"center",background:"#fff0cc",fontSize:24}}>⏰</span>
-          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · aviso 15 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
+          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · notificación 15 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
           <span style={{fontSize:12,fontWeight:900,color:departureAlarmEnabled?"#16804a":"#8a641d"}}>{departureAlarmEnabled ? "ACTIVA" : "APAGADA"}</span>
         </div>
-        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Te avisará para la ida (3:30 a. m.) y el retorno (1:00 p. m.). Mantén esta web abierta para que pueda sonar.</p>
+        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 15 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
         <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
           <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("Prueba de alarma: comprueba el timbre y el aviso de voz."); }}>🔔 Probar alarma</button>
