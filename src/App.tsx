@@ -343,7 +343,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         map.setView([-7.89, -77.96], 10);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
           maxZoom: 20,
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
         }).addTo(map);
         // Capa híbrida: conserva la fotografía satelital y añade nombres/calles
@@ -378,7 +378,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 18);
+        map.setView(latLngs[0], 17);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
