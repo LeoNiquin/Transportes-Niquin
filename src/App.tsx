@@ -394,11 +394,36 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           console.warn("Se usará la ruta base mientras se recupera el cruce de entrada a ODEMA:", intersectionError);
         }
         const coords = routeStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
-        const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
-        if (!response.ok) throw new Error("El servicio de carreteras no respondió");
-        const data = await response.json();
+        // Probar dos servicios de enrutamiento: si uno está caído o lento,
+        // el segundo puede devolver la carretera sin dejar el mapa bloqueado.
+        let data: any = null;
+        let routeError: unknown = null;
+        const routers = [
+          "https://router.project-osrm.org",
+          "https://routing.openstreetmap.de/routed-car"
+        ];
+        for (const router of routers) {
+          try {
+            const response = await fetch(`${router}/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`, {
+              signal: AbortSignal.timeout(12000)
+            });
+            if (!response.ok) throw new Error("El servicio de carreteras no respondió");
+            const candidate = await response.json();
+            const candidateGeometry = candidate?.routes?.[0]?.geometry?.coordinates;
+            if (candidateGeometry && candidateGeometry.length >= 2) {
+              data = candidate;
+              break;
+            }
+            throw new Error("El servicio no devolvió una carretera válida");
+          } catch (error) {
+            routeError = error;
+          }
+        }
         const geometry = data?.routes?.[0]?.geometry?.coordinates;
-        if (!geometry || geometry.length < 2) throw new Error("No se encontró la carretera principal entre Turushmalca y Huamachuco");
+        if (!geometry || geometry.length < 2) {
+          console.warn("No se pudo obtener la carretera desde los servicios disponibles:", routeError);
+          throw new Error("No se pudo cargar la carretera ahora. El mapa satelital seguirá visible; vuelve a intentarlo en unos momentos.");
+        }
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
