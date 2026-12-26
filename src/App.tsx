@@ -1564,12 +1564,12 @@ export default function App() {
     const nativePassenger = Capacitor.isNativePlatform() && import.meta.env.VITE_NATIVE_PASSENGER_APP === "true";
     if (!nativePassenger && (!("Notification" in window) || !("serviceWorker" in navigator))) {
       setPassengerPushStatus("Este navegador no admite notificaciones web. Puedes seguir reservando normalmente.");
-      return;
+      return false;
     }
     const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
     if (!workerUrl) {
       setPassengerPushStatus("Los avisos todavía no están configurados. Intenta más tarde.");
-      return;
+      return false;
     }
     setPassengerPushSaving(true);
     setPassengerPushStatus("");
