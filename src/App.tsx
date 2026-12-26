@@ -342,8 +342,17 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5 });
         map.setView([-7.89, -77.96], 10);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-          maxZoom: 19,
+          maxZoom: 20,
+          maxNativeZoom: 19,
           attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
+        }).addTo(map);
+        // Capa híbrida: conserva la fotografía satelital y añade nombres/calles
+        // para que el recorrido urbano se entienda como en un mapa de navegación.
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 20,
+          maxNativeZoom: 19,
+          opacity: 0.92,
+          attribution: 'Labels &copy; Esri'
         }).addTo(map);
 
         const stops = [
@@ -366,7 +375,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 17);
+        map.setView(latLngs[0], 18);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
