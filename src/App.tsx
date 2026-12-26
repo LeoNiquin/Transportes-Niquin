@@ -888,6 +888,9 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [fareMessage, setFareMessage] = useState("");
   const [fareSaving, setFareSaving] = useState(false);
+  const [reservationSchedule, setReservationSchedule] = useState({ idaCloseTime: "05:00", returnOpenTime: "05:00", returnCloseTime: "15:30" });
+  const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [passengerPushStatus, setPassengerPushStatus] = useState("");
   const [passengerPushSaving, setPassengerPushSaving] = useState(false);
@@ -1213,6 +1216,19 @@ export default function App() {
     return unsubscribe;
   }, []);
   useEffect(() => {
+    // Horarios compartidos: los cambios del administrador llegan en tiempo real a web y APK.
+    return onSnapshot(doc(db, "appSettings", "reservationSchedule"), snapshot => {
+      if (!snapshot.exists()) return;
+      const data = snapshot.data();
+      setReservationSchedule(current => ({
+        idaCloseTime: typeof data.idaCloseTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.idaCloseTime) ? data.idaCloseTime : current.idaCloseTime,
+        returnOpenTime: typeof data.returnOpenTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.returnOpenTime) ? data.returnOpenTime : current.returnOpenTime,
+        returnCloseTime: typeof data.returnCloseTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.returnCloseTime) ? data.returnCloseTime : current.returnCloseTime
+      }));
+    }, error => console.error("No se pudo sincronizar el horario de reservas", error));
+  }, []);
+
+  useEffect(() => {
     const verseTimer = window.setInterval(() => setScriptureIndex(index => (index + 1) % welcomeVerses.length), 5200);
     return () => window.clearInterval(verseTimer);
   }, []);
@@ -1425,10 +1441,10 @@ export default function App() {
       const [year, month, day] = now.date.split("-").map(Number);
       const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
       // Ida: disponible desde el día anterior y hasta antes de las 5:00 a. m. del día de salida.
-      return departureDateValue === tomorrow || (departureDateValue === now.date && now.time < "05:00");
+      return departureDateValue === tomorrow || (departureDateValue === now.date && now.time < reservationSchedule.idaCloseTime);
     }
     // Retorno: solo el mismo día publicado, entre las 5:00 a. m. y las 3:30 p. m.
-    return departureDateValue === now.date && now.time >= "05:00" && now.time <= "15:30";
+    return departureDateValue === now.date && now.time >= reservationSchedule.returnOpenTime && now.time <= reservationSchedule.returnCloseTime;
   };
   const hasIdaReservations = departures.some(item =>
     item.active === true &&
@@ -1550,6 +1566,23 @@ export default function App() {
     await signOut(auth);
     setAdminOpen(false);
     setLoginOpen(false);
+  }
+
+  async function saveReservationSchedule() {
+    if (reservationSchedule.returnOpenTime >= reservationSchedule.returnCloseTime) {
+      setScheduleMessage("Revisa los horarios: el retorno debe abrir antes de cerrar.");
+      return;
+    }
+    setScheduleSaving(true);
+    setScheduleMessage("");
+    try {
+      await setDoc(doc(db, "appSettings", "reservationSchedule"), { ...reservationSchedule, updatedAt: serverTimestamp() });
+      setScheduleMessage("Horario guardado. La web y las APK conectadas lo reciben automáticamente.");
+    } catch {
+      setScheduleMessage("No se pudo guardar. Verifica que hayas iniciado sesión como administrador.");
+    } finally {
+      setScheduleSaving(false);
+    }
   }
 
   async function saveFares() {
@@ -1748,8 +1781,8 @@ export default function App() {
     const bookingCheckTime = getLimaDateTime(new Date());
     if (!selectedDeparture || (!RESERVATION_TEST_MODE && !isReservationWindowOpen(bookingDate, bookingCheckTime))) {
       alert(direction === "ida"
-        ? "Las reservas de ida se pueden hacer desde el día anterior y cierran a las 5:00 a. m. del día de salida."
-        : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 3:30 p. m. del día publicado.");
+        ? `Las reservas de ida se pueden hacer desde el día anterior y cierran a las ${reservationSchedule.idaCloseTime} del día de salida.`
+        : `Las reservas de retorno se habilitan a las ${reservationSchedule.returnOpenTime} y cierran a las ${reservationSchedule.returnCloseTime} del día publicado.`);
       return;
     }
     if (!currentFare || Number(currentFare) <= 0) {
@@ -2814,9 +2847,9 @@ export default function App() {
         </div>
         {availableDepartures.length === 0 && <p className="demo-note">{direction === "ida"
           ? "No hay reservas disponibles por ahora. Cuando la empresa publique una nueva fecha, aparecerá aquí automáticamente."
-          : limaNow.time < "05:00"
+          : limaNow.time < reservationSchedule.returnOpenTime
             ? "No hay reservas disponibles por ahora. Cuando la empresa publique una fecha de retorno, aparecerá aquí automáticamente."
-            : limaNow.time > "15:30"
+            : limaNow.time > reservationSchedule.returnCloseTime
               ? "No hay reservas disponibles por ahora. La empresa anunciará aquí la próxima fecha de retorno."
               : "No hay reservas disponibles. La empresa todavía no ha publicado una fecha de retorno."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
