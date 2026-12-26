@@ -314,7 +314,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           link.href = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css";
           link.dataset.niquinMaptiler = "true"; document.head.appendChild(link);
         }
-        const sdk = await import(/* @vite-ignore */ "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.min.mjs");
+        const sdkModuleUrl = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.min.mjs";
+        const sdk = await import(/* @vite-ignore */ sdkModuleUrl);
         if (cancelled || !mapElement.current) return;
         sdk.config.apiKey = apiKey;
         map = new sdk.Map({ container: mapElement.current, style: sdk.MapStyle.HYBRID,
