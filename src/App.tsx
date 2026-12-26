@@ -1247,8 +1247,7 @@ export default function App() {
     }
     setAlarmFeedback("Prueba programada: en 30 segundos llegará una notificación push. Mantén la PWA abierta o en segundo plano.");
     window.setTimeout(async () => {
-      playPassengerAlarmTone();
-      speakPassengerNotice("Transportes Niquin informa: esta es una prueba de alerta urgente. Tu viaje está por comenzar.");
+      // Esta prueba depende únicamente del push; no reproducir un sonido local que pueda confundirse con la notificación.
       try {
         const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
         if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
