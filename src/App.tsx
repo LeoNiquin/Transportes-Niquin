@@ -100,10 +100,10 @@ function getSeasonDecoration(theme: string) {
 function getLimaDateTime(value: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   }).formatToParts(value);
   const part = (type: string) => parts.find(item => item.type === type)?.value || "";
-  return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
+  return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}:${part("second")}` };
 }
 
 
@@ -873,7 +873,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const clock = window.setInterval(() => setClockNow(new Date()), 15000);
+    const clock = window.setInterval(() => setClockNow(new Date()), 1000);
     return () => window.clearInterval(clock);
   }, []);
 
@@ -942,25 +942,26 @@ export default function App() {
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
-  const routeClockMinutes = Number(limaNow.time.slice(0, 2)) * 60 + Number(limaNow.time.slice(3, 5));
-  const idaStartMinutes = 3 * 60 + 30;
-  const idaEndMinutes = 6 * 60;
-  const retornoStartMinutes = 13 * 60;
-  const retornoEndMinutes = 15 * 60 + 30;
-  const combiIsReturning = routeClockMinutes >= retornoStartMinutes && routeClockMinutes < retornoEndMinutes;
-  const combiMapStatus: "IDA" | "RETORNO" | "ESTACIONADA" = routeClockMinutes >= idaStartMinutes && routeClockMinutes < idaEndMinutes
+  // El mapa avanza segundo a segundo según el reloj de Perú (sin GPS del celular).
+  const routeClockSeconds = Number(limaNow.time.slice(0, 2)) * 3600 + Number(limaNow.time.slice(3, 5)) * 60 + Number(limaNow.time.slice(6, 8));
+  const idaStartSeconds = 3 * 3600 + 30 * 60;
+  const idaEndSeconds = 6 * 3600;
+  const retornoStartSeconds = 13 * 3600;
+  const retornoEndSeconds = 15 * 3600 + 30 * 60;
+  const combiIsReturning = routeClockSeconds >= retornoStartSeconds && routeClockSeconds < retornoEndSeconds;
+  const combiMapStatus: "IDA" | "RETORNO" | "ESTACIONADA" = routeClockSeconds >= idaStartSeconds && routeClockSeconds < idaEndSeconds
     ? "IDA"
-    : routeClockMinutes >= retornoStartMinutes && routeClockMinutes < retornoEndMinutes
+    : routeClockSeconds >= retornoStartSeconds && routeClockSeconds < retornoEndSeconds
       ? "RETORNO"
       : "ESTACIONADA";
-  const combiProgress = routeClockMinutes < idaStartMinutes
+  const combiProgress = routeClockSeconds < idaStartSeconds
     ? 0
-    : routeClockMinutes < idaEndMinutes
-      ? ((routeClockMinutes - idaStartMinutes) / (idaEndMinutes - idaStartMinutes)) * 100
-      : routeClockMinutes < retornoStartMinutes
+    : routeClockSeconds < idaEndSeconds
+      ? ((routeClockSeconds - idaStartSeconds) / (idaEndSeconds - idaStartSeconds)) * 100
+      : routeClockSeconds < retornoStartSeconds
         ? 100
-        : routeClockMinutes < retornoEndMinutes
-          ? 100 - ((routeClockMinutes - retornoStartMinutes) / (retornoEndMinutes - retornoStartMinutes)) * 100
+        : routeClockSeconds < retornoEndSeconds
+          ? 100 - ((routeClockSeconds - retornoStartSeconds) / (retornoEndSeconds - retornoStartSeconds)) * 100
           : 0;
   const combiTrackY = 69 - Math.sin((combiProgress / 100) * Math.PI) * 44;
   // La ida sale de pendientes a las 5:00 a. m.; el retorno sale a las 4:00 p. m.
