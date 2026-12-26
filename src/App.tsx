@@ -734,7 +734,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     const combiVisual = combiMarkerRef.current.getElement()?.querySelector("span") as HTMLElement | null;
-    if (combiVisual) combiVisual.style.transform = returning ? "translateY(-3px) rotate(180deg)" : "translateY(-3px)";
+    if (combiVisual) combiVisual.style.transform = "translateY(-3px)";
     mapRef.current.panTo(position, { animate: true, duration: 0.45 });
     // Seguir siempre a la combi: mantenerla centrada y conservar el zoom cercano.
     const currentStopIndex = stopDistances.reduce(
