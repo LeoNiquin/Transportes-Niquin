@@ -1228,17 +1228,31 @@ export default function App() {
   }
 
   async function enablePassengerDepartureAlarm() {
-    playPassengerAlarmTone();
+    // Prueba temporal: al activar, iniciar una cuenta regresiva de 30 segundos.
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioContextClass) {
+        const context = new AudioContextClass();
+        await context.resume();
+        await context.close();
+      }
+    } catch {}
     if ("Notification" in window && Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch {}
     }
     try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
     setDepartureAlarmEnabled(true);
-    setAlarmFeedback("Registrando este teléfono para recibir la notificación automática 15 minutos antes...");
+    setAlarmFeedback("Prueba iniciada: la alarma sonará en 30 segundos. Mantén esta página abierta.");
+    window.setTimeout(() => {
+      playPassengerAlarmTone();
+      speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar.");
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("Transportes Niquin · Prueba de alarma", { body: "La alarma de prueba de 30 segundos está funcionando." }); } catch {}
+      }
+      setAlarmFeedback("Prueba de 30 segundos completada. Si no escuchaste el sonido, revisa el volumen del teléfono.");
+    }, 30000);
     const registered = await enablePassengerPush(true);
-    setAlarmFeedback(registered
-      ? "¡Alarma activada! Este teléfono recibirá una notificación 15 minutos antes, incluso bloqueado, si tiene internet y permite notificaciones."
-      : "No se pudo registrar la notificación en segundo plano. Confirma tu reserva, permite las notificaciones e inténtalo nuevamente.");
+    if (!registered) setAlarmFeedback("La prueba quedó programada. Para avisos automáticos, confirma tu reserva y permite las notificaciones.");
   }
 
 
@@ -2686,7 +2700,7 @@ export default function App() {
         <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 15 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
         <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
-          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(30); window.setTimeout(() => { speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("¡Prueba completada! Sonó el timbre y el aviso de voz."); }, 30000); setAlarmFeedback("Prueba iniciada. La alarma sonará en aproximadamente 30 segundos; mantén esta página abierta."); }}>🔔 Probar alarma</button>
+
         </div>
         {departureAlarmEnabled && <button type="button" onClick={async () => { setDepartureAlarmEnabled(false); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} const disabled = await enablePassengerPush(false); setAlarmFeedback(disabled ? "Alarma desactivada para este teléfono." : "Alarma desactivada en esta página. El servidor actualizará el registro cuando vuelvas a conectarte y confirmes tu reserva."); }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
         {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
