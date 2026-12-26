@@ -766,7 +766,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const deltaLon = (to[1] - from[1]) * Math.cos(meanLat);
         const deltaLat = to[0] - from[0];
         const bearing = Math.atan2(deltaLon, deltaLat) * 180 / Math.PI;
-        emoji.style.transform = `rotate(${bearing - 90}deg)`;
+        emoji.style.transform = `rotate(${bearing + 90}deg)`;
         emoji.style.transformOrigin = "center center";
       }
     }
