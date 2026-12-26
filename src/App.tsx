@@ -1189,6 +1189,8 @@ export default function App() {
       const title = "¡Tu viaje está por comenzar!";
       const body = `La salida ${item.origin} → ${item.destination} es a las ${time === "13:00" ? "1:00 p. m." : "3:30 a. m."}. Faltan aproximadamente ${Math.max(1, Math.ceil(minutesLeft))} minutos.`;
       playPassengerAlarmTone();
+      // Reutiliza la misma voz y configuración de los avisos de viaje.
+      speakPassengerNotice(title + ". " + body);
       if ("Notification" in window && Notification.permission === "granted") {
         try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey })); } catch {}
       }
@@ -2675,7 +2677,7 @@ export default function App() {
         <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Te avisará para la ida (3:30 a. m.) y el retorno (1:00 p. m.). Mantén esta web abierta para que pueda sonar.</p>
         <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
-          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); setAlarmFeedback("Prueba de alarma: si escuchaste el timbre, el sonido funciona correctamente."); }}>🔔 Probar alarma</button>
+          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("Prueba de alarma: comprueba el timbre y el aviso de voz."); }}>🔔 Probar alarma</button>
         </div>
         {departureAlarmEnabled && <button type="button" onClick={() => { setDepartureAlarmEnabled(false); setAlarmFeedback("Alarma desactivada."); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
         {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
