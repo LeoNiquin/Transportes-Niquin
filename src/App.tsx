@@ -1203,25 +1203,26 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [departureAlarmEnabled, departures]);
 
-  function playPassengerAlarmTone() {
+  function playPassengerAlarmTone(delaySeconds = 0) {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
       const audio = new AudioCtx();
       void audio.resume().then(() => {
         [0, 0.42, 0.84].forEach((offset, index) => {
+          const scheduledAt = audio.currentTime + delaySeconds + offset;
           const oscillator = audio.createOscillator();
           const gain = audio.createGain();
           oscillator.type = "sine";
           oscillator.frequency.value = index === 1 ? 1046.5 : 880;
-          gain.gain.setValueAtTime(0.0001, audio.currentTime + offset);
-          gain.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + offset + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + offset + 0.28);
+          gain.gain.setValueAtTime(0.0001, scheduledAt);
+          gain.gain.exponentialRampToValueAtTime(0.16, scheduledAt + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, scheduledAt + 0.28);
           oscillator.connect(gain); gain.connect(audio.destination);
-          oscillator.start(audio.currentTime + offset);
-          oscillator.stop(audio.currentTime + offset + 0.31);
+          oscillator.start(scheduledAt);
+          oscillator.stop(scheduledAt + 0.31);
         });
-        window.setTimeout(() => { void audio.close(); }, 1600);
+        window.setTimeout(() => { void audio.close(); }, (delaySeconds + 1.6) * 1000);
       }).catch(() => { void audio.close(); });
     } catch (error) { console.info("Alarma de salida no disponible", error); }
   }
@@ -2685,7 +2686,7 @@ export default function App() {
         <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 15 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
         <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
-          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("Prueba de alarma: comprueba el timbre y el aviso de voz."); }}>🔔 Probar alarma</button>
+          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(30); window.setTimeout(() => { speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("¡Prueba completada! Sonó el timbre y el aviso de voz."); }, 30000); setAlarmFeedback("Prueba iniciada. La alarma sonará en aproximadamente 30 segundos; mantén esta página abierta."); }}>🔔 Probar alarma</button>
         </div>
         {departureAlarmEnabled && <button type="button" onClick={async () => { setDepartureAlarmEnabled(false); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} const disabled = await enablePassengerPush(false); setAlarmFeedback(disabled ? "Alarma desactivada para este teléfono." : "Alarma desactivada en esta página. El servidor actualizará el registro cuando vuelvas a conectarte y confirmes tu reserva."); }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
         {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
