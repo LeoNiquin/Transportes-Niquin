@@ -3198,3 +3198,31 @@ body[data-palette] .passenger-app .route-map-live-place *{
   .passenger-app .route-real-map-wrap,
   .passenger-app .niquin-combi-marker { transition: none !important; }
 }
+
+
+/* Movimiento 3D ligero de la combi sobre el mapa satelital */
+.niquin-combi-marker{perspective:140px!important}
+.niquin-combi-marker span{
+  transform:perspective(140px) rotateX(18deg) rotateZ(-7deg) translateZ(5px);
+  transform-style:preserve-3d;
+  animation:niquin-combi-drive 1.15s ease-in-out infinite;
+  will-change:transform;
+  box-shadow:0 5px 0 -2px #132b45aa,0 8px 9px #06182c88,0 0 0 2px #ffffff9c!important;
+}
+.niquin-combi-marker span:after{
+  content:"";
+  position:absolute;
+  width:15px;height:5px;
+  left:50%;bottom:-7px;
+  transform:translateX(-50%) rotateX(65deg);
+  border-radius:50%;
+  background:#0718278a;
+  filter:blur(2px);
+}
+@keyframes niquin-combi-drive{
+  0%,100%{translate:0 0;rotate:0deg}
+  50%{translate:0 -2px;rotate:1.5deg}
+}
+@media(prefers-reduced-motion:reduce){
+  .niquin-combi-marker span{animation:none!important;will-change:auto}
+}
