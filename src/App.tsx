@@ -352,7 +352,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
-          { name: "Terminal Terrestre Sánchez Carrión · Paradero ODEMA", lat: -7.814942, lon: -78.038060 }
+          { name: "Terminal Terrestre Sánchez Carrión · Paradero ODEMA", lat: -7.81502, lon: -78.03807 }
         ];
         const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
@@ -363,8 +363,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
-        L.polyline(latLngs, { color: "#ffffff", weight: 4, opacity: 0.42, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#2788ff", weight: 2, opacity: 0.68, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
+        L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
         map.setView(latLngs[0], 17);
 
         stopMarkersRef.current = stops.map((stop, index) => {
@@ -394,7 +395,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         }
         const stopCoordinates = [
           [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
-          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.814942, -78.038060]
+          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.81502, -78.03807]
         ];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
