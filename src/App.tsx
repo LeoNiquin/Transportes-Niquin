@@ -511,21 +511,12 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           if (sampled[sampled.length - 1] !== lastId) sampled.push(lastId);
           return sampled.map(id => nodesById.get(id));
         };
-        const armyWaypoints = sampleStreetPath(armyPathIds);
-        const garcilasoWaypoints = sampleStreetPath(garcilasoPathIds);
-        const routeStops = [
-          ...stops.slice(0, -1),
-          ...armyWaypoints.map((point: any) => ({
-            name: "Av. del Ejército", lat: point.lat, lon: point.lon
-          })),
-          ...garcilasoWaypoints.slice(1).map((point: any) => ({
-            name: "Av. Garcilaso de la Vega", lat: point.lat, lon: point.lon
-          })),
-          odema
-        ];
-        const coords = routeStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
-        // Probar dos servicios de enrutamiento: si uno está caído o lento,
-        // el segundo puede devolver la carretera sin dejar el mapa bloqueado.
+        // El servicio de rutas solo lleva la combi hasta el inicio del tramo urbano.
+        // Desde allí usamos los nodos reales de OSM para dibujar Ejército y luego
+        // seguir de frente por Garcilaso; así OSRM no puede desviarla por Ramiro Prialé.
+        const armyStart = nodesById.get(armyStartId);
+        const approachStops = [...stops.slice(0, -1), { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
+        const coords = approachStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         let data: any = null;
         let routeError: unknown = null;
         const routers = [
@@ -549,11 +540,23 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
             routeError = error;
           }
         }
-        const geometry = data?.routes?.[0]?.geometry?.coordinates;
-        if (!geometry || geometry.length < 2) {
+        const approachGeometry = data?.routes?.[0]?.geometry?.coordinates;
+        if (!approachGeometry || approachGeometry.length < 2) {
           console.warn("No se pudo obtener la carretera desde los servicios disponibles:", routeError);
           throw new Error("No se pudo cargar la carretera ahora. El mapa satelital seguirá visible; vuelve a intentarlo en unos momentos.");
         }
+        const geometry = [
+          ...approachGeometry,
+          ...armyPathIds.slice(1).map((id: number) => {
+            const node = nodesById.get(id);
+            return [node.lon, node.lat];
+          }),
+          ...garcilasoPathIds.slice(1).map((id: number) => {
+            const node = nodesById.get(id);
+            return [node.lon, node.lat];
+          }),
+          [odema.lon, odema.lat]
+        ];
         if (cancelled) return;
 
         const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
