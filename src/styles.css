@@ -3053,3 +3053,54 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   .passenger-app .passenger-floorplan:before,
   .passenger-app .passenger-floorplan:after{animation:none!important}
 }
+
+
+/* ÚLTIMO REFUERZO DE CONTRASTE: gana a los colores dinámicos de cada paleta. */
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .section-heading h2,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .section-heading .muted,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .field-grid label>span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .date-field>span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .swap,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .booking-progress-step b,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .booking-step-banner strong,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .booking-step-banner small,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .booking-step-count,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .seat-legend span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .floorplan-passenger-row>span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .floorplan-last-row>span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .floorplan-end span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .floorplan-end small,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .demo-note,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .fare-display span,
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .fare-display strong{
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  font-weight:850!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .section-heading .muted{
+  color:#526b80!important;
+  -webkit-text-fill-color:#526b80!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .departure-notice-card:not(.no-departure) .departure-notice-kicker{
+  color:#8de5ff!important;-webkit-text-fill-color:#8de5ff!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .departure-notice-card:not(.no-departure) strong{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .departure-notice-card:not(.no-departure) b{
+  color:#ffe19a!important;-webkit-text-fill-color:#ffe19a!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .departure-notice-card:not(.no-departure) small{
+  color:#e6f1fa!important;-webkit-text-fill-color:#e6f1fa!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .departure-notice-card.no-departure :is(strong,small){
+  color:#17344d!important;-webkit-text-fill-color:#17344d!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .seat:not(.selected):not(.occupied) :is(b,small){
+  color:#17344d!important;-webkit-text-fill-color:#17344d!important;
+}
+body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .seat.selected :is(b,small){
+  color:#17283b!important;-webkit-text-fill-color:#17283b!important;
+}
