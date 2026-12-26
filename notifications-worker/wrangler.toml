@@ -1,3 +1,6 @@
 name = "transportes-niquin-notifications"
 main = "src/index.js"
 compatibility_date = "2026-12-13"
+
+[triggers]
+crons = ["* * * * *"]
