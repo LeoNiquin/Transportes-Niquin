@@ -625,9 +625,22 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        // Mostrar el recorrido completo desde Turushmalca hasta ODEMA al abrir.
-        // Antes se centraba en el primer punto con zoom 14.5 y el resto quedaba fuera de pantalla.
-        map.fitBounds(L.latLngBounds(latLngs), { padding: [18, 18], maxZoom: 17 });
+        // Al abrir, acercar la vista a la llegada a Huamachuco:
+        // incluye el tramo final de carretera, Avenida del Ejército,
+        // Avenida Garcilaso y ODEMA. El recorrido completo permanece dibujado.
+        const arrivalFocus = [
+          ...approachGeometry.slice(-12).map((point: number[]) => [point[1], point[0]]),
+          ...armyPathIds.map((id: number) => {
+            const node = nodesById.get(id);
+            return [node.lat, node.lon];
+          }),
+          ...garcilasoPathIds.map((id: number) => {
+            const node = nodesById.get(id);
+            return [node.lat, node.lon];
+          }),
+          [odema.lat, odema.lon]
+        ];
+        map.fitBounds(L.latLngBounds(arrivalFocus), { padding: [28, 28], maxZoom: 17 });
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
