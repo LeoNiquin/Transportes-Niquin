@@ -2733,7 +2733,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .passenger-app .hero .hero-route{display:block;width:100%;max-width:100%;margin-top:12px}
 .route-real-map-wrap{position:relative;width:100%;height:clamp(250px,58vw,360px);overflow:hidden;border:1px solid #cbd5e1;border-radius:18px;background:#e7edf2;box-shadow:0 8px 22px #07182725}
 .route-real-map{width:100%;height:100%;z-index:1}
-.route-map-status{position:absolute;z-index:500;inset:0;display:grid;place-items:center;padding:22px;text-align:center;background:#edf2f7;color:#24364a;font-weight:800}
+.route-map-status{position:absolute;z-index:700;left:10px;right:10px;bottom:10px;display:flex;align-items:center;justify-content:center;min-height:34px;padding:8px 12px;text-align:center;border:1px solid #ffffffd9;border-radius:12px;background:#102f50eF;color:#fff;font-size:11px;line-height:1.35;font-weight:800;box-shadow:0 3px 12px #10253a55;pointer-events:none}
 .route-map-attribution{position:absolute;z-index:450;left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffdf;color:#263648;font-size:10px;font-weight:700;pointer-events:none}
 .niquin-combi-marker{background:transparent;border:0}
 .niquin-combi-marker span{display:grid;place-items:center;width:38px;height:38px;border:2px solid white;border-radius:50%;background:#1769e0;box-shadow:0 2px 9px #142b4b88;font-size:23px}
