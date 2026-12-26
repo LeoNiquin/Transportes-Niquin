@@ -153,7 +153,7 @@ async function runScheduledDepartureAlarms(env) {
         message: {
           token,
           data: { title, body, date: trip.date, origin: trip.origin, destination: trip.destination, noticeType: "departureAlarm" },
-          android: { priority: "HIGH", ttl: "3600s", notification: { title, body, sound: "default", channelId: "transportes-niquin" } },
+          android: { priority: "HIGH", ttl: "3600s" },
           ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title, body, tag: "niquin-salida-" + trip.date + "-" + trip.origin, requireInteraction: true } } })
         }
       };
@@ -268,6 +268,34 @@ export default {
           }
         }
         return new Response(JSON.stringify({ success: true, cleaned, subscriptions: uniqueSubscriptions.length, deviceCount: 1 }), { status: 200, headers: corsHeaders });
+      }
+
+      if (body.action === "sendAlarmTest") {
+        const installationId = typeof body.installationId === "string" ? body.installationId.trim() : "";
+        if (!/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || body.platform !== "android") {
+          return new Response(JSON.stringify({ error: "Dispositivo de prueba no válido." }), { status: 400, headers: corsHeaders });
+        }
+        const deviceId = await stableDeviceId("android|" + installationId);
+        const deviceUrl = base + "/passengerDevices/" + deviceId;
+        const stored = await fetch(deviceUrl, { headers: authHeaders });
+        const device = await stored.json();
+        const fields = device.fields || {};
+        const token = stringField(fields.token);
+        if (!stored.ok || !token || fields.alarmEnabled?.booleanValue !== true) {
+          return new Response(JSON.stringify({ error: "Primero activa y registra la alarma en este teléfono." }), { status: 404, headers: corsHeaders });
+        }
+        const title = "¡ALERTA DE PRUEBA · TRANSPORTES NIQUIN!";
+        const message = { message: {
+          token,
+          data: { title, body: "Esta es una prueba de alerta urgente. Comprueba el sonido y la vibración del teléfono.", noticeType: "alarmTest" },
+          android: { priority: "HIGH", ttl: "60s" }
+        } };
+        const sent = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
+          method: "POST", headers: { ...authHeaders, "Content-Type": "application/json" }, body: JSON.stringify(message)
+        });
+        const result = await sent.json();
+        if (!sent.ok) throw new Error("Firebase no pudo enviar la alerta de prueba: " + JSON.stringify(result));
+        return new Response(JSON.stringify({ success: true, sent: true }), { status: 200, headers: corsHeaders });
       }
 
       if (body.action === "sendStopNotice") {
