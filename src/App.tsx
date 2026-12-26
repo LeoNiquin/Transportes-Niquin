@@ -576,7 +576,13 @@ export default function App() {
   });
   const [boardingSaving, setBoardingSaving] = useState(false);
   const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
-  const [seatLocks, setSeatLocks] = useState<Record<string, any>>({});
+  const [seatLocks, setSeatLocks] = useState<Record<string, any>>(() => {
+    try {
+      const cached = localStorage.getItem("niquin-seat-locks-cache-v1");
+      return cached ? JSON.parse(cached) : {};
+    } catch { return {}; }
+  });
+  const [seatLocksReady, setSeatLocksReady] = useState(false);
   const [departures, setDepartures] = useState<any[]>([]);
   const [clockNow, setClockNow] = useState(() => new Date());
   const [departureDate, setDepartureDate] = useState("");
@@ -883,11 +889,20 @@ export default function App() {
   }, [authUser]);
 
   useEffect(() => {
-    return onSnapshot(collection(db, "seatLocks"), snapshot => {
+    // Mantener la última disponibilidad conocida mientras Firestore sincroniza.
+    return onSnapshot(collection(db, "seatLocks"), { includeMetadataChanges: true }, snapshot => {
       const next: Record<string, any> = {};
       snapshot.docs.forEach(item => { next[item.id] = item.data(); });
-      setSeatLocks(next);
-    }, () => setBookingMessage("No se pudo actualizar la disponibilidad. Comprueba tu conexión."));
+      setSeatLocks(current => {
+        if (snapshot.metadata.fromCache && snapshot.empty && Object.keys(current).length > 0) return current;
+        try { localStorage.setItem("niquin-seat-locks-cache-v1", JSON.stringify(next)); } catch {}
+        return next;
+      });
+      if (!snapshot.metadata.fromCache) setSeatLocksReady(true);
+    }, error => {
+      console.error("No se pudo sincronizar la disponibilidad de asientos:", error);
+      setBookingMessage("Conexión inestable. Mostramos la última disponibilidad guardada y seguiremos actualizando los asientos.");
+    });
   }, []);
 
   useEffect(() => {
@@ -2345,6 +2360,7 @@ export default function App() {
         {bookingStep === "seats" ? <>
           <div className="booking-step-banner"><span className="booking-step-number">01</span><div><strong>Elige tu asiento</strong><small>Toca un asiento libre para continuar con tu reserva.</small></div><span className="booking-step-count">15 asientos</span></div>
           <div className="seat-legend"><span><i className="free"/> Libre</span><span><i className="chosen"/> Tu elección</span><span><i className="taken"/> Ocupado</span></div>
+          {!seatLocksReady && !RESERVATION_TEST_MODE && <p className="seat-sync-note" role="status">⌛ Sincronizando disponibilidad… puedes ver los asientos mientras actualizamos las reservas.</p>}
           <div className="bus-layout passenger-floorplan">
             <div className="floorplan-end floorplan-front"><span>FRENTE DE LA COMBI</span><small>PARABRISAS</small></div>
             <div className="floorplan-body">
