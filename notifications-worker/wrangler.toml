@@ -1,3 +1,4 @@
+# Cloudflare Worker deployment configuration
 name = "transportes-niquin-notifications"
 main = "src/index.js"
 compatibility_date = "2026-12-13"
