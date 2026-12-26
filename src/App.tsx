@@ -887,7 +887,12 @@ export default function App() {
     } catch { return {}; }
   });
   const [seatLocksReady, setSeatLocksReady] = useState(false);
-  const [departures, setDepartures] = useState<any[]>([]);
+  const [departures, setDepartures] = useState<any[]>(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem("niquin-departures-cache-v1") || "[]");
+      return Array.isArray(cached) ? cached : [];
+    } catch { return []; }
+  });
   const [clockNow, setClockNow] = useState(() => new Date());
   const [departureDate, setDepartureDate] = useState("");
   const [adminAvailabilityDate, setAdminAvailabilityDate] = useState(() => getLimaDateTime(new Date()).date);
@@ -1183,14 +1188,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Los pasajeros consultan solo salidas activas: Firestore no aplica las reglas
-    // como filtros y rechaza consultas públicas sin where(active == true).
+    // Todos los dispositivos escuchan las salidas publicadas en tiempo real.
+    // La PWA consulta solo salidas activas para cumplir las reglas públicas.
     const departuresQuery = authUser?.uid === ADMIN_UID
       ? collection(db, "departures")
       : query(collection(db, "departures"), where("active", "==", true));
-    return onSnapshot(departuresQuery, snapshot => {
-      setDepartures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
-    }, () => setBookingMessage("No se pudieron consultar las fechas de salida. Intenta nuevamente."));
+    return onSnapshot(departuresQuery, { includeMetadataChanges: true }, snapshot => {
+      const nextDepartures = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+      // Una caché vacía al abrir la app no debe borrar las fechas ya conocidas.
+      if (snapshot.metadata.fromCache && snapshot.empty) return;
+      setDepartures(nextDepartures);
+      if (!snapshot.metadata.fromCache) {
+        try { localStorage.setItem("niquin-departures-cache-v1", JSON.stringify(nextDepartures)); } catch {}
+      }
+    }, error => {
+      console.error("No se pudieron sincronizar las salidas:", error);
+      setBookingMessage("No se pudo sincronizar con Firebase. Se conserva la última información disponible; revisa tu conexión.");
+    });
   }, [authUser]);
 
   useEffect(() => {
