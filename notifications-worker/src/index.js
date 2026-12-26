@@ -289,7 +289,7 @@ export default {
         const message = { message: {
           token,
           data: { title, body: bodyText, noticeType: "alarmTest", date: new Date().toISOString().slice(0, 10) },
-          webpush: { headers: { TTL: "60", Urgency: "high" } }
+          webpush: { headers: { TTL: "60", Urgency: "high" }, notification: { title, body: bodyText, icon: "https://leoniquin.github.io/Transportes-Niquin/niquin-icon.svg", tag: "niquin-alerta-prueba", requireInteraction: true, silent: false, vibrate: [0, 900, 300, 900, 300, 1200] } }
         } };
         const sent = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
           method: "POST", headers: { ...authHeaders, "Content-Type": "application/json" }, body: JSON.stringify(message)
