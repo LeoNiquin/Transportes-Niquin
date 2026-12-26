@@ -343,6 +343,18 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Vista cercana y fija: el usuario no puede arrastrar ni cambiar el zoom.
         // La cámara seguirá automáticamente a la combi durante todo el recorrido.
         map.setView([-7.9671939, -77.8793516], 15);
+        mapRef.current = map;
+        // Mostrar el mapa y la combi desde el inicio, sin esperar a los servicios externos de rutas.
+        const initialCombiIcon = L.divIcon({
+          className: "niquin-combi-marker",
+          html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)"><span class="niquin-combi-emoji">🚐</span></span>',
+          iconSize: [42, 48],
+          iconAnchor: [21, 24]
+        });
+        combiMarkerRef.current = L.marker([-7.9671939, -77.8793516], {
+          icon: initialCombiIcon, zIndexOffset: 1000
+        }).addTo(map);
+        map.invalidateSize({ pan: false });
         // Mapa satelital híbrido original: fotografía y nombres de calles.
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
           maxZoom: 20,
@@ -662,8 +674,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           });
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)"><span class="niquin-combi-emoji">🚐</span></span>', iconSize: [42, 48], iconAnchor: [21, 24] });
-        combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
+        // Reutilizar el marcador inicial: nunca ocultar la combi mientras se calcula la ruta.
+        combiMarkerRef.current.setLatLng(latLngs[0]);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         // Precalcular distancias una sola vez, no en cada actualización del reloj.
         const distance = (a: number[], b: number[]) => {
