@@ -823,8 +823,6 @@ export default function App() {
     };
   }, []);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [departureAlarmEnabled, setDepartureAlarmEnabled] = useState(() => { try { return localStorage.getItem("niquin-passenger-alarm-v1") === "on"; } catch { return false; } });
-  const [alarmFeedback, setAlarmFeedback] = useState("");
   const [scriptureIndex, setScriptureIndex] = useState(0);
   const welcomeVerses = [
     { text: "Jehová guardará tu salida y tu entrada", reference: "SALMO 121:8" },
@@ -895,6 +893,7 @@ export default function App() {
   const [departureSaving, setDepartureSaving] = useState(false);
   const [departureMessage, setDepartureMessage] = useState("");
   const [adminReservations, setAdminReservations] = useState<any[]>([]);
+  const [reservationLoadError, setReservationLoadError] = useState("");
   const [newReservationAlert, setNewReservationAlert] = useState<any | null>(null);
   const [reservationNoticeCount, setReservationNoticeCount] = useState(0);
   const firstReservationSnapshot = useRef(true);
@@ -1181,91 +1180,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!WEB_PASSENGER_ONLY || !departureAlarmEnabled) return;
-    const checkDepartureAlarm = () => departures.forEach((item: any) => {
-      if (item.active !== true || !item.date || !item.origin || !item.destination) return;
-      const time = item.time || (item.origin === "Huamachuco" ? "13:00" : "03:30");
-      const departureAt = new Date(`${item.date}T${time}:00-05:00`).getTime();
-      const minutesLeft = (departureAt - Date.now()) / 60000;
-      if (minutesLeft <= 0 || minutesLeft > 10) return;
-      const alarmKey = `niquin-departure-alarm-${item.date}-${item.origin}-${item.destination}`;
-      try { if (localStorage.getItem(alarmKey) === "played") return; localStorage.setItem(alarmKey, "played"); } catch {}
-      const title = "¡Atención, pasajeros de Transportes Niquin!";
-      const minutesText = Math.max(1, Math.ceil(minutesLeft));
-      const departureText = time === "13:00" ? "la una de la tarde" : "las tres y treinta de la madrugada";
-      const body = `Les recordamos que ${item.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" }) ? "hoy" : "el día de su viaje"} nuestro servicio sale desde ${item.origin} a las ${departureText}, con destino a ${item.destination}. Faltan aproximadamente ${minutesText} minutos para la salida. Por favor, estén listos a tiempo. ¡Gracias por viajar con Transportes Niquin!`;
-      playPassengerAlarmTone();
-      // Aviso oficial con la misma voz femenina y configuración de los avisos de viaje.
-      speakPassengerNotice(title + " " + body);
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey })); } catch {}
-      }
-      setAlarmFeedback(body);
-    });
-    checkDepartureAlarm();
-    const timer = window.setInterval(checkDepartureAlarm, 10000);
-    return () => window.clearInterval(timer);
-  }, [departureAlarmEnabled, departures]);
-
-  function playPassengerAlarmTone(delaySeconds = 0) {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const audio = new AudioCtx();
-      void audio.resume().then(() => {
-        [0, 0.42, 0.84].forEach((offset, index) => {
-          const scheduledAt = audio.currentTime + delaySeconds + offset;
-          const oscillator = audio.createOscillator();
-          const gain = audio.createGain();
-          oscillator.type = "sine";
-          oscillator.frequency.value = index === 1 ? 1046.5 : 880;
-          gain.gain.setValueAtTime(0.0001, scheduledAt);
-          gain.gain.exponentialRampToValueAtTime(0.16, scheduledAt + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, scheduledAt + 0.28);
-          oscillator.connect(gain); gain.connect(audio.destination);
-          oscillator.start(scheduledAt);
-          oscillator.stop(scheduledAt + 0.31);
-        });
-        window.setTimeout(() => { void audio.close(); }, (delaySeconds + 1.6) * 1000);
-      }).catch(() => { void audio.close(); });
-    } catch (error) { console.info("Alarma de salida no disponible", error); }
-  }
-
-  async function enablePassengerDepartureAlarm() {
-    // La prueba se programa en el servidor; no depende de temporizadores locales ni de audio de la página.
-    if ("Notification" in window && Notification.permission === "default") {
-      try { await Notification.requestPermission(); } catch {}
-    }
-    if (!("Notification" in window) || Notification.permission !== "granted") {
-      setAlarmFeedback("Permite las notificaciones del navegador para probar la alerta en segundo plano.");
-      return;
-    }
-    try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
-    setDepartureAlarmEnabled(true);
-    setAlarmFeedback("Registrando la PWA para recibir la alerta de prueba...");
-    const registered = await enablePassengerPush(true);
-    if (!registered) {
-      setAlarmFeedback("No se pudo registrar la PWA. Revisa el permiso de notificaciones.");
-      return;
-    }
-    setAlarmFeedback("Prueba programada en el servidor: la notificación push llegará en aproximadamente 30 segundos, aunque la PWA pase a segundo plano.");
-    try {
-      const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
-      if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
-      const response = await fetch(workerUrl, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "web" })
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta push.");
-      setAlarmFeedback("El servidor envió la alerta push. Comprueba que aparezca como notificación en el teléfono.");
-    } catch (error) {
-      setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push.");
-    }
-  }
-
-
-  useEffect(() => {
     // Los pasajeros consultan solo salidas activas: Firestore no aplica las reglas
     // como filtros y rechaza consultas públicas sin where(active == true).
     const departuresQuery = authUser?.uid === ADMIN_UID
@@ -1294,8 +1208,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!authReady) return;
     if (authUser?.uid !== ADMIN_UID) {
       setAdminReservations([]);
+      setReservationLoadError("");
       return;
     }
     // Remove passenger names left in older public seat-lock documents.
@@ -1304,7 +1220,7 @@ export default function App() {
         .map(item => updateDoc(doc(db, "seatLocks", item.id), { passenger: deleteField() }))
     )).catch(() => {});
     firstReservationSnapshot.current = true;
-    const stopReservations = onSnapshot(collection(db, "reservations"), snapshot => {
+    const stopReservations = onSnapshot(collection(db, "reservations"), { includeMetadataChanges: true }, snapshot => {
       const nextReservations = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
       if (firstReservationSnapshot.current) {
         firstReservationSnapshot.current = false;
@@ -1318,7 +1234,11 @@ export default function App() {
           playDepartureNoticeSound();
         }
       }
-      setAdminReservations(nextReservations);
+      setAdminReservations(current => snapshot.metadata.fromCache && snapshot.empty && current.length > 0 ? current : nextReservations);
+      if (!snapshot.metadata.fromCache) setReservationLoadError("");
+    }, error => {
+      console.error("No se pudieron cargar las reservas del administrador:", error);
+      setReservationLoadError("No se pudieron cargar las reservas desde Firebase. Comprueba la conexión y la sesión de administrador; los datos no se han eliminado.");
     });
     const stopCash = onSnapshot(collection(db, "cashMovements"), snapshot => setCashMovements(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
     const stopClosures = onSnapshot(collection(db, "cashClosures"), snapshot => setCashClosures(snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a: any,b: any) => (b.date || "").localeCompare(a.date || ""))));
@@ -1326,7 +1246,7 @@ export default function App() {
       setAdminMessages(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as any)).sort((a: any,b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
     });
     return () => { stopReservations(); stopMessages(); stopCash(); stopClosures(); };
-  }, [authUser]);
+  }, [authUser, authReady]);
 
   const currentFare = fares[`${origin}|${destination}`];
   const limaNow = getLimaDateTime(clockNow);
@@ -1574,7 +1494,7 @@ export default function App() {
   }
 
 
-  async function enablePassengerPush(forDepartureAlarm = false) {
+  async function enablePassengerPush() {
     const confirmedTrip = bookingTickets[0];
     const passengerPhone = confirmedTrip?.phone || phone.trim();
     const tripOrigin = confirmedTrip?.origin || origin;
@@ -1652,11 +1572,11 @@ export default function App() {
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate, alarmEnabled: forDepartureAlarm || localStorage.getItem("niquin-passenger-alarm-v1") === "on" })
+        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate, alarmEnabled: false })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
-      setPassengerPushStatus(forDepartureAlarm ? "¡Alarma de salida registrada en este teléfono!" : "¡Avisos activados! Te notificaremos sobre tu recorrido.");
+      setPassengerPushStatus("¡Avisos activados! Te notificaremos sobre tu recorrido.");
       return true;
     } catch (error) {
       setPassengerPushStatus(error instanceof Error ? error.message : "No se pudieron activar los avisos.");
@@ -2629,7 +2549,8 @@ export default function App() {
       </section>
       <section className="booking-card admin-bookings" style={{display: activeAdminSection === "pasajeros" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">05</span><h2>Pasajeros y reservas</h2></div><span className="muted">{activeReservations.length} pendientes</span></div>
-        {adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
+        {reservationLoadError && <p className="demo-note" role="alert">{reservationLoadError}</p>}
+        {!reservationLoadError && adminReservations.length === 0 && <p className="demo-note">Todavía no hay reservas registradas.</p>}
         {activeReservations.map(item => <article className="reservation-row" key={item.id}>
           <div className="reservation-top"><strong>{item.passenger}</strong><span className="status-pending">{item.status === "confirmed" ? "CONFIRMADO" : item.status === "in_process" ? "EN PROCESO" : item.status === "cancelled" ? "CANCELADO" : "SEPARADO · SIN PAGO"}</span></div>
           <p>{item.route} · {item.date} · Asiento {item.seat}</p>
@@ -2699,20 +2620,6 @@ export default function App() {
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       {RESERVATION_TEST_MODE && <div role="status" style={{margin:"12px 16px",padding:"12px 16px",borderRadius:14,border:"1px solid #d5a84b",background:"#fff7df",color:"#704d12",fontWeight:800,textAlign:"center"}}>MODO PRUEBA ACTIVADO · Las confirmaciones son simuladas. No se guarda nada ni se bloquean asientos reales.</div>}
-      {WEB_PASSENGER_ONLY && <section className="booking-card" style={{margin:"14px 16px",padding:16,border:"1px solid rgba(193,151,76,.4)",background:"linear-gradient(135deg,#fffdf7,#f4f7fb)"}}>
-        <div style={{display:"flex",alignItems:"center",gap:12}}>
-          <span style={{width:44,height:44,borderRadius:14,display:"grid",placeItems:"center",background:"#fff0cc",fontSize:24}}>⏰</span>
-          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · notificación 10 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
-          <span style={{fontSize:12,fontWeight:900,color:departureAlarmEnabled?"#16804a":"#8a641d"}}>{departureAlarmEnabled ? "ACTIVA" : "APAGADA"}</span>
-        </div>
-        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 10 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
-        <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
-          <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
-
-        </div>
-        {departureAlarmEnabled && <button type="button" onClick={async () => { setDepartureAlarmEnabled(false); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} const disabled = await enablePassengerPush(false); setAlarmFeedback(disabled ? "Alarma desactivada para este teléfono." : "Alarma desactivada en esta página. El servidor actualizará el registro cuando vuelvas a conectarte y confirmes tu reserva."); }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
-        {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
-      </section>}
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <div className="seasonal-signature" aria-label="Transportes Niquin">
