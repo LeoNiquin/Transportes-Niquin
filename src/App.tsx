@@ -352,7 +352,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
-          { name: "Terminal Terrestre Sánchez Carrión · Paradero ODEMA", lat: -7.81502, lon: -78.03807 }
+          { name: "ODEMA", lat: -7.81502, lon: -78.03807 }
         ];
         const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
@@ -455,7 +455,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
     );
-    const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "TERMINAL TERRESTRE SÁNCHEZ CARRIÓN · ODEMA"];
+    const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "ODEMA"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
     // Cambiar marcadores y etiquetas solo cuando la combi entra a otra localidad.
     if (currentStopIndexRef.current !== currentStopIndex) {
@@ -478,7 +478,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
   }, [progress, returning, routeReady]);
 
   return <div className="route-real-map-wrap">
-    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta el Terminal Terrestre Sánchez Carrión (paradero ODEMA), pasando por Llanten, Mullate y San Juan" />
+    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta el ODEMA, pasando por Llanten, Mullate y San Juan" />
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
   </div>;
 }
