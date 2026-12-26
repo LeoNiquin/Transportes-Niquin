@@ -1272,15 +1272,12 @@ export default function App() {
           ? 100 - ((routeClockSeconds - retornoStartSeconds) / (retornoEndSeconds - retornoStartSeconds)) * 100
           : 0;
   const combiTrackY = 69 - Math.sin((combiProgress / 100) * Math.PI) * 44;
-  // La ida sale de pendientes a las 5:00 a. m.; el retorno sale a las 4:00 p. m.
-  // Los registros se conservan en Firestore y pasan al historial sin borrar reservas.
+  // Todas las reservas del día permanecen en la lista principal hasta las 4:00 p. m.
+  // Después pasan al historial; nunca se eliminan de Firestore por este cambio.
   const isPastReservation = (item: any) => {
     if (!item.date) return false;
-    if (item.date < limaNow.date) return true;
-    const isOutbound = item.origin ? item.origin !== "Huamachuco" : !String(item.route || "").startsWith("Huamachuco");
-    const isReturn = !isOutbound;
-    return item.date === limaNow.date &&
-      ((isOutbound && limaNow.time >= "05:00") || (isReturn && limaNow.time >= "16:00"));
+    return item.date < limaNow.date ||
+      (item.date === limaNow.date && limaNow.time >= "16:00");
   };
   const isCompletedReservation = (item: any) => item.boardingStatus === "boarded" && item.paymentStatus === "paid";
   const activeReservations = adminReservations.filter(item => !isPastReservation(item) && !isCompletedReservation(item));
