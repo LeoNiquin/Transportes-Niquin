@@ -24,10 +24,14 @@ messaging.onBackgroundMessage((payload) => {
     body,
     icon,
     badge: icon,
-    tag: "niquin-viaje-" + (data.date || Date.now()) + "-" + (data.stop || Date.now()),
+    tag: data.noticeType === "alarmTest"
+      ? "niquin-alerta-prueba"
+      : "niquin-viaje-" + (data.date || Date.now()) + "-" + (data.stop || data.origin || Date.now()),
     renotify: true,
+    requireInteraction: true,
     silent: false,
-    vibrate: [0, 700, 250, 700, 250, 900],
+    timestamp: Date.now(),
+    vibrate: [0, 900, 300, 900, 300, 1200],
     data: { url: self.location.origin + self.registration.scope }
   });
 });
