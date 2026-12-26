@@ -339,7 +339,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       try {
         const L = await loadLeaflet();
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: true, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true, boxZoom: false, keyboard: true, tap: false, zoomSnap: 0.5 });
+        map = L.map(mapElement.current, { zoomControl: true, attributionControl: true, dragging: true, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true, boxZoom: false, keyboard: true, tap: false, zoomSnap: 0.25, zoomDelta: 1, maxZoom: 20 });
         map.setView([-7.89, -77.96], 10);
         // Mapa satelital híbrido original: fotografía y nombres de calles.
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
