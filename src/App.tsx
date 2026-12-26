@@ -498,14 +498,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const armyNodeIds = new Set(armyGraph.keys());
         const garcilasoNodeIds = new Set(garcilasoGraph.keys());
         const odema = stops[stops.length - 1];
-        // La avenida del Ejército está dentro de Huamachuco. El punto de entrada
-        // debe ser el extremo de esa avenida más próximo a Garcilaso/ODEMA, no el
-        // extremo más cercano a Sarín (que puede quedar fuera del tramo urbano deseado).
-        // Así OSRM lleva la combi desde Sarín hasta Huamachuco y la llegada continúa
-        // por Ejército para enlazar con Garcilaso.
-        const armyStartId = [...armyNodeIds].sort((a, b) =>
-          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
-        )[0];
         const odemaNodeId = [...garcilasoNodeIds].sort((a, b) =>
           meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
         )[0];
@@ -513,40 +505,32 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           throw new Error("ODEMA no coincide con la avenida Garcilaso en el mapa vial; no se dibujará una llegada aproximada.");
         }
 
-        // Se busca una continuidad entre avenidas usando la red vial reconocida.
-        // Usar solo calles registradas en OpenStreetMap; no dibujar conectores rectos.
-        const recognizedWays = ways.filter((way: any) =>
-          !/ramiro\s*priale|ramiro\\s*prial[eé]/i.test(normalizeStreetName(way.tags?.name || ""))
-        );
-        const cityGraph = makeGraph(recognizedWays);
-        const streetPathLength = (ids: number[]) => {
-          let total = 0;
-          for (let i = 1; i < ids.length; i++) {
-            const p = nodesById.get(ids[i - 1]), q = nodesById.get(ids[i]);
-            if (p && q) total += meters(p, q);
-          }
-          return total;
-        };
-        let selectedConnection: { accessPath: number[]; garcilasoPath: number[]; score: number } | null = null;
-        // Resolver la red urbana solo dos veces, no una vez por cada nodo de Garcilaso.
-        const accessRoutes = shortestPaths(cityGraph, armyStartId);
-        const garcilasoRoutes = shortestPaths(garcilasoGraph, odemaNodeId);
-        // Buscar el acceso más corto por calles reconocidas y luego seguir Garcilaso.
-        for (const garcilasoId of garcilasoNodeIds) {
-          const node = nodesById.get(garcilasoId);
-          if (!node || meters(node, odema) > 3000) continue;
-          if (!accessRoutes.distances.has(garcilasoId) || !garcilasoRoutes.distances.has(garcilasoId)) continue;
-          const accessPath = rebuildStreetPath(accessRoutes.previous, armyStartId, garcilasoId);
-          const garcilasoPath = rebuildStreetPath(garcilasoRoutes.previous, odemaNodeId, garcilasoId)?.reverse() || null;
-          if (!accessPath || accessPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) continue;
-          const score = accessRoutes.distances.get(garcilasoId)! + garcilasoRoutes.distances.get(garcilasoId)!;
-          if (!selectedConnection || score < selectedConnection.score)
-            selectedConnection = { accessPath, garcilasoPath, score };
+        // La llegada debe seguir el corredor solicitado: Avenida del Ejército
+        // y luego Avenida Garcilaso hasta ODEMA. No se permite que el algoritmo
+        // invente un rodeo por calles transversales ni que use Ramiro Prialé.
+        // El empalme se identifica por un nodo vial compartido entre ambas avenidas.
+        const sharedJunctions = [...armyNodeIds].filter(id => garcilasoNodeIds.has(id));
+        if (!sharedJunctions.length) {
+          throw new Error("El mapa vial no registra un cruce compartido entre Ejército y Garcilaso. No se dibujará un desvío por otras calles.");
         }
-        if (!selectedConnection)
-          throw new Error("No existe una conexión continua por calles reconocidas desde Ejército hasta Garcilaso. No se dibujará una carretera falsa.");
-        const armyPathIds = selectedConnection.accessPath;
-        const garcilasoPathIds = selectedConnection.garcilasoPath;
+        const junctionId = sharedJunctions.sort((a, b) =>
+          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
+        )[0];
+
+        // Entrar por el extremo de Ejército más alejado de ODEMA y recorrer
+        // esa avenida hasta el empalme; desde allí continuar únicamente por Garcilaso.
+        const armyStartId = [...armyNodeIds].sort((a, b) =>
+          meters(nodesById.get(b), odema) - meters(nodesById.get(a), odema)
+        )[0];
+        const armyRoutes = shortestPaths(armyGraph, armyStartId);
+        const garcilasoRoutes = shortestPaths(garcilasoGraph, odemaNodeId);
+        const armyPath = rebuildStreetPath(armyRoutes.previous, armyStartId, junctionId);
+        const garcilasoPath = rebuildStreetPath(garcilasoRoutes.previous, odemaNodeId, junctionId)?.reverse() || null;
+        if (!armyPath || armyPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) {
+          throw new Error("No se pudo unir Ejército con Garcilaso usando exclusivamente sus tramos viales registrados.");
+        }
+        const armyPathIds = armyPath;
+        const garcilasoPathIds = garcilasoPath;
         const sampleStreetPath = (ids: number[]) => {
           const sampled: number[] = [];
           let sinceLast = Infinity;
