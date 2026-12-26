@@ -61,7 +61,7 @@ function normalizePhone(value) {
 function arrayStringObjects(value) {
   return (value?.arrayValue?.values || []).map(item => {
     const fields = item?.mapValue?.fields || {};
-    return { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination), alarmSentAt: fields.alarmSentAt?.timestampValue || "" };
+    return { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
   }).filter(item => item.date && item.origin && item.destination);
 }
 
@@ -137,7 +137,6 @@ export default {
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const platform = body.platform === "android" ? "android" : "web";
-        const alarmEnabled = false;
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
         if (token.length < 40 || token.length > 4096 || !/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
@@ -167,14 +166,13 @@ export default {
         const deviceFields = {
           token: { stringValue: token }, installationId: { stringValue: installationId }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
-          date: { stringValue: date }, platform: { stringValue: platform }, alarmEnabled: { booleanValue: alarmEnabled },
+          date: { stringValue: date }, platform: { stringValue: platform },
           updatedAt: { timestampValue: new Date().toISOString() },
           subscriptions: { arrayValue: { values: uniqueSubscriptions.map(item => ({ mapValue: { fields: {
             date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination },
-            ...(item.alarmSentAt ? { alarmSentAt: { timestampValue: item.alarmSentAt } } : {})
           } } })) } }
         };
-        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=installationId&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=alarmEnabled&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
+        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=installationId&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
