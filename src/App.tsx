@@ -572,6 +572,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
             const node = nodesById.get(id);
             return [node.lon, node.lat];
           }),
+          // Único tramo nuevo: unión visual entre el último nodo registrado de Ejército
+          // y el primer nodo registrado de Garcilaso. Se dibuja con el mismo estilo
+          // de carretera que todo el recorrido; ambas avenidas permanecen intactas.
+          [nodesById.get(junctionGarcilasoId).lon, nodesById.get(junctionGarcilasoId).lat],
           ...garcilasoPathIds.slice(1).map((id: number) => {
             const node = nodesById.get(id);
             return [node.lon, node.lat];
