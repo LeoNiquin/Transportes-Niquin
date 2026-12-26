@@ -481,7 +481,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Se busca una continuidad entre avenidas usando la red vial reconocida.
         // Usar solo calles registradas en OpenStreetMap; no dibujar conectores rectos.
         const recognizedWays = ways.filter((way: any) =>
-          !/ramiro\\s*priale|ramiro\\s*prial[eé]/i.test(normalizeStreetName(way.tags?.name || ""))
+          !/ramiro\s*priale|ramiro\\s*prial[eé]/i.test(normalizeStreetName(way.tags?.name || ""))
         );
         const cityGraph = makeGraph(recognizedWays);
         const streetPathLength = (ids: number[]) => {
