@@ -2798,7 +2798,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 }
 
 /* Fecha de salida resaltada: placa dorada con texto oscuro y grueso. */
-.passenger-booking-card .departure-notice-card.seasonal-date-card strong {
+.passenger-booking-card .departure-notice-card strong {
   display: inline-block !important;
   align-self: flex-start !important;
   padding: 8px 13px !important;
