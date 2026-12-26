@@ -2994,3 +2994,62 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   .passenger-app .passenger-booking-card .field-grid label>span,
   .passenger-app .passenger-booking-card .date-field>span{font-size:13px!important}
 }
+
+
+/* Neón animado de la carrocería: ilumina el contorno, nunca el texto. */
+.passenger-app .passenger-floorplan{
+  position:relative!important;
+  isolation:isolate!important;
+  border:1px solid #a9c9d8!important;
+  box-shadow:inset 0 1px #fff,0 8px 0 #cbd6de,0 15px 28px #102b4318,0 0 13px #43c9f455!important;
+  animation:niquin-floorplan-halo 4.8s ease-in-out infinite!important;
+}
+.passenger-app .passenger-floorplan:before{
+  content:""!important;
+  position:absolute!important;
+  inset:3px!important;
+  z-index:0!important;
+  border:1.5px solid #63d8ff!important;
+  border-radius:20px!important;
+  opacity:.5!important;
+  pointer-events:none!important;
+  animation:niquin-floorplan-border 3.6s ease-in-out infinite!important;
+}
+.passenger-app .passenger-floorplan:after{
+  content:""!important;
+  position:absolute!important;
+  z-index:2!important;
+  top:2px!important;
+  left:-42%!important;
+  width:38%!important;
+  height:3px!important;
+  border-radius:99px!important;
+  background:linear-gradient(90deg,transparent,#65e4ff,#fff,#f5d17c,transparent)!important;
+  box-shadow:0 0 8px #56dfff,0 0 17px #56dfff99!important;
+  pointer-events:none!important;
+  animation:niquin-floorplan-light 5.5s ease-in-out infinite!important;
+}
+.passenger-app .passenger-floorplan>.floorplan-end,
+.passenger-app .passenger-floorplan>.floorplan-body{
+  position:relative!important;
+  z-index:1!important;
+}
+@keyframes niquin-floorplan-halo{
+  0%,100%{box-shadow:inset 0 1px #fff,0 8px 0 #cbd6de,0 15px 28px #102b4318,0 0 9px #43c9f433}
+  50%{box-shadow:inset 0 1px #fff,0 8px 0 #cbd6de,0 15px 28px #102b4318,0 0 22px #43c9f488,0 0 34px #43c9f433}
+}
+@keyframes niquin-floorplan-border{
+  0%,100%{opacity:.28;filter:brightness(.9)}
+  50%{opacity:.9;filter:brightness(1.35);box-shadow:inset 0 0 12px #55dfff20,0 0 12px #55dfff55}
+}
+@keyframes niquin-floorplan-light{
+  0%,12%{left:-42%;opacity:0}
+  25%{opacity:1}
+  78%{opacity:.9}
+  100%{left:110%;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .passenger-app .passenger-floorplan,
+  .passenger-app .passenger-floorplan:before,
+  .passenger-app .passenger-floorplan:after{animation:none!important}
+}
