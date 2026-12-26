@@ -1427,8 +1427,8 @@ export default function App() {
       // Ida: disponible desde el día anterior y hasta antes de las 5:00 a. m. del día de salida.
       return departureDateValue === tomorrow || (departureDateValue === now.date && now.time < "05:00");
     }
-    // Retorno: solo el mismo día publicado, entre las 5:00 a. m. y las 12:30 p. m.
-    return departureDateValue === now.date && now.time >= "05:00" && now.time <= "12:30";
+    // Retorno: solo el mismo día publicado, entre las 5:00 a. m. y las 3:30 p. m.
+    return departureDateValue === now.date && now.time >= "05:00" && now.time <= "15:30";
   };
   const hasIdaReservations = departures.some(item =>
     item.active === true &&
@@ -1749,7 +1749,7 @@ export default function App() {
     if (!selectedDeparture || (!RESERVATION_TEST_MODE && !isReservationWindowOpen(bookingDate, bookingCheckTime))) {
       alert(direction === "ida"
         ? "Las reservas de ida se pueden hacer desde el día anterior y cierran a las 5:00 a. m. del día de salida."
-        : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 12:30 p. m. del día publicado.");
+        : "Las reservas de retorno se habilitan a las 5:00 a. m. y cierran a las 3:30 p. m. del día publicado.");
       return;
     }
     if (!currentFare || Number(currentFare) <= 0) {
@@ -2510,7 +2510,7 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 12:30 p. m.</p>
+        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 3:30 p. m.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
@@ -2816,7 +2816,7 @@ export default function App() {
           ? "No hay reservas disponibles por ahora. Cuando la empresa publique una nueva fecha, aparecerá aquí automáticamente."
           : limaNow.time < "05:00"
             ? "No hay reservas disponibles por ahora. Cuando la empresa publique una fecha de retorno, aparecerá aquí automáticamente."
-            : limaNow.time > "12:30"
+            : limaNow.time > "15:30"
               ? "No hay reservas disponibles por ahora. La empresa anunciará aquí la próxima fecha de retorno."
               : "No hay reservas disponibles. La empresa todavía no ha publicado una fecha de retorno."}</p>}
         {selectedDeparture && <div className="fare-display"><span>Hora de salida</span><strong>{selectedDeparture.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</strong></div>}
