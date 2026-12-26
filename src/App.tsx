@@ -362,11 +362,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        // Construir la llegada real: desde la avenida del Ejército, bajar y seguir por
-        // Av. Garcilaso de la Vega hasta ODEMA y empalmar con la ruta principal.
-        // Se descargan las geometrías completas de ambas calles; no se inventa
-        // una línea recta ni se usa una entrada aproximada.
-        const streetQuery = '[out:json][timeout:20];(way["highway"]["name"~"Ej[eé]rcito",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out geom;';
+        // Trazado de llegada basado en la topología real de OpenStreetMap:
+        // localizar el cruce compartido Ejército/Garcilaso y recorrer ambas avenidas
+        // por sus nodos consecutivos. Así no se elige una calle paralela por cercanía.
+        const streetQuery = '[out:json][timeout:25];(way["highway"]["name"~"Ej[eé]rcito",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out body;>;out skel qt;';
         let streetData: any = null;
         let streetError: unknown = null;
         for (const endpoint of [
@@ -379,79 +378,147 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
               method: "POST",
               headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
               body: "data=" + encodeURIComponent(streetQuery),
-              signal: AbortSignal.timeout(14000)
+              signal: AbortSignal.timeout(16000)
             });
             if (!response.ok) throw new Error("El mapa vial no respondió");
             const candidate = await response.json();
-            if ((candidate?.elements || []).some((item: any) => item.type === "way" && item.geometry?.length > 1)) {
+            if ((candidate?.elements || []).some((item: any) => item.type === "way" && item.nodes?.length > 1)) {
               streetData = candidate;
               break;
             }
-            throw new Error("No se encontraron las calles de entrada");
+            throw new Error("OpenStreetMap no devolvió los nodos de las avenidas");
           } catch (error) { streetError = error; }
         }
-        const ways = (streetData?.elements || []).filter((item: any) =>
-          item.type === "way" && Array.isArray(item.geometry) && item.geometry.length > 1
+        const elements = streetData?.elements || [];
+        const nodesById = new Map<number, any>(
+          elements.filter((item: any) => item.type === "node").map((node: any) => [node.id, node])
         );
-        const ejercitoWays = ways.filter((way: any) => /ej[eé]rcito/i.test((way.tags?.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
-        const garcilasoWays = ways.filter((way: any) => /garcilaso/i.test(way.tags?.name || ""));
-        if (!ejercitoWays.length || !garcilasoWays.length) {
-          console.warn("No se pudo confirmar el cruce vial de llegada:", streetError);
-          throw new Error("No se pudo confirmar avenida del Ejército y Garcilaso en el mapa vial. No se dibujará una entrada inventada.");
+        const ways = elements.filter((item: any) =>
+          item.type === "way" && Array.isArray(item.nodes) && item.nodes.length > 1
+        );
+        const normalizeStreetName = (value: string) =>
+          value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const ejercitoWays = ways.filter((way: any) => /ejercito/.test(normalizeStreetName(way.tags?.name || "")));
+        const garcilasoWays = ways.filter((way: any) => /garcilaso/.test(normalizeStreetName(way.tags?.name || "")));
+        if (!ejercitoWays.length || !garcilasoWays.length || !nodesById.size) {
+          console.warn("No se pudo cargar la red vial de llegada:", streetError);
+          throw new Error("No se pudo confirmar las avenidas del Ejército y Garcilaso en el mapa vial.");
         }
         const meters = (p: any, q: any) => {
           const dy = (p.lat - q.lat) * 111320;
           const dx = (p.lon - q.lon) * 111320 * Math.cos(p.lat * Math.PI / 180);
           return Math.hypot(dx, dy);
         };
-        let junction: any = null;
-        let garcilasoWay: any = null;
-        let garcilasoIndex = -1;
-        let bestJunctionDistance = Infinity;
-        for (const gWay of garcilasoWays) {
-          for (let gi = 0; gi < gWay.geometry.length; gi++) {
-            const gp = gWay.geometry[gi];
-            for (const rWay of ejercitoWays) {
-              for (const rp of rWay.geometry) {
-                const d = meters(gp, rp);
-                if (d < bestJunctionDistance) {
-                  bestJunctionDistance = d;
-                  junction = gp;
-                  garcilasoWay = gWay;
-                  garcilasoIndex = gi;
-                }
+        const makeGraph = (selectedWays: any[]) => {
+          const graph = new Map<number, Array<{ id: number; distance: number }>>();
+          for (const way of selectedWays) {
+            for (let i = 1; i < way.nodes.length; i++) {
+              const from = way.nodes[i - 1], to = way.nodes[i];
+              const p = nodesById.get(from), q = nodesById.get(to);
+              if (!p || !q) continue;
+              const edge = meters(p, q);
+              if (!graph.has(from)) graph.set(from, []);
+              if (!graph.has(to)) graph.set(to, []);
+              graph.get(from)!.push({ id: to, distance: edge });
+              graph.get(to)!.push({ id: from, distance: edge });
+            }
+          }
+          return graph;
+        };
+        const shortestStreetPath = (graph: Map<number, Array<{ id: number; distance: number }>>, start: number, end: number) => {
+          if (start === end) return [start];
+          const distances = new Map<number, number>([[start, 0]]);
+          const previous = new Map<number, number>();
+          const pending = new Set<number>([start]);
+          while (pending.size) {
+            let current = -1, best = Infinity;
+            for (const id of pending) {
+              const value = distances.get(id) ?? Infinity;
+              if (value < best) { best = value; current = id; }
+            }
+            if (current < 0 || !Number.isFinite(best)) break;
+            pending.delete(current);
+            if (current === end) break;
+            for (const edge of graph.get(current) || []) {
+              const nextDistance = best + edge.distance;
+              if (nextDistance < (distances.get(edge.id) ?? Infinity)) {
+                distances.set(edge.id, nextDistance);
+                previous.set(edge.id, current);
+                pending.add(edge.id);
               }
             }
           }
-        }
-        if (!junction || bestJunctionDistance > 90) {
-          throw new Error("El mapa vial no confirma el empalme entre avenida del Ejército y Garcilaso; no se trazará un desvío aproximado.");
+          if (!distances.has(end)) return null;
+          const path = [end];
+          let cursor = end;
+          while (cursor !== start) {
+            const parent = previous.get(cursor);
+            if (parent === undefined) return null;
+            cursor = parent;
+            path.push(cursor);
+          }
+          return path.reverse();
+        };
+        const armyGraph = makeGraph(ejercitoWays);
+        const garcilasoGraph = makeGraph(garcilasoWays);
+        const armyNodeIds = new Set(armyGraph.keys());
+        const garcilasoNodeIds = new Set(garcilasoGraph.keys());
+        const junctionIds = [...armyNodeIds].filter(id => garcilasoNodeIds.has(id));
+        if (!junctionIds.length) {
+          throw new Error("OpenStreetMap no registra un cruce conectado entre Ejército y Garcilaso; no se dibujará una entrada falsa.");
         }
         const odema = stops[stops.length - 1];
-        const garcilasoGeometry = garcilasoWay.geometry;
-        let odemaIndex = 0;
-        let odemaDistance = Infinity;
-        garcilasoGeometry.forEach((point: any, index: number) => {
-          const d = meters(point, odema);
-          if (d < odemaDistance) { odemaDistance = d; odemaIndex = index; }
-        });
-        if (odemaDistance > 180) {
-          throw new Error("ODEMA no coincide con el tramo confirmado de Garcilaso; se evita dibujar una llegada falsa.");
+        const junctionId = junctionIds.sort((a, b) =>
+          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
+        )[0];
+        const junction = nodesById.get(junctionId);
+        const sarin = stops[stops.length - 2];
+        const armyStartId = [...armyNodeIds].sort((a, b) =>
+          meters(nodesById.get(a), sarin) - meters(nodesById.get(b), sarin)
+        )[0];
+        if (meters(nodesById.get(armyStartId), sarin) > 2500) {
+          throw new Error("No se encontró una conexión cercana desde Sarín hacia la avenida del Ejército.");
         }
-        const step = garcilasoIndex <= odemaIndex ? 1 : -1;
-        const streetSegment: any[] = [];
-        for (let i = garcilasoIndex; step > 0 ? i <= odemaIndex : i >= odemaIndex; i += step) {
-          streetSegment.push(garcilasoGeometry[i]);
+        const armyPathIds = shortestStreetPath(armyGraph, armyStartId, junctionId);
+        if (!armyPathIds || armyPathIds.length < 2) {
+          throw new Error("No se pudo seguir la avenida del Ejército hasta su cruce con Garcilaso.");
         }
-        // Incluir puntos intermedios de Garcilaso para obligar al trazador
-        // a seguir la calle y enlazarla sin cortes con la carretera principal.
-        const sampledSegment = streetSegment.filter((_: any, index: number) =>
-          index === 0 || index === streetSegment.length - 1 || index % Math.max(1, Math.ceil(streetSegment.length / 8)) === 0
-        );
+        const odemaNodeId = [...garcilasoNodeIds].sort((a, b) =>
+          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
+        )[0];
+        if (meters(nodesById.get(odemaNodeId), odema) > 180) {
+          throw new Error("ODEMA no coincide con la avenida Garcilaso en el mapa vial; no se dibujará una llegada aproximada.");
+        }
+        const garcilasoPathIds = shortestStreetPath(garcilasoGraph, junctionId, odemaNodeId);
+        if (!garcilasoPathIds || garcilasoPathIds.length < 2) {
+          throw new Error("No se pudo seguir Garcilaso de la Vega desde el cruce hasta ODEMA.");
+        }
+        const sampleStreetPath = (ids: number[]) => {
+          const sampled: number[] = [];
+          let sinceLast = Infinity;
+          ids.forEach((id, index) => {
+            const node = nodesById.get(id);
+            if (!node) return;
+            const previousNode = index > 0 ? nodesById.get(ids[index - 1]) : null;
+            if (index === 0 || index === ids.length - 1 || !previousNode || meters(previousNode, node) + sinceLast >= 110) {
+              sampled.push(id);
+              sinceLast = 0;
+            } else {
+              sinceLast += meters(previousNode, node);
+            }
+          });
+          const lastId = ids[ids.length - 1];
+          if (sampled[sampled.length - 1] !== lastId) sampled.push(lastId);
+          return sampled.map(id => nodesById.get(id));
+        };
+        const armyWaypoints = sampleStreetPath(armyPathIds);
+        const garcilasoWaypoints = sampleStreetPath(garcilasoPathIds);
         const routeStops = [
           ...stops.slice(0, -1),
-          { name: "Cruce Av. del Ejército · Av. Garcilaso", lat: junction.lat, lon: junction.lon },
-          ...sampledSegment.slice(1, -1).map((point: any, index: number) => ({
+          ...armyWaypoints.map((point: any) => ({
+            name: "Av. del Ejército", lat: point.lat, lon: point.lon
+          })),
+          ...garcilasoWaypoints.slice(1).map((point: any) => ({
             name: "Av. Garcilaso de la Vega", lat: point.lat, lon: point.lon
           })),
           odema
