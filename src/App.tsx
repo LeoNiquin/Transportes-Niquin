@@ -2733,7 +2733,7 @@ export default function App() {
               <div className="digital-ticket-passenger">{ticket.passenger}</div>
               <button type="button" className="digital-ticket-download" onClick={() => downloadReservationTicket(ticket)}><QrCode size={17}/> Descargar boleto con QR</button>
             </article>)}</div>
-            <div className="passenger-push-optin"><button type="button" className="small-action" onClick={() => enablePassengerPush(false)} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
+            <div className="passenger-push-optin"><button type="button" className="small-action" onClick={() => enablePassengerPush()} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
           </div>
         </div>, document.body)}
