@@ -1238,9 +1238,31 @@ export default function App() {
       snapshot.docs.filter(item => Object.prototype.hasOwnProperty.call(item.data(), "passenger"))
         .map(item => updateDoc(doc(db, "seatLocks", item.id), { passenger: deleteField() }))
     )).catch(() => {});
+    // Respaldo local privado del administrador: permite mostrar las últimas reservas
+    // ya sincronizadas si Firebase devuelve temporalmente una colección vacía o falla.
+    // Este respaldo nunca se escribe de vuelta a Firebase ni modifica caja.
+    const adminReservationsCacheKey = "niquin-admin-reservations-cache-v1";
+    try {
+      const cachedReservations = JSON.parse(localStorage.getItem(adminReservationsCacheKey) || "[]");
+      if (Array.isArray(cachedReservations) && cachedReservations.length) {
+        setAdminReservations(current => current.length ? current : cachedReservations);
+      }
+    } catch {}
     firstReservationSnapshot.current = true;
     const stopReservations = onSnapshot(collection(db, "reservations"), { includeMetadataChanges: true }, snapshot => {
       const nextReservations = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+      // Una respuesta vacía del servidor no debe borrar la última lista conocida.
+      // Se conserva el respaldo local para revisión; no se recrean ni se duplican reservas.
+      if (!snapshot.metadata.fromCache && snapshot.empty) {
+        try {
+          const cachedReservations = JSON.parse(localStorage.getItem(adminReservationsCacheKey) || "[]");
+          if (Array.isArray(cachedReservations) && cachedReservations.length) {
+            setAdminReservations(cachedReservations);
+            setReservationLoadError("Firebase respondió sin reservas. Se muestra una copia local de las últimas reservas sincronizadas; no se ha modificado la caja. Verifica el proyecto y la sesión antes de realizar cambios.");
+            return;
+          }
+        } catch {}
+      }
       if (firstReservationSnapshot.current) {
         firstReservationSnapshot.current = false;
       } else {
@@ -1253,8 +1275,13 @@ export default function App() {
           playDepartureNoticeSound();
         }
       }
-      setAdminReservations(current => snapshot.metadata.fromCache && snapshot.empty && current.length > 0 ? current : nextReservations);
-      if (!snapshot.metadata.fromCache) {
+      if (!(snapshot.metadata.fromCache && snapshot.empty)) {
+        setAdminReservations(nextReservations);
+      }
+      if (!snapshot.metadata.fromCache && !snapshot.empty) {
+        try { localStorage.setItem(adminReservationsCacheKey, JSON.stringify(nextReservations)); } catch {}
+      }
+      if (!snapshot.metadata.fromCache && !snapshot.empty) {
         setReservationLoadError("");
         // Reconstruir únicamente los bloqueos que falten usando reservas originales.
         // Solo corre en la sesión del administrador; nunca sobrescribe bloqueos existentes.
