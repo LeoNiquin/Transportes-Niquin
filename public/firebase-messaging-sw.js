@@ -15,6 +15,8 @@ const messaging = firebase.messaging();
 // Mostrar explícitamente los avisos cuando la web está cerrada o en segundo plano.
 messaging.onBackgroundMessage((payload) => {
   const data = payload.data || {};
+  // Las alertas de prueba llevan payload de notificación web para que Chrome las muestre directamente.
+  if (data.noticeType === "alarmTest" || payload.notification?.title === "¡ALERTA DE PRUEBA · TRANSPORTES NIQUIN!") return;
   const notification = payload.notification || {};
   const title = data.title || notification.title || "Transportes Niquin";
   const body = data.body || notification.body || "Tienes una actualización sobre tu viaje.";
