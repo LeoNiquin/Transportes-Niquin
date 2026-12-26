@@ -3271,3 +3271,6 @@ body[data-palette] .passenger-app .route-map-live-place *{
   .route-real-map-wrap .niquin-combi-marker span,
   .route-real-map-wrap .niquin-combi-marker span:after { animation:none !important; }
 }
+
+/* Mapa satelital 3D MapTiler */
+.route-map-3d{overflow:hidden;background:#dbe5eb}.route-map-3d .maplibregl-ctrl-attrib{font-size:8px;opacity:.85}.route-map-3d .maplibregl-ctrl-logo{transform:scale(.8);transform-origin:bottom left}.niquin-3d-combi{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#dbeafe);border:3px solid #1677e8;box-shadow:0 5px 16px #071a2c66,0 0 0 5px #ffffff55;font-size:25px}.niquin-3d-combi.is-returning{filter:hue-rotate(18deg)}.niquin-3d-stop{padding:5px 8px;border-radius:7px;background:#10283de8;color:#fff;border:1px solid #ffffffb8;font:800 9px/1.2 "DM Sans",sans-serif;letter-spacing:.35px;white-space:nowrap;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px #071a2c55;transform:translateY(-5px)}.niquin-3d-stop.is-current{background:#1769e0;border:2px solid #fff;box-shadow:0 0 0 3px #1769e055,0 4px 12px #071a2c77}.route-map-3d canvas{outline:none}
