@@ -284,6 +284,8 @@ export default {
         if (!stored.ok || !token || fields.alarmEnabled?.booleanValue !== true || stringField(fields.platform) !== "web") {
           return new Response(JSON.stringify({ error: "Primero activa y registra las notificaciones de esta PWA." }), { status: 404, headers: corsHeaders });
         }
+        // Esperar en el servidor: la PWA puede suspenderse sin detener esta programación.
+        await new Promise(resolve => setTimeout(resolve, 30000));
         const title = "¡ALERTA DE PRUEBA · TRANSPORTES NIQUIN!";
         const bodyText = "Esta es una prueba de alerta urgente. Comprueba la notificación y la vibración del teléfono.";
         const message = { message: {
