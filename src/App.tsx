@@ -463,10 +463,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const garcilasoGraph = makeGraph(garcilasoWays);
         const armyNodeIds = new Set(armyGraph.keys());
         const garcilasoNodeIds = new Set(garcilasoGraph.keys());
-        const junctionIds = [...armyNodeIds].filter(id => garcilasoNodeIds.has(id));
-        if (!junctionIds.length) {
-          throw new Error("OpenStreetMap no registra un cruce conectado entre Ejército y Garcilaso; no se dibujará una entrada falsa.");
-        }
         const odema = stops[stops.length - 1];
         const sarin = stops[stops.length - 2];
         const armyStartId = [...armyNodeIds].sort((a, b) =>
@@ -481,24 +477,43 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         if (meters(nodesById.get(odemaNodeId), odema) > 180) {
           throw new Error("ODEMA no coincide con la avenida Garcilaso en el mapa vial; no se dibujará una llegada aproximada.");
         }
-        // Elegir el cruce real Ejército/Garcilaso que permita continuar por ambas
-        // avenidas con el recorrido más corto. No usar Ramiro Prialé ni calles laterales.
-        const junctionCandidates = junctionIds.map((id: number) => {
-          const armyPath = shortestStreetPath(armyGraph, armyStartId, id);
-          const garcilasoPath = shortestStreetPath(garcilasoGraph, id, odemaNodeId);
-          if (!armyPath || armyPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) return null;
-          const pathLength = (path: number[]) => path.slice(1).reduce((sum, nodeId, index) =>
-            sum + meters(nodesById.get(path[index]), nodesById.get(nodeId)), 0);
-          return { id, armyPath, garcilasoPath, total: pathLength(armyPath) + pathLength(garcilasoPath) };
-        }).filter(Boolean) as Array<{ id: number; armyPath: number[]; garcilasoPath: number[]; total: number }>;
-        if (!junctionCandidates.length) {
-          throw new Error("No se encontró un cruce conectado para seguir de frente por Garcilaso hasta ODEMA.");
+
+        // La conexión nueva entre Ejército y Garcilaso aún no está registrada en OSM.
+        // Por eso se enlazan los puntos reales más próximos de ambas avenidas con un
+        // único tramo dibujado en el mismo estilo de carretera; el resto usa vías OSM.
+        const connectionCandidates: Array<{ armyId: number; garcilasoId: number; gap: number }> = [];
+        for (const armyId of armyNodeIds) {
+          const armyNode = nodesById.get(armyId);
+          if (!armyNode || meters(armyNode, odema) > 3000) continue;
+          for (const garcilasoId of garcilasoNodeIds) {
+            const garcilasoNode = nodesById.get(garcilasoId);
+            if (!garcilasoNode || meters(garcilasoNode, odema) > 3000) continue;
+            const gap = meters(armyNode, garcilasoNode);
+            if (gap <= 900) connectionCandidates.push({ armyId, garcilasoId, gap });
+          }
         }
-        junctionCandidates.sort((a, b) => a.total - b.total);
-        const { id: junctionId, armyPath: armyPathIds, garcilasoPath: garcilasoPathIds } = junctionCandidates[0];
-        if (meters(nodesById.get(junctionId), odema) > 2500) {
-          throw new Error("El cruce Ejército/Garcilaso encontrado no corresponde a la llegada directa a ODEMA.");
+        connectionCandidates.sort((a, b) => a.gap - b.gap);
+        let selectedConnection: {
+          armyId: number; garcilasoId: number; armyPath: number[]; garcilasoPath: number[];
+        } | null = null;
+        for (const candidate of connectionCandidates) {
+          const armyPath = shortestStreetPath(armyGraph, armyStartId, candidate.armyId);
+          const garcilasoPath = shortestStreetPath(garcilasoGraph, candidate.garcilasoId, odemaNodeId);
+          if (armyPath && armyPath.length >= 2 && garcilasoPath && garcilasoPath.length >= 2) {
+            selectedConnection = {
+              armyId: candidate.armyId,
+              garcilasoId: candidate.garcilasoId,
+              armyPath,
+              garcilasoPath
+            };
+            break;
+          }
         }
+        if (!selectedConnection) {
+          throw new Error("No se pudo ubicar el empalme nuevo entre Ejército y Garcilaso; no se dibujará una conexión inventada.");
+        }
+        const { armyId: junctionArmyId, garcilasoId: junctionGarcilasoId,
+          armyPath: armyPathIds, garcilasoPath: garcilasoPathIds } = selectedConnection;
         const sampleStreetPath = (ids: number[]) => {
           const sampled: number[] = [];
           let sinceLast = Infinity;
