@@ -1569,8 +1569,9 @@ export default function App() {
   }
 
   async function saveReservationSchedule() {
-    if (reservationSchedule.returnOpenTime >= reservationSchedule.returnCloseTime) {
-      setScheduleMessage("Revisa los horarios: el retorno debe abrir antes de cerrar.");
+    const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+    if (!validTime(reservationSchedule.idaCloseTime) || !validTime(reservationSchedule.returnOpenTime) || !validTime(reservationSchedule.returnCloseTime) || reservationSchedule.returnOpenTime >= reservationSchedule.returnCloseTime) {
+      setScheduleMessage("Revisa los horarios: usa horas válidas y el retorno debe abrir antes de cerrar.");
       return;
     }
     setScheduleSaving(true);
