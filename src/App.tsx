@@ -342,10 +342,17 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         if (cancelled || !mapElement.current) return;
         map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5 });
         map.setView([-7.89, -77.96], 10);
-        // Mapa de calles gratuito basado en OpenStreetMap; no requiere clave ni facturación.
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        // Mapa satelital híbrido original: fotografía y nombres de calles.
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 20,
+          maxNativeZoom: 17,
+          attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
+        }).addTo(map);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 20,
+          maxNativeZoom: 19,
+          opacity: 0.92,
+          attribution: 'Labels &copy; Esri'
         }).addTo(map);
 
         const stops = [
