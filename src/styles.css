@@ -3282,3 +3282,7 @@ body[data-palette] .passenger-app .route-map-live-place *{
 .route-real-map-wrap{position:relative}
 .route-video-save{position:absolute;z-index:700;right:12px;bottom:30px;border:1px solid #ffffff55;border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#0759a8,#087fbb);color:#fff;font-weight:800;font-size:12px;box-shadow:0 5px 18px #061a2b66;cursor:pointer}
 .route-video-save:disabled{opacity:.75;cursor:wait}
+
+
+/* PWA: ocultar el mapa interactivo para evitar que el recorrido se desplace y quede fuera de lugar. */
+.route-real-map-wrap { display: none !important; }
