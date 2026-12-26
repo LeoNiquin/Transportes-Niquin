@@ -362,37 +362,100 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        // La búsqueda del cruce es una mejora opcional: nunca debe impedir
-        // que se muestre el mapa si Overpass está lento, bloqueado o sin CORS.
-        // Si responde, fijamos el paso por Ramiro Prialé–Garcilaso; si no,
-        // dibujamos de inmediato la ruta base para que el mapa siga visible.
-        let routeStops = stops;
-        try {
-          const intersectionQuery = '[out:json][timeout:8];way["name"~"Ramiro Priale",i](-7.84,-78.07,-7.78,-78.00)->.ramiro;way["name"~"Garcilaso de la Vega",i](-7.84,-78.07,-7.78,-78.00)->.garcilaso;node(w.ramiro)(w.garcilaso);out body;';
-          const intersectionResponse = await fetch("https://overpass.kumi.systems/api/interpreter", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-            body: "data=" + encodeURIComponent(intersectionQuery),
-            signal: AbortSignal.timeout(9000)
-          });
-          if (intersectionResponse.ok) {
-            const intersectionData = await intersectionResponse.json();
-            const intersectionNodes = (intersectionData?.elements || []).filter((item: any) => item.type === "node" && Number.isFinite(item.lat) && Number.isFinite(item.lon));
-            if (intersectionNodes.length) {
-              const odema = stops[stops.length - 1];
-              const entry = intersectionNodes.sort((a: any, b: any) =>
-                Math.hypot(a.lat - odema.lat, a.lon - odema.lon) - Math.hypot(b.lat - odema.lat, b.lon - odema.lon)
-              )[0];
-              routeStops = [
-                ...stops.slice(0, -1),
-                { name: "Cruce Ramiro Prialé · inicio de Garcilaso", lat: entry.lat, lon: entry.lon },
-                odema
-              ];
+        // Construir la llegada real: desde Ramiro Prialé, seguir por
+        // Av. Garcilaso de la Vega hasta ODEMA y empalmar con la ruta principal.
+        // Se descargan las geometrías completas de ambas calles; no se inventa
+        // una línea recta ni se usa una entrada aproximada.
+        const streetQuery = '[out:json][timeout:12];way["highway"]["name"~"Ramiro",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00);out geom;';
+        let streetData: any = null;
+        let streetError: unknown = null;
+        for (const endpoint of [
+          "https://overpass.kumi.systems/api/interpreter",
+          "https://overpass-api.de/api/interpreter",
+          "https://overpass.private.coffee/api/interpreter"
+        ]) {
+          try {
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+              body: "data=" + encodeURIComponent(streetQuery),
+              signal: AbortSignal.timeout(14000)
+            });
+            if (!response.ok) throw new Error("El mapa vial no respondió");
+            const candidate = await response.json();
+            if ((candidate?.elements || []).some((item: any) => item.type === "way" && item.geometry?.length > 1)) {
+              streetData = candidate;
+              break;
+            }
+            throw new Error("No se encontraron las calles de entrada");
+          } catch (error) { streetError = error; }
+        }
+        const ways = (streetData?.elements || []).filter((item: any) =>
+          item.type === "way" && Array.isArray(item.geometry) && item.geometry.length > 1
+        );
+        const ramiroWays = ways.filter((way: any) => /ramiro/i.test(way.tags?.name || ""));
+        const garcilasoWays = ways.filter((way: any) => /garcilaso/i.test(way.tags?.name || ""));
+        if (!ramiroWays.length || !garcilasoWays.length) {
+          console.warn("No se pudo confirmar el cruce vial de llegada:", streetError);
+          throw new Error("No se pudo confirmar Ramiro Prialé y Garcilaso en el mapa vial. No se dibujará una entrada inventada.");
+        }
+        const meters = (p: any, q: any) => {
+          const dy = (p.lat - q.lat) * 111320;
+          const dx = (p.lon - q.lon) * 111320 * Math.cos(p.lat * Math.PI / 180);
+          return Math.hypot(dx, dy);
+        };
+        let junction: any = null;
+        let garcilasoWay: any = null;
+        let garcilasoIndex = -1;
+        let bestJunctionDistance = Infinity;
+        for (const gWay of garcilasoWays) {
+          for (let gi = 0; gi < gWay.geometry.length; gi++) {
+            const gp = gWay.geometry[gi];
+            for (const rWay of ramiroWays) {
+              for (const rp of rWay.geometry) {
+                const d = meters(gp, rp);
+                if (d < bestJunctionDistance) {
+                  bestJunctionDistance = d;
+                  junction = gp;
+                  garcilasoWay = gWay;
+                  garcilasoIndex = gi;
+                }
+              }
             }
           }
-        } catch (intersectionError) {
-          console.warn("Se usará la ruta base mientras se recupera el cruce de entrada a ODEMA:", intersectionError);
         }
+        if (!junction || bestJunctionDistance > 90) {
+          throw new Error("El mapa vial no confirma el empalme entre Ramiro Prialé y Garcilaso; no se trazará un desvío aproximado.");
+        }
+        const odema = stops[stops.length - 1];
+        const garcilasoGeometry = garcilasoWay.geometry;
+        let odemaIndex = 0;
+        let odemaDistance = Infinity;
+        garcilasoGeometry.forEach((point: any, index: number) => {
+          const d = meters(point, odema);
+          if (d < odemaDistance) { odemaDistance = d; odemaIndex = index; }
+        });
+        if (odemaDistance > 180) {
+          throw new Error("ODEMA no coincide con el tramo confirmado de Garcilaso; se evita dibujar una llegada falsa.");
+        }
+        const step = garcilasoIndex <= odemaIndex ? 1 : -1;
+        const streetSegment: any[] = [];
+        for (let i = garcilasoIndex; step > 0 ? i <= odemaIndex : i >= odemaIndex; i += step) {
+          streetSegment.push(garcilasoGeometry[i]);
+        }
+        // Incluir puntos intermedios de Garcilaso para obligar al trazador
+        // a seguir la calle y enlazarla sin cortes con la carretera principal.
+        const sampledSegment = streetSegment.filter((_: any, index: number) =>
+          index === 0 || index === streetSegment.length - 1 || index % Math.max(1, Math.ceil(streetSegment.length / 8)) === 0
+        );
+        const routeStops = [
+          ...stops.slice(0, -1),
+          { name: "Cruce Ramiro Prialé · Av. Garcilaso", lat: junction.lat, lon: junction.lon },
+          ...sampledSegment.slice(1, -1).map((point: any, index: number) => ({
+            name: "Av. Garcilaso de la Vega", lat: point.lat, lon: point.lon
+          })),
+          odema
+        ];
         const coords = routeStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         // Probar dos servicios de enrutamiento: si uno está caído o lento,
         // el segundo puede devolver la carretera sin dejar el mapa bloqueado.
