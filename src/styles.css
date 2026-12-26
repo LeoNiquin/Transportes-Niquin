@@ -2796,3 +2796,18 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
     padding: 4px 7px !important;
   }
 }
+
+/* Fecha de salida resaltada: placa dorada con texto oscuro y grueso. */
+.passenger-booking-card .departure-notice-card.seasonal-date-card strong {
+  display: inline-block !important;
+  align-self: flex-start !important;
+  padding: 8px 13px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg,#ffe8a8,#f5c85d) !important;
+  color: #172b3d !important;
+  -webkit-text-fill-color: #172b3d !important;
+  border: 1px solid #fff0c2 !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 0 #9b7025,0 4px 10px #00000035 !important;
+}
