@@ -347,7 +347,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Mostrar el mapa y la combi desde el inicio, sin esperar a los servicios externos de rutas.
         const initialCombiIcon = L.divIcon({
           className: "niquin-combi-marker",
-          html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)"><span class="niquin-combi-emoji">🚐</span></span>',
+          html: '<span class="niquin-combi-visual" aria-hidden="true" style="display:grid;place-items:center;width:44px;height:44px;filter:drop-shadow(0 3px 3px #001a3d99)"><svg class="niquin-combi-svg" viewBox="0 0 64 64" width="44" height="44" xmlns="http://www.w3.org/2000/svg"><path d="M19 5 Q32 1 45 5 L51 13 L54 48 Q53 57 45 59 L19 59 Q11 57 10 48 L13 13 Z" fill="#0876d9" stroke="#fff" stroke-width="3"/><path d="M19 9 Q32 5 45 9 L48 22 L16 22 Z" fill="#d9f3ff" stroke="#064b91" stroke-width="2"/><path d="M16 27 H48 V43 H16 Z" rx="3" fill="#f8fbff" stroke="#064b91" stroke-width="2"/><path d="M18 46 H46 V52 Q32 57 18 52 Z" fill="#0750a5"/><path d="M11 16 L15 14 L15 22 L11 24 Z M53 16 L49 14 L49 22 L53 24 Z" fill="#ffe58a" stroke="#fff" stroke-width="1"/><path d="M8 18 V28 M56 18 V28" stroke="#172b43" stroke-width="4" stroke-linecap="round"/><path d="M8 43 V51 M56 43 V51" stroke="#172b43" stroke-width="4" stroke-linecap="round"/><path d="M25 31 V40 M39 31 V40" stroke="#8ab8d8" stroke-width="2"/><path d="M22 55 H42" stroke="#b9e8ff" stroke-width="2" stroke-linecap="round"/></svg></span>',
           iconSize: [42, 48],
           iconAnchor: [21, 24]
         });
@@ -756,8 +756,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     combiMarkerRef.current.setLatLng(position);
     const combiVisual = combiMarkerRef.current.getElement()?.querySelector("span") as HTMLElement | null;
     if (combiVisual) {
-      const emoji = combiVisual.querySelector(".niquin-combi-emoji") as HTMLElement | null;
-      if (emoji) {
+      const vehicle = combiVisual.querySelector(".niquin-combi-svg") as SVGElement | null;
+      if (vehicle) {
         // El progreso del retorno recorre la misma geometría al revés:
         // orientar el frente del vehículo con la tangente real de ese tramo.
         const from = returning ? route[segment] : route[segment - 1];
@@ -766,8 +766,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const deltaLon = (to[1] - from[1]) * Math.cos(meanLat);
         const deltaLat = to[0] - from[0];
         const bearing = Math.atan2(deltaLon, deltaLat) * 180 / Math.PI;
-        emoji.style.transform = `rotate(${bearing + 90}deg)`;
-        emoji.style.transformOrigin = "center center";
+        vehicle.style.transform = `rotate(${bearing}deg)`;
+        vehicle.style.transformOrigin = "center center";
       }
     }
     mapRef.current.panTo(position, { animate: true, duration: 0.45 });
