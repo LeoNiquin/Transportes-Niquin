@@ -295,66 +295,38 @@ type RouteMapProps = { progress: number; returning: boolean; status: "IDA" | "RE
 function RouteMap({ progress, returning, status }: RouteMapProps) {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
-  const routeRef = useRef<any[]>([]);
+  const routeRef = useRef<number[][]>([]);
   const combiMarkerRef = useRef<any>(null);
   const currentPlaceRef = useRef<HTMLSpanElement | null>(null);
   const stopMarkersRef = useRef<any[]>([]);
   const routeMetricsRef = useRef<{ lengths: number[]; total: number; stopDistances: number[] } | null>(null);
   const currentStopIndexRef = useRef(-1);
-  const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
+  const [mapStatus, setMapStatus] = useState("Cargando mapa satelital 3D…");
   const [routeReady, setRouteReady] = useState(false);
-
   useEffect(() => {
     let cancelled = false;
     let map: any = null;
-    const loadLeaflet = async () => {
-      if (!document.querySelector('link[data-niquin-leaflet]')) {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-        link.dataset.niquinLeaflet = "true";
-        document.head.appendChild(link);
-      }
-      if (!(window as any).L) {
-        await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector('script[data-niquin-leaflet]');
-          if (existing) {
-            existing.addEventListener("load", () => resolve(), { once: true });
-            existing.addEventListener("error", () => reject(new Error("No se pudo cargar Leaflet")), { once: true });
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-          script.async = true;
-          script.dataset.niquinLeaflet = "true";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("No se pudo cargar Leaflet"));
-          document.head.appendChild(script);
-        });
-      }
-      return (window as any).L;
-    };
-
+    const apiKey = "teWQh3PgbM2oPDlWrA0w";
     const start = async () => {
       try {
-        const L = await loadLeaflet();
+        if (!document.querySelector("link[data-niquin-maptiler]")) {
+          const link = document.createElement("link"); link.rel = "stylesheet";
+          link.href = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css";
+          link.dataset.niquinMaptiler = "true"; document.head.appendChild(link);
+        }
+        const sdk = await import(/* @vite-ignore */ "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.min.mjs");
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5 });
-        map.setView([-7.89, -77.96], 10);
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-          maxZoom: 20,
-          maxNativeZoom: 16,
-          attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
-        }).addTo(map);
-        // Capa híbrida: conserva la fotografía satelital y añade nombres/calles
-        // para que el recorrido urbano se entienda como en un mapa de navegación.
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
-          maxZoom: 20,
-          maxNativeZoom: 19,
-          opacity: 0.92,
-          attribution: 'Labels &copy; Esri'
-        }).addTo(map);
-
+        sdk.config.apiKey = apiKey;
+        map = new sdk.Map({ container: mapElement.current, style: sdk.MapStyle.HYBRID,
+          center: [-77.8793516, -7.9671939], zoom: 14.2, pitch: 62, bearing: 0,
+          maxPitch: 72, minZoom: 11, maxZoom: 19, terrain: true, terrainExaggeration: 1.18,
+          attributionControl: true, interactive: false, renderWorldCopies: false });
+        mapRef.current = map;
+        await new Promise<void>((resolve, reject) => {
+          map.once("load", resolve);
+          map.once("error", (event: any) => reject(event?.error || new Error("MapTiler no pudo cargar el mapa")));
+        });
+        if (cancelled) return;
         const stops = [
           { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
@@ -363,38 +335,25 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        // El destino ODEMA está ubicado sobre la Av. Garcilaso de la Vega.
-        // Se usa su coordenada de acceso real como destino del enrutador, sin
-        // agregar puntos intermedios aproximados que puedan dejar la ruta inválida.
-        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
-        const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
-        if (!response.ok) throw new Error("El servicio de carreteras no respondió");
+        const coords = stops.map(stop => stop.lon + "," + stop.lat).join(";");
+        const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=full&geometries=geojson&steps=false");
+        if (!response.ok) throw new Error("No se pudo obtener la carretera para el recorrido");
         const data = await response.json();
         const geometry = data?.routes?.[0]?.geometry?.coordinates;
-        if (!geometry || geometry.length < 2) throw new Error("No se encontró la carretera principal entre Turushmalca y Huamachuco");
+        if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido");
         if (cancelled) return;
-
-        const latLngs = geometry.map((point: number[]) => [point[1], point[0]]);
-        L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
-        L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 16);
-
+        map.addSource("niquin-route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: geometry } } });
+        map.addLayer({ id: "niquin-route-shadow", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#071a2c", "line-width": 9, "line-opacity": 0.72 } });
+        map.addLayer({ id: "niquin-route-casing", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.96 } });
+        map.addLayer({ id: "niquin-route-line", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1685ff", "line-width": 3.2, "line-opacity": 1 } });
         stopMarkersRef.current = stops.map((stop, index) => {
-          const marker = L.circleMarker([stop.lat, stop.lon], {
-            radius: 6, color: "#ffffff", weight: 2, fillColor: "#7b8794", fillOpacity: 0.9
-          }).addTo(map);
-          // La etiqueta se abre únicamente para la localidad que está recorriendo la combi.
-          marker.bindTooltip(stop.name.toUpperCase(), {
-            permanent: false, direction: "top", offset: [0, -8], opacity: 1,
-            className: "niquin-map-label"
-          });
-          return { marker, index, name: stop.name };
+          const element = document.createElement("div"); element.className = "niquin-3d-stop"; element.textContent = stop.name.toUpperCase();
+          const marker = new sdk.Marker({ element, anchor: "bottom" }).setLngLat([stop.lon, stop.lat]).addTo(map);
+          return { marker, index, name: stop.name, element };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [22, 22], iconAnchor: [11, 11] });
-        combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
+        const combiElement = document.createElement("div"); combiElement.className = "niquin-3d-combi"; combiElement.innerHTML = '<span aria-hidden="true">🚐</span>';
+        combiMarkerRef.current = new sdk.Marker({ element: combiElement, anchor: "center" }).setLngLat(geometry[0]).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
-        // Precalcular distancias una sola vez, no en cada actualización del reloj.
         const distance = (a: number[], b: number[]) => {
           const rad = (v: number) => v * Math.PI / 180;
           const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
@@ -402,99 +361,42 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
         };
         const lengths = [0];
-        for (let i = 1; i < routeRef.current.length; i++) {
-          lengths.push(lengths[i - 1] + distance(routeRef.current[i - 1], routeRef.current[i]));
-        }
-        const stopCoordinates = [
-          [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
-          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.814942, -78.038060]
-        ];
+        for (let i = 1; i < routeRef.current.length; i++) lengths.push(lengths[i - 1] + distance(routeRef.current[i - 1], routeRef.current[i]));
+        const stopCoordinates = [[-7.9671939,-77.8793516],[-7.95073,-77.87466],[-7.933528,-77.866879],[-7.92579,-77.8837],[-7.91028,-77.9083],[-7.814942,-78.038060]];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
-          routeRef.current.forEach((point, pointIndex) => {
-            const currentDistance = distance(point, stop);
-            if (currentDistance < nearestDistance) {
-              nearestDistance = currentDistance;
-              nearest = lengths[pointIndex];
-            }
-          });
+          routeRef.current.forEach((point, pointIndex) => { const d = distance(point, stop); if (d < nearestDistance) { nearestDistance = d; nearest = lengths[pointIndex]; } });
           return nearest;
         });
         routeMetricsRef.current = { lengths, total: lengths[lengths.length - 1], stopDistances };
         currentStopIndexRef.current = -1;
-        mapRef.current = map;
-        setRouteReady(true);
-        setMapStatus("");
-      } catch (error) {
-        if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar la ruta real. Revisa tu conexión.");
-      }
+        map.easeTo({ center: geometry[0], zoom: 15.2, pitch: 62, duration: 900 });
+        setRouteReady(true); setMapStatus("");
+      } catch (error) { if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar el mapa satelital 3D."); }
     };
     void start();
-    return () => {
-      cancelled = true;
-      if (map) map.remove();
-      mapRef.current = null;
-      routeRef.current = [];
-      routeMetricsRef.current = null;
-      currentStopIndexRef.current = -1;
-      combiMarkerRef.current = null;
-      stopMarkersRef.current = [];
-    };
+    return () => { cancelled = true; if (map) map.remove(); mapRef.current = null; routeRef.current = []; routeMetricsRef.current = null; currentStopIndexRef.current = -1; combiMarkerRef.current = null; stopMarkersRef.current = []; };
   }, []);
-
   useEffect(() => {
-    const route = routeRef.current;
-    const metrics = routeMetricsRef.current;
+    const route = routeRef.current, metrics = routeMetricsRef.current;
     if (!mapRef.current || route.length < 2 || !combiMarkerRef.current || !metrics) return;
     const { lengths, total, stopDistances } = metrics;
     const target = total * Math.max(0, Math.min(100, progress)) / 100;
     let low = 1, high = lengths.length - 1;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (lengths[middle] < target) low = middle + 1;
-      else high = middle;
-    }
-    const segment = low;
-    const startDistance = lengths[segment - 1], segmentLength = lengths[segment] - startDistance;
+    while (low < high) { const middle = (low + high) >> 1; if (lengths[middle] < target) low = middle + 1; else high = middle; }
+    const segment = low, startDistance = lengths[segment - 1], segmentLength = lengths[segment] - startDistance;
     const ratio = segmentLength ? (target - startDistance) / segmentLength : 0;
-    const position = [
-      route[segment - 1][0] + (route[segment][0] - route[segment - 1][0]) * ratio,
-      route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
-    ];
-    combiMarkerRef.current.setLatLng(position);
-    mapRef.current.panTo(position, { animate: true, duration: 0.65 });
-    const currentStopIndex = stopDistances.reduce(
-      (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
-      0
-    );
+    const position = [route[segment - 1][0] + (route[segment][0] - route[segment - 1][0]) * ratio, route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio];
+    combiMarkerRef.current.setLngLat([position[1], position[0]]);
+    mapRef.current.easeTo({ center: [position[1], position[0]], duration: 650, essential: true });
+    const currentStopIndex = stopDistances.reduce((best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best, 0);
     const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "ODEMA"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
-    // Cambiar marcadores y etiquetas solo cuando la combi entra a otra localidad.
-    if (currentStopIndexRef.current !== currentStopIndex) {
-      currentStopIndexRef.current = currentStopIndex;
-      stopMarkersRef.current.forEach((entry: any, index: number) => {
-        const current = index === currentStopIndex;
-        entry.marker.setStyle({
-          radius: current ? 9 : 5, color: "#ffffff", weight: current ? 2.5 : 1.5,
-          opacity: current ? 1 : 0.72, fillColor: current ? "#1769e0" : "#7b8794",
-          fillOpacity: current ? 1 : 0.72
-        });
-        if (current) {
-          if (!entry.marker.isTooltipOpen()) entry.marker.openTooltip();
-        } else if (entry.marker.isTooltipOpen()) {
-          entry.marker.closeTooltip();
-        }
-      });
-    }
-    combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
+    if (currentStopIndexRef.current !== currentStopIndex) { currentStopIndexRef.current = currentStopIndex; stopMarkersRef.current.forEach((entry: any, index: number) => entry.element.classList.toggle("is-current", index === currentStopIndex)); }
+    combiMarkerRef.current.getElement().classList.toggle("is-returning", returning);
   }, [progress, returning, routeReady]);
-
-  return <div className="route-real-map-wrap">
-    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta el ODEMA, pasando por Llanten, Mullate y San Juan" />
-    {mapStatus && <div className="route-map-status">{mapStatus}</div>}
-  </div>;
+  return <div className="route-real-map-wrap"><div ref={mapElement} className="route-real-map route-map-3d" role="img" aria-label="Mapa satelital 3D de Transportes Niquin desde Turushmalca hasta ODEMA" />{mapStatus && <div className="route-map-status">{mapStatus}</div>}</div>;
 }
-
 export default function App() {
   // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva.
   const paletteRotationInitialized = useRef(false);
