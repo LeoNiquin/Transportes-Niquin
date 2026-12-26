@@ -1149,7 +1149,7 @@ export default function App() {
       await setDoc(doc(db, "departures", id), { origin: journeyOrigin, destination: journeyDestination, route: `${journeyOrigin} → ${journeyDestination}`, date: departureDate, time: isReturn ? "13:00" : "03:30", active: true, stops: isReturn ? ["Huamachuco", ...[...stops].reverse()] : [...stops, "Huamachuco"], updatedAt: serverTimestamp() });
       setDepartureMessage(isReturn
         ? "Retorno publicado. Huamachuco, San Juan, Mullate, Llanten y Turushmalca comparten los mismos 15 asientos."
-        : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 14 asientos.");
+        : "Ida publicada. Turushmalca, Llanten, Mullate y San Juan hacia Huamachuco comparten los mismos 15 asientos.");
       setDepartureDate("");
     } catch (error) { setDepartureMessage(`No se pudo publicar la salida: ${(error as {code?:string}).code || "error"}.`); }
     finally { setDepartureSaving(false); }
@@ -2075,7 +2075,7 @@ export default function App() {
             </div>
             <div className="cash-summary-grid">
               <article><span>Asientos ocupados</span><strong>{activeRows.length} / 15</strong></article>
-              <article><span>Disponibles</span><strong>{freeSeats} / 14</strong></article>
+              <article><span>Disponibles</span><strong>{freeSeats} / 15</strong></article>
               <article><span>Pasajeros abordados</span><strong>{boardedRows.length}</strong></article>
               <article><span>Faltan verificar</span><strong>{pendingRows.length}</strong></article>
               <article><span>Total esperado</span><strong>S/ {expectedTotal.toFixed(2)}</strong></article>
@@ -2113,7 +2113,7 @@ export default function App() {
               <label className="passenger-field"><span>Salida</span><select value={adminAvailabilityRoute} onChange={e => setAdminAvailabilityRoute(e.target.value)}><option value="Turushmalca|Huamachuco">Turushmalca → Huamachuco · Ida</option><option value="Huamachuco|Turushmalca">Huamachuco → Turushmalca · Retorno</option></select></label>
               <label className="passenger-field"><span>Fecha del viaje</span><input type="date" value={adminAvailabilityDate} onChange={e => setAdminAvailabilityDate(e.target.value)}/></label>
             </div>
-            <div className="cash-summary-grid admin-seat-summary"><article><span>Disponibles</span><strong>{free} / 14</strong></article><article><span>Ocupados o reservados</span><strong>{occupied} / 14</strong></article></div>
+            <div className="cash-summary-grid admin-seat-summary"><article><span>Disponibles</span><strong>{free} / 15</strong></article><article><span>Ocupados o reservados</span><strong>{occupied} / 15</strong></article></div>
             <div className="seat-legend"><span><i className="free"/> Disponible</span><span><i className="taken"/> Reservado / confirmado</span></div>
             <div className="bus-layout admin-bus-layout">
               <div className="driver-row"><span>FRENTE DE LA COMBI</span><span className="window-label">PARABRISAS</span></div>
@@ -2123,7 +2123,7 @@ export default function App() {
                 <div className="seat-row-label">FILA 1 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(3)}{seatButton(4)}{seatButton(5)}</div>
                 <div className="seat-row-label">FILA 2 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(6)}{seatButton(7)}{seatButton(8)}</div>
                 <div className="seat-row-label">FILA 3 · 3 ASIENTOS</div><div className="seat-grid-three">{seatButton(9)}{seatButton(10)}{seatButton(11)}</div>
-                <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{seatButton(11)}{seatButton(12)}{seatButton(13)}{seatButton(14)}</div>
+                <div className="seat-row-label">ÚLTIMA FILA · 4 ASIENTOS</div><div className="seat-grid-four">{seatButton(12)}{seatButton(13)}{seatButton(14)}{seatButton(15)}</div>
               </div>
               <div className="rear-label">PARTE POSTERIOR</div>
             </div>
