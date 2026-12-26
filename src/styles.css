@@ -2847,3 +2847,150 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   font-weight:800!important;
   text-align:center!important;
 }
+
+
+/* CORRECCIÓN DEFINITIVA DE LEGIBILIDAD — reserva de pasajeros en móvil.
+   La tarjeta es clara: todos sus rótulos y títulos deben ser oscuros.
+   Solo los botones y avisos con fondo azul conservan texto blanco. */
+.passenger-app .passenger-booking-card{
+  background:linear-gradient(160deg,#ffffff 0%,#f7fafc 100%)!important;
+  color:#17344d!important;
+  border:1px solid #d5e0e8!important;
+}
+.passenger-app .passenger-booking-card .section-heading,
+.passenger-app .passenger-booking-card .section-heading h2,
+.passenger-app .passenger-booking-card .section-heading .muted,
+.passenger-app .passenger-booking-card .field-grid label>span,
+.passenger-app .passenger-booking-card .date-field>span,
+.passenger-app .passenger-booking-card .swap,
+.passenger-app .passenger-booking-card .booking-progress-step,
+.passenger-app .passenger-booking-card .booking-progress-step b,
+.passenger-app .passenger-booking-card .booking-step-count,
+.passenger-app .passenger-booking-card .seat-heading,
+.passenger-app .passenger-booking-card .seat-heading *,
+.passenger-app .passenger-booking-card .seat-legend span,
+.passenger-app .passenger-booking-card .booking-details-fields label>span,
+.passenger-app .passenger-booking-card .demo-note{
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  text-shadow:none!important;
+  opacity:1!important;
+  font-weight:800!important;
+}
+.passenger-app .passenger-booking-card .section-heading .muted{
+  color:#526b80!important;
+}
+.passenger-app .passenger-booking-card .field-grid select,
+.passenger-app .passenger-booking-card input,
+.passenger-app .passenger-booking-card textarea{
+  background:#fff!important;
+  color:#172f45!important;
+  -webkit-text-fill-color:#172f45!important;
+  border:1.5px solid #bdcbd6!important;
+  box-shadow:inset 0 1px 2px #102b4310!important;
+}
+.passenger-app .passenger-booking-card .direction-switch{
+  background:#e8eef3!important;
+  border:1px solid #d0dbe4!important;
+}
+.passenger-app .passenger-booking-card .direction-switch button:not(.active){
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  text-shadow:none!important;
+}
+.passenger-app .passenger-booking-card .direction-switch button.active{
+  background:linear-gradient(135deg,#244f70,#102b43)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:none!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure){
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:linear-gradient(135deg,#09223a 0%,#17466b 58%,#0b2945 100%)!important;
+  color:#fff!important;
+  border:1.5px solid #4bb9e8!important;
+  box-shadow:0 5px 0 #061727,0 12px 22px #07182730!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure):before,
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure):after{
+  display:none!important;
+  content:none!important;
+  animation:none!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure) .departure-notice-kicker{
+  color:#8de5ff!important;
+  -webkit-text-fill-color:#8de5ff!important;
+  text-shadow:none!important;
+  font-weight:900!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure) strong{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:0 2px 5px #0007!important;
+  font-weight:950!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure) b{
+  color:#ffe19a!important;
+  -webkit-text-fill-color:#ffe19a!important;
+  text-shadow:none!important;
+  font-weight:900!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card:not(.no-departure) small{
+  color:#e6f1fa!important;
+  -webkit-text-fill-color:#e6f1fa!important;
+  text-shadow:none!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.no-departure{
+  background:#edf3f7!important;
+  border:1px solid #cbd8e2!important;
+  color:#17344d!important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.no-departure :is(strong,small){
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  text-shadow:none!important;
+}
+.passenger-app .passenger-booking-card .fare-display,
+.passenger-app .passenger-booking-card .booking-step-banner,
+.passenger-app .passenger-booking-card .selection-summary,
+.passenger-app .passenger-booking-card .seat-legend,
+.passenger-app .passenger-booking-card .bus-layout{
+  background:linear-gradient(145deg,#fff 0%,#edf3f7 100%)!important;
+  border:1px solid #d5e0e8!important;
+  color:#17344d!important;
+}
+.passenger-app .passenger-booking-card .fare-display :is(span,strong),
+.passenger-app .passenger-booking-card .booking-step-banner :is(strong,small),
+.passenger-app .passenger-booking-card .selection-summary :is(span,strong),
+.passenger-app .passenger-booking-card .seat-legend span{
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+.passenger-app .passenger-booking-card .booking-progress-step.active b,
+.passenger-app .passenger-booking-card .booking-progress-step.complete b{
+  color:#17344d!important;
+  -webkit-text-fill-color:#17344d!important;
+}
+.passenger-app .passenger-booking-card .booking-progress-step:not(.active):not(.complete) b{
+  color:#607487!important;
+  -webkit-text-fill-color:#607487!important;
+}
+.passenger-app .passenger-booking-card .step{
+  color:#51370e!important;
+  -webkit-text-fill-color:#51370e!important;
+  text-shadow:none!important;
+}
+.passenger-app .passenger-booking-card .demo-note{
+  background:#edf5fa!important;
+  border:1px solid #cbdce8!important;
+}
+@media(max-width:480px){
+  .passenger-app .passenger-booking-card .section-heading h2{font-size:clamp(19px,5vw,23px)!important;line-height:1.2!important}
+  .passenger-app .passenger-booking-card .section-heading .muted{font-size:11px!important;line-height:1.35!important}
+  .passenger-app .passenger-booking-card .field-grid label>span,
+  .passenger-app .passenger-booking-card .date-field>span{font-size:13px!important}
+}
