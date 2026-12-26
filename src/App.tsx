@@ -1569,7 +1569,7 @@ export default function App() {
       if (!token) throw new Error("No se pudo registrar este celular para recibir avisos.");
       const response = await fetch(workerUrl, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate, alarmEnabled: false })
+        body: JSON.stringify({ action: "registerPassenger", token, installationId, platform: nativePassenger ? "android" : "web", phone: passengerPhone, origin: tripOrigin, destination: tripDestination, date: tripDate })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
