@@ -499,12 +499,20 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const garcilasoNodeIds = new Set(garcilasoGraph.keys());
         const odema = stops[stops.length - 1];
         const sarin = stops[stops.length - 2];
-        const armyStartId = [...armyNodeIds].sort((a, b) =>
-          meters(nodesById.get(a), sarin) - meters(nodesById.get(b), sarin)
-        )[0];
-        // Sarín está fuera de Huamachuco: no exigir que la avenida del Ejército
-        // esté a 2.5 km. El tramo Sarín → Ejército lo calcula OSRM por carreteras
-        // existentes; aquí solo se identifica el punto real de entrada a la avenida.
+        // La avenida del Ejército está dentro de Huamachuco. El punto de entrada
+        // debe ser el extremo de esa avenida más próximo a Garcilaso/ODEMA, no el
+        // extremo más cercano a Sarín (que puede quedar fuera del tramo urbano deseado).
+        // Así OSRM lleva la combi desde Sarín hasta Huamachuco y la llegada continúa
+        // por Ejército para enlazar con Garcilaso.
+        const armyStartId = [...armyNodeIds].sort((a, b) => {
+          const distanceToGarcilaso = (id: number) => {
+            const point = nodesById.get(id);
+            return Math.min(...[...garcilasoNodeIds].map(garcilasoId =>
+              meters(point, nodesById.get(garcilasoId))
+            ));
+          };
+          return distanceToGarcilaso(a) - distanceToGarcilaso(b);
+        })[0];
         const odemaNodeId = [...garcilasoNodeIds].sort((a, b) =>
           meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
         )[0];
