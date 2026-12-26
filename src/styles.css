@@ -3226,3 +3226,48 @@ body[data-palette] .passenger-app .route-map-live-place *{
 @media(prefers-reduced-motion:reduce){
   .niquin-combi-marker span{animation:none!important;will-change:auto}
 }
+
+
+/* Marcador de combi con volumen y suspension visible durante el recorrido. */
+.route-real-map-wrap .niquin-combi-marker {
+  background: transparent !important;
+  border: 0 !important;
+}
+.route-real-map-wrap .niquin-combi-marker span {
+  display: grid !important;
+  place-items: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  border: 2px solid #fff !important;
+  border-radius: 9px 9px 11px 11px !important;
+  background: linear-gradient(145deg,#ffe58a 0%,#ffb52e 45%,#d86b08 100%) !important;
+  box-shadow: 0 5px 0 #874008, 0 8px 12px #071827a8, inset 0 2px 3px #ffffffb8 !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+  transform-origin: 50% 80%;
+  animation: niquin-combi-suspension 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+.route-real-map-wrap .niquin-combi-marker span:after {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 5px;
+  margin-top: 34px;
+  border-radius: 50%;
+  background: #07182766;
+  filter: blur(2px);
+  animation: niquin-combi-shadow 1.15s ease-in-out infinite;
+}
+@keyframes niquin-combi-suspension {
+  0%,100% { transform: perspective(90px) translateY(0) rotateX(0) rotateZ(-1deg); }
+  50% { transform: perspective(90px) translateY(-3px) rotateX(9deg) rotateZ(1deg); }
+}
+@keyframes niquin-combi-shadow {
+  0%,100% { transform: scaleX(1); opacity:.75; }
+  50% { transform: scaleX(.78); opacity:.42; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-real-map-wrap .niquin-combi-marker span,
+  .route-real-map-wrap .niquin-combi-marker span:after { animation:none !important; }
+}
