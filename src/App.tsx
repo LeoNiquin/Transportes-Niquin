@@ -363,7 +363,14 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
+        // Punto de paso obligatorio para entrar desde el sur por la Av. Garcilaso de la Vega
+        // y continuar por esa misma avenida hasta ODEMA. No se muestra como parada.
+        const routeWaypoints = [
+          ...stops.slice(0, -1),
+          { name: "Ingreso Av. Garcilaso de la Vega", lat: -7.8176, lon: -78.0386 },
+          stops[stops.length - 1]
+        ];
+        const coords = routeWaypoints.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
         if (!response.ok) throw new Error("El servicio de carreteras no respondió");
         const data = await response.json();
