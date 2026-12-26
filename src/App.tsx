@@ -303,7 +303,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
   const currentStopIndexRef = useRef(-1);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
   const [routeReady, setRouteReady] = useState(false);
-  const [recording, setRecording] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -489,65 +488,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
   }, [progress, returning, routeReady]);
 
-  const saveRouteVideo = () => {
-    const route = routeRef.current;
-    if (route.length < 2 || !("MediaRecorder" in window)) {
-      setMapStatus("Este navegador no permite grabar el recorrido.");
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = 1280; canvas.height = 720;
-    const ctx = canvas.getContext("2d");
-    if (!ctx || !canvas.captureStream) return;
-    const minLat = Math.min(...route.map(p => p[0])), maxLat = Math.max(...route.map(p => p[0]));
-    const minLon = Math.min(...route.map(p => p[1])), maxLon = Math.max(...route.map(p => p[1]));
-    const margin = 100;
-    const pts = route.map(p => ({
-      x: margin + ((p[1] - minLon) / (maxLon - minLon || 1)) * (canvas.width - margin * 2),
-      y: canvas.height - margin - ((p[0] - minLat) / (maxLat - minLat || 1)) * (canvas.height - margin * 2)
-    }));
-    const stops = [
-      {name:"TURUSHMALCA",p:[-7.9671939,-77.8793516]},
-      {name:"LLANTEN",p:[-7.95073,-77.87466]},
-      {name:"MULLATE",p:[-7.933528,-77.866879]},
-      {name:"SAN JUAN",p:[-7.92579,-77.8837]},
-      {name:"SARÍN",p:[-7.91028,-77.9083]},
-      {name:"ODEMA · HUAMACHUCO",p:[-7.814942,-78.038060]}
-    ].map(s=>({name:s.name,x:margin+((s.p[1]-minLon)/(maxLon-minLon||1))*(canvas.width-margin*2),y:canvas.height-margin-((s.p[0]-minLat)/(maxLat-minLat||1))*(canvas.height-margin*2)}));
-    const stream=canvas.captureStream(30);
-    const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
-    const recorder=new MediaRecorder(stream,{mimeType:mime});
-    const chunks:BlobPart[]=[];
-    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-    recorder.onstop=()=>{
-      const url=URL.createObjectURL(new Blob(chunks,{type:mime}));
-      const link=document.createElement("a");link.href=url;link.download="Transportes-Niquin-recorrido-Turushmalca-ODEMA.webm";link.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),4000);stream.getTracks().forEach(t=>t.stop());setRecording(false);
-    };
-    setRecording(true);recorder.start();
-    const started=performance.now(),duration=20000;
-    const draw=(now:number)=>{
-      const t=Math.min(1,(now-started)/duration),w=canvas.width,h=canvas.height;
-      const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#081a2b");bg.addColorStop(1,"#17465a");
-      ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-      ctx.fillStyle="rgba(255,255,255,.06)";for(let x=0;x<w;x+=48)ctx.fillRect(x,0,1,h);for(let y=0;y<h;y+=48)ctx.fillRect(0,y,w,1);
-      ctx.fillStyle="#fff";ctx.font="bold 36px Arial";ctx.fillText("TRANSPORTES NIQUIN",52,58);
-      ctx.font="20px Arial";ctx.fillStyle="#b9d9e9";ctx.fillText("RUTA TURUSHMALCA → HUAMACHUCO · ODEMA",54,92);
-      ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="rgba(0,0,0,.5)";ctx.lineWidth=24;ctx.stroke();ctx.strokeStyle="#1685ff";ctx.lineWidth=11;ctx.stroke();
-      const idx=Math.min(pts.length-1,Math.floor(t*(pts.length-1)));
-      ctx.beginPath();pts.slice(0,idx+1).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#ffd166";ctx.lineWidth=7;ctx.stroke();
-      stops.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,8,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.font="bold 17px Arial";ctx.fillStyle="#fff";ctx.fillText(s.name,Math.min(w-230,s.x+13),Math.max(130,s.y-14));});
-      const car=pts[idx];ctx.font="42px Arial";ctx.fillText("🚐",car.x-20,car.y-16);
-      ctx.font="bold 20px Arial";ctx.fillStyle="#fff";ctx.fillText("RECORRIDO "+Math.round(t*100)+"%",54,h-42);
-      if(t<1)requestAnimationFrame(draw);else window.setTimeout(()=>recorder.stop(),350);
-    };
-    requestAnimationFrame(draw);
-  };
-
   return <div className="route-real-map-wrap">
     <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta el ODEMA, pasando por Llanten, Mullate y San Juan" />
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
-    {routeReady && <button type="button" className="route-video-save" onClick={saveRouteVideo} disabled={recording}>{recording ? "Grabando recorrido…" : "Guardar recorrido como video"}</button>}
   </div>;
 }
 
