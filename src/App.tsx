@@ -366,7 +366,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Av. Garcilaso de la Vega hasta ODEMA y empalmar con la ruta principal.
         // Se descargan las geometrías completas de ambas calles; no se inventa
         // una línea recta ni se usa una entrada aproximada.
-        const streetQuery = '[out:json][timeout:12];way["highway"]["name"~"Ramiro",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00);out geom;';
+        const streetQuery = '[out:json][timeout:20];(way["highway"]["name"~"Ramiro",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out geom;';
         let streetData: any = null;
         let streetError: unknown = null;
         for (const endpoint of [
