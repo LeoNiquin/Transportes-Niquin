@@ -361,7 +361,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           geometry = data?.routes?.[0]?.geometry?.coordinates;
           if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido");
         } catch (routeError) {
-          if (!cancelled) setMapStatus("Mapa satelital cargado; no se pudo descargar la línea de ruta. Reintentaremos al actualizar.");
+          if (!cancelled) setMapStatus("");
           return;
         }
         if (cancelled) return;
