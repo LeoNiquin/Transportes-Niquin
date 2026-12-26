@@ -627,7 +627,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
         // Mostrar el recorrido completo desde Turushmalca hasta ODEMA al abrir.
         // Antes se centraba en el primer punto con zoom 14.5 y el resto quedaba fuera de pantalla.
-        map.fitBounds(L.latLngBounds(latLngs), { padding: [18, 18], maxZoom: 11.5 });
+        map.fitBounds(L.latLngBounds(latLngs), { padding: [18, 18], maxZoom: 17 });
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
