@@ -2746,7 +2746,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .hero-route{display:block}
 
 
-.route-real-map-wrap{position:relative;isolation:isolate;height:228px!important;min-height:228px;overflow:hidden;border:2px solid #d6e5f4;border-radius:20px;background:#e8f0e7;box-shadow:0 9px 24px #0b244033,0 0 0 4px #ffffffa8}
+.route-real-map-wrap{position:relative;isolation:isolate;height:278px!important;min-height:278px;overflow:hidden;border:2px solid #d6e5f4;border-radius:20px;background:#e8f0e7;box-shadow:0 9px 24px #0b244033,0 0 0 4px #ffffffa8}
 .route-real-map-wrap .route-real-map{height:100%;width:100%}
 .route-map-live-place{position:absolute;z-index:650;top:10px;left:10px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 20px);padding:8px 11px;border:1px solid #ffffffd9;border-radius:999px;background:linear-gradient(135deg,#102f50f2,#1769e0ed);color:#fff;font-size:11px;font-weight:900;letter-spacing:.55px;box-shadow:0 3px 12px #10253a55}
 .route-map-live-place small{margin-left:3px;padding:3px 6px;border-radius:999px;background:#ffffff27;font-size:9px;letter-spacing:.4px}
@@ -2755,7 +2755,7 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .niquin-combi-marker span{width:22px;height:22px;font-size:13px;border:1.5px solid #fff;border-radius:50%;background:linear-gradient(145deg,#ffcf4a,#ed8c16);box-shadow:0 2px 7px #142b4bcc,0 0 0 2px #ffffffa8}
 .niquin-map-label{font-size:10px!important}
 .route-map-attribution{left:8px;bottom:7px;padding:4px 7px;border-radius:7px;background:#ffffffed;color:#263648;font-size:9px;font-weight:800}
-@media(max-width:480px){.route-real-map-wrap{height:228px!important;min-height:228px}}
+@media(max-width:480px){.route-real-map-wrap{height:260px!important;min-height:260px}}
 @media(prefers-reduced-motion:reduce){.route-map-live-dot{animation:none}}
 
 
@@ -2767,8 +2767,10 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   user-select: none;
   -webkit-user-select: none;
 }
-.route-real-map-wrap .leaflet-control-zoom { display: none !important; }
-.route-real-map-wrap .leaflet-container { cursor: default !important; }
+.route-real-map-wrap .leaflet-control-zoom { display: block !important; margin: 12px !important; border: 1px solid #ffffffd9 !important; border-radius: 11px !important; overflow: hidden; box-shadow: 0 3px 12px #10253a55 !important; }
+.route-real-map-wrap .leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; color: #17344d !important; background: #ffffffed !important; font-weight: 900 !important; }
+.route-real-map-wrap .leaflet-container { cursor: grab !important; }
+.route-real-map-wrap .leaflet-container:active { cursor: grabbing !important; }
 
 
 /* Etiquetas de localidades: fondo claro y letras negras para máximo contraste. */
