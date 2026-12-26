@@ -2319,7 +2319,7 @@ export default function App() {
           <div className="date-field departure-notice">
             <span><CalendarDays size={15}/> Fecha programada por la empresa</span>
             {nextPublishedDeparture ? <>
-              <div className="departure-notice-card seasonal-date-card">
+              <div className="departure-notice-card">
                 <span className="departure-notice-kicker">PRÓXIMA SALIDA PROGRAMADA</span>
                 <strong>{new Date(nextPublishedDeparture.date + "T12:00:00").toLocaleDateString("es-PE", { day: "numeric", month: "long" })}</strong>
                 <b>{direction === "ida" ? "¡Este día tendremos salida de ruta!" : "¡Este día tendremos viaje de retorno!"}</b>
