@@ -350,7 +350,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
-          { name: "Paradero Odema · Huamachuco", lat: -7.8158484, lon: -78.0490118 }
+          { name: "Paradero Odema · Huamachuco", lat: -7.814942, lon: -78.038060 }
         ];
         const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
