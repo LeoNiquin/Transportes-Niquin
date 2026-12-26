@@ -642,8 +642,12 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           }),
           [odema.lat, odema.lon]
         ];
-        map.fitBounds(L.latLngBounds(arrivalFocus), { padding: [28, 28], maxZoom: 17 });
-        // Permitir desplazamiento horizontal, pero bloquear el movimiento vertical.
+        const arrivalBounds = L.latLngBounds(arrivalFocus);
+        map.fitBounds(arrivalBounds, { paddingTopLeft: [22, 38], paddingBottomRight: [22, 22], maxZoom: 17 });
+        // Recalcular el tamaño real del contenedor tras cargar el mapa para centrarlo correctamente en móviles.
+        map.invalidateSize({ pan: false });
+        map.fitBounds(arrivalBounds, { paddingTopLeft: [22, 38], paddingBottomRight: [22, 22], maxZoom: 17 });
+        // Permitir zoom y desplazamiento horizontal, pero mantener fija la latitud del encuadre.
         const fixedMapLatitude = map.getCenter().lat;
         map.setMaxBounds(L.latLngBounds([fixedMapLatitude - 0.00005, -180], [fixedMapLatitude + 0.00005, 180]));
 
@@ -729,7 +733,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
     ];
     combiMarkerRef.current.setLatLng(position);
-    mapRef.current.panTo(position, { animate: true, duration: 0.65 });
+    // Mantener el encuadre estable: la combi se mueve, pero la cámara no recentra sola.
     const currentStopIndex = stopDistances.reduce(
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
@@ -1183,7 +1187,7 @@ export default function App() {
       const time = item.time || (item.origin === "Huamachuco" ? "13:00" : "03:30");
       const departureAt = new Date(`${item.date}T${time}:00-05:00`).getTime();
       const minutesLeft = (departureAt - Date.now()) / 60000;
-      if (minutesLeft <= 0 || minutesLeft > 15) return;
+      if (minutesLeft <= 0 || minutesLeft > 10) return;
       const alarmKey = `niquin-departure-alarm-${item.date}-${item.origin}-${item.destination}`;
       try { if (localStorage.getItem(alarmKey) === "played") return; localStorage.setItem(alarmKey, "played"); } catch {}
       const title = "¡Atención, pasajeros de Transportes Niquin!";
@@ -1228,8 +1232,7 @@ export default function App() {
   }
 
   async function enablePassengerDepartureAlarm() {
-    // La prueba combina un aviso local (si la página sigue activa) y un push real a la PWA.
-    playPassengerAlarmTone(30);
+    // La prueba se programa en el servidor; no depende de temporizadores locales ni de audio de la página.
     if ("Notification" in window && Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch {}
     }
@@ -1246,22 +1249,20 @@ export default function App() {
       return;
     }
     setAlarmFeedback("Prueba programada: en 30 segundos llegará una notificación push. Mantén la PWA abierta o en segundo plano.");
-    window.setTimeout(async () => {
-      // Esta prueba depende únicamente del push; no reproducir un sonido local que pueda confundirse con la notificación.
-      try {
-        const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
-        if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
-        const response = await fetch(workerUrl, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "web" })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta push.");
-        setAlarmFeedback("Alerta push enviada a la PWA. Bloquea la pantalla y comprueba la notificación y vibración.");
-      } catch (error) {
-        setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push.");
-      }
-    }, 30000);
+    setAlarmFeedback("Prueba programada en el servidor: la notificación push llegará en aproximadamente 30 segundos, aunque la PWA pase a segundo plano.");
+    try {
+      const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+      if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
+      const response = await fetch(workerUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "web" })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta push.");
+      setAlarmFeedback("El servidor envió la alerta push. Comprueba que aparezca como notificación en el teléfono.");
+    } catch (error) {
+      setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push.");
+    }
   }
 
 
@@ -2702,10 +2703,10 @@ export default function App() {
       {WEB_PASSENGER_ONLY && <section className="booking-card" style={{margin:"14px 16px",padding:16,border:"1px solid rgba(193,151,76,.4)",background:"linear-gradient(135deg,#fffdf7,#f4f7fb)"}}>
         <div style={{display:"flex",alignItems:"center",gap:12}}>
           <span style={{width:44,height:44,borderRadius:14,display:"grid",placeItems:"center",background:"#fff0cc",fontSize:24}}>⏰</span>
-          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · notificación 15 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
+          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · notificación 10 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
           <span style={{fontSize:12,fontWeight:900,color:departureAlarmEnabled?"#16804a":"#8a641d"}}>{departureAlarmEnabled ? "ACTIVA" : "APAGADA"}</span>
         </div>
-        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 15 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
+        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Recibirás una notificación automática 10 minutos antes de tu salida, incluso con el teléfono bloqueado, si tiene internet y permitiste las notificaciones.</p>
         <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
 
