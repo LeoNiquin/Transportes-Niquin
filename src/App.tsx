@@ -432,30 +432,57 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           }
           return graph;
         };
-        const shortestStreetPath = (graph: Map<number, Array<{ id: number; distance: number }>>, start: number, end: number) => {
-          if (start === end) return [start];
+        // Dijkstra con cola de prioridad: calcula una sola vez las distancias
+        // desde cada extremo. Evita repetir la búsqueda para cada nodo de Garcilaso.
+        const shortestPaths = (graph: Map<number, Array<{ id: number; distance: number }>>, start: number) => {
           const distances = new Map<number, number>([[start, 0]]);
           const previous = new Map<number, number>();
-          const pending = new Set<number>([start]);
-          while (pending.size) {
-            let current = -1, best = Infinity;
-            for (const id of pending) {
-              const value = distances.get(id) ?? Infinity;
-              if (value < best) { best = value; current = id; }
+          const heap: Array<{ id: number; distance: number }> = [];
+          const push = (item: { id: number; distance: number }) => {
+            heap.push(item);
+            let index = heap.length - 1;
+            while (index > 0) {
+              const parent = Math.floor((index - 1) / 2);
+              if (heap[parent].distance <= item.distance) break;
+              heap[index] = heap[parent];
+              index = parent;
             }
-            if (current < 0 || !Number.isFinite(best)) break;
-            pending.delete(current);
-            if (current === end) break;
-            for (const edge of graph.get(current) || []) {
-              const nextDistance = best + edge.distance;
+            heap[index] = item;
+          };
+          const pop = () => {
+            const first = heap[0];
+            const last = heap.pop()!;
+            if (heap.length) {
+              let index = 0;
+              while (true) {
+                const left = index * 2 + 1, right = left + 1;
+                if (left >= heap.length) break;
+                const child = right < heap.length && heap[right].distance < heap[left].distance ? right : left;
+                if (heap[child].distance >= last.distance) break;
+                heap[index] = heap[child];
+                index = child;
+              }
+              heap[index] = last;
+            }
+            return first;
+          };
+          push({ id: start, distance: 0 });
+          while (heap.length) {
+            const current = pop();
+            if (current.distance !== distances.get(current.id)) continue;
+            for (const edge of graph.get(current.id) || []) {
+              const nextDistance = current.distance + edge.distance;
               if (nextDistance < (distances.get(edge.id) ?? Infinity)) {
                 distances.set(edge.id, nextDistance);
-                previous.set(edge.id, current);
-                pending.add(edge.id);
+                previous.set(edge.id, current.id);
+                push({ id: edge.id, distance: nextDistance });
               }
             }
           }
-          if (!distances.has(end)) return null;
+          return { distances, previous };
+        };
+        const rebuildStreetPath = (previous: Map<number, number>, start: number, end: number) => {
+          if (start === end) return [start];
           const path = [end];
           let cursor = end;
           while (cursor !== start) {
@@ -500,14 +527,18 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           return total;
         };
         let selectedConnection: { accessPath: number[]; garcilasoPath: number[]; score: number } | null = null;
+        // Resolver la red urbana solo dos veces, no una vez por cada nodo de Garcilaso.
+        const accessRoutes = shortestPaths(cityGraph, armyStartId);
+        const garcilasoRoutes = shortestPaths(garcilasoGraph, odemaNodeId);
         // Buscar el acceso más corto por calles reconocidas y luego seguir Garcilaso.
         for (const garcilasoId of garcilasoNodeIds) {
           const node = nodesById.get(garcilasoId);
           if (!node || meters(node, odema) > 3000) continue;
-          const accessPath = shortestStreetPath(cityGraph, armyStartId, garcilasoId);
-          const garcilasoPath = shortestStreetPath(garcilasoGraph, garcilasoId, odemaNodeId);
+          if (!accessRoutes.distances.has(garcilasoId) || !garcilasoRoutes.distances.has(garcilasoId)) continue;
+          const accessPath = rebuildStreetPath(accessRoutes.previous, armyStartId, garcilasoId);
+          const garcilasoPath = rebuildStreetPath(garcilasoRoutes.previous, odemaNodeId, garcilasoId)?.reverse() || null;
           if (!accessPath || accessPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) continue;
-          const score = streetPathLength(accessPath) + streetPathLength(garcilasoPath);
+          const score = accessRoutes.distances.get(garcilasoId)! + garcilasoRoutes.distances.get(garcilasoId)!;
           if (!selectedConnection || score < selectedConnection.score)
             selectedConnection = { accessPath, garcilasoPath, score };
         }
@@ -585,7 +616,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 14.5);
+        // Mostrar el recorrido completo desde Turushmalca hasta ODEMA al abrir.
+        // Antes se centraba en el primer punto con zoom 14.5 y el resto quedaba fuera de pantalla.
+        map.fitBounds(L.latLngBounds(latLngs), { padding: [18, 18], maxZoom: 11.5 });
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
