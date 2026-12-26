@@ -1228,15 +1228,8 @@ export default function App() {
   }
 
   async function enablePassengerDepartureAlarm() {
-    // Prueba temporal: al activar, iniciar una cuenta regresiva de 30 segundos.
-    try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioContextClass) {
-        const context = new AudioContextClass();
-        await context.resume();
-        await context.close();
-      }
-    } catch {}
+    // Preparar y programar el sonido dentro del gesto del usuario para evitar el bloqueo de audio del navegador.
+    playPassengerAlarmTone(30);
     if ("Notification" in window && Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch {}
     }
