@@ -3176,3 +3176,25 @@ body[data-palette] .passenger-app .route-map-live-place *{
   body[data-palette] .passenger-app .topbar .sound-toggle{min-height:39px;padding:0 9px}
   body[data-palette] .passenger-app .route-real-map-wrap .leaflet-tooltip.niquin-map-label{font-size:10px!important}
 }
+
+
+/* Rendimiento móvil: conservar el diseño, pero reducir efectos decorativos costosos. */
+@media (max-width: 600px) {
+  body { background-attachment: scroll; }
+  .welcome-screen:before,
+  .bus-layout:before,
+  .passenger-app .passenger-floorplan:before,
+  .passenger-app .passenger-floorplan:after {
+    animation: none !important;
+  }
+  .passenger-app .passenger-floorplan {
+    animation: none !important;
+    box-shadow: inset 0 1px #fff, 0 5px 0 #cbd6de, 0 8px 16px #102b4315, 0 0 8px #43c9f433 !important;
+  }
+  .topbar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .welcome-screen:before { filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passenger-app .route-real-map-wrap,
+  .passenger-app .niquin-combi-marker { transition: none !important; }
+}
