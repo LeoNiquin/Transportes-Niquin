@@ -1248,7 +1248,6 @@ export default function App() {
       setAlarmFeedback("No se pudo registrar la PWA. Revisa el permiso de notificaciones.");
       return;
     }
-    setAlarmFeedback("Prueba programada: en 30 segundos llegará una notificación push. Mantén la PWA abierta o en segundo plano.");
     setAlarmFeedback("Prueba programada en el servidor: la notificación push llegará en aproximadamente 30 segundos, aunque la PWA pase a segundo plano.");
     try {
       const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
