@@ -339,7 +339,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       try {
         const L = await loadLeaflet();
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: true, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.25, zoomDelta: 1, maxZoom: 20 });
+        map = L.map(mapElement.current, { zoomControl: true, attributionControl: true, dragging: true, touchZoom: true, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.25, zoomDelta: 1, maxZoom: 20, maxBoundsViscosity: 1 });
         map.setView([-7.89, -77.96], 10);
         // Mapa satelital híbrido original: fotografía y nombres de calles.
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
@@ -642,6 +642,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           [odema.lat, odema.lon]
         ];
         map.fitBounds(L.latLngBounds(arrivalFocus), { padding: [28, 28], maxZoom: 17 });
+        // Permitir desplazamiento horizontal, pero bloquear el movimiento vertical.
+        const fixedMapLatitude = map.getCenter().lat;
+        map.setMaxBounds(L.latLngBounds([fixedMapLatitude - 0.00005, -180], [fixedMapLatitude + 0.00005, 180]));
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
