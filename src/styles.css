@@ -2833,3 +2833,17 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   color:#e4f2ff !important;
   -webkit-text-fill-color:#e4f2ff !important;
 }
+
+
+/* Indicador discreto mientras se sincronizan los asientos. */
+.seat-sync-note{
+  margin:8px 0 10px!important;
+  padding:9px 12px!important;
+  border:1px solid #9bdcf4!important;
+  border-radius:10px!important;
+  background:#eaf8ff!important;
+  color:#123b58!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  text-align:center!important;
+}
