@@ -489,24 +489,38 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
             const garcilasoNode = nodesById.get(garcilasoId);
             if (!garcilasoNode || meters(garcilasoNode, odema) > 3000) continue;
             const gap = meters(armyNode, garcilasoNode);
+            // El empalme nuevo debe ser corto, no un atajo recto por la ciudad.
             if (gap <= 900) connectionCandidates.push({ armyId, garcilasoId, gap });
           }
         }
-        connectionCandidates.sort((a, b) => a.gap - b.gap);
+        const streetPathLength = (ids: number[]) => {
+          let total = 0;
+          for (let i = 1; i < ids.length; i++) {
+            const previous = nodesById.get(ids[i - 1]);
+            const current = nodesById.get(ids[i]);
+            if (previous && current) total += meters(previous, current);
+          }
+          return total;
+        };
         let selectedConnection: {
           armyId: number; garcilasoId: number; armyPath: number[]; garcilasoPath: number[];
+          score: number;
         } | null = null;
+        // Se evalúa el recorrido completo Sarín → Ejército → empalme → Garcilaso → ODEMA.
+        // No se escoge solo el par de nodos más cercano en línea recta.
         for (const candidate of connectionCandidates) {
           const armyPath = shortestStreetPath(armyGraph, armyStartId, candidate.armyId);
           const garcilasoPath = shortestStreetPath(garcilasoGraph, candidate.garcilasoId, odemaNodeId);
-          if (armyPath && armyPath.length >= 2 && garcilasoPath && garcilasoPath.length >= 2) {
+          if (!armyPath || armyPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) continue;
+          const score = streetPathLength(armyPath) + candidate.gap + streetPathLength(garcilasoPath);
+          if (!selectedConnection || score < selectedConnection.score) {
             selectedConnection = {
               armyId: candidate.armyId,
               garcilasoId: candidate.garcilasoId,
               armyPath,
-              garcilasoPath
+              garcilasoPath,
+              score
             };
-            break;
           }
         }
         if (!selectedConnection) {
