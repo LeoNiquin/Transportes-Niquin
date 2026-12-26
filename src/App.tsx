@@ -1245,7 +1245,25 @@ export default function App() {
       setAlarmFeedback("Prueba de 30 segundos completada. Si no escuchaste el sonido, revisa el volumen del teléfono.");
     }, 30000);
     const registered = await enablePassengerPush(true);
-    if (!registered) setAlarmFeedback("La prueba quedó programada. Para avisos automáticos, confirma tu reserva y permite las notificaciones.");
+    if (!registered) {
+      setAlarmFeedback("No se pudo registrar la alarma. Revisa el permiso de notificaciones.");
+      return;
+    }
+    const nativePassenger = Capacitor.isNativePlatform() && import.meta.env.VITE_NATIVE_PASSENGER_APP === "true";
+    if (nativePassenger) {
+      try {
+        const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+        const response = await fetch(workerUrl, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "android" })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta de prueba.");
+        setAlarmFeedback("Alerta push de prueba enviada. Bloquea la pantalla y comprueba el sonido y la vibración.");
+      } catch (error) {
+        setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push de prueba.");
+      }
+    }
   }
 
 
