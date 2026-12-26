@@ -2771,40 +2771,24 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
 .route-real-map-wrap .leaflet-container { cursor: default !important; }
 
 
-/* Etiquetas de localidades: alto contraste para que se lean sobre el satélite. */
+/* Etiquetas de localidades: fondo claro y letras negras para máximo contraste. */
 .leaflet-tooltip.niquin-map-label {
-  background: #102b46 !important;
-  color: #ffffff !important;
-  border: 2px solid #ffffff !important;
+  background: #fff8e8 !important;
+  color: #111111 !important;
+  border: 2px solid #17324d !important;
   border-radius: 10px !important;
-  padding: 7px 11px !important;
-  font-size: 13px !important;
+  padding: 4px 7px !important;
+  font-size: 10px !important;
   line-height: 1.2 !important;
   font-weight: 900 !important;
-  letter-spacing: .45px !important;
-  text-shadow: 0 1px 1px #00000055 !important;
-  box-shadow: 0 2px 0 #071827, 0 3px 12px #00000099 !important;
+  letter-spacing: .35px !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 7px #00000099 !important;
   opacity: 1 !important;
   white-space: nowrap !important;
 }
 .leaflet-tooltip.niquin-map-label:before {
   display: none !important;
-}
-@media (max-width: 480px) {
-  .leaflet-tooltip.niquin-map-label {
-    font-size: 12px !important;
-    padding: 7px 9px !important;
-  }
-}
-
-
-/* Mantener el tamaño original de las etiquetas y aclarar únicamente el color del texto. */
-.leaflet-tooltip.niquin-map-label {
-  color: #ffffff !important;
-  font-size: 10px !important;
-  font-weight: 900 !important;
-  padding: 4px 7px !important;
-  letter-spacing: .35px !important;
 }
 @media (max-width: 480px) {
   .leaflet-tooltip.niquin-map-label {
