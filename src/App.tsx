@@ -314,9 +314,25 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           link.href = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css";
           link.dataset.niquinMaptiler = "true"; document.head.appendChild(link);
         }
-        const sdkModuleUrl = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.min.mjs";
-        const sdk = await import(/* @vite-ignore */ sdkModuleUrl);
-        if (cancelled || !mapElement.current) return;
+        const sdkScriptUrl = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.umd.min.js";
+        let sdk = (window as any).maptilersdk;
+        if (!sdk) {
+          let script = document.querySelector<HTMLScriptElement>("script[data-niquin-maptiler]");
+          if (!script) {
+            script = document.createElement("script");
+            script.src = sdkScriptUrl;
+            script.async = true;
+            script.dataset.niquinMaptiler = "true";
+            document.head.appendChild(script);
+          }
+          await new Promise<void>((resolve, reject) => {
+            if ((window as any).maptilersdk) return resolve();
+            script!.addEventListener("load", () => resolve(), { once: true });
+            script!.addEventListener("error", () => reject(new Error("No se pudo descargar el motor del mapa 3D.")), { once: true });
+          });
+          sdk = (window as any).maptilersdk;
+        }
+        if (cancelled || !mapElement.current || !sdk) return;
         sdk.config.apiKey = apiKey;
         map = new sdk.Map({ container: mapElement.current, style: sdk.MapStyle.HYBRID,
           center: [-77.8793516, -7.9671939], zoom: 14.2, pitch: 62, bearing: 0,
@@ -324,8 +340,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           attributionControl: true, interactive: false, renderWorldCopies: false });
         mapRef.current = map;
         await new Promise<void>((resolve, reject) => {
-          map.once("load", resolve);
-          map.once("error", (event: any) => reject(event?.error || new Error("MapTiler no pudo cargar el mapa")));
+          const timeout = window.setTimeout(() => reject(new Error("El mapa tardó demasiado en cargar. Revisa la conexión.")), 25000);
+          map.once("load", () => { window.clearTimeout(timeout); resolve(); });
         });
         if (cancelled) return;
         const stops = [
@@ -337,11 +353,17 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
         const coords = stops.map(stop => stop.lon + "," + stop.lat).join(";");
-        const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=full&geometries=geojson&steps=false");
-        if (!response.ok) throw new Error("No se pudo obtener la carretera para el recorrido");
-        const data = await response.json();
-        const geometry = data?.routes?.[0]?.geometry?.coordinates;
-        if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido");
+        let geometry: number[][];
+        try {
+          const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=full&geometries=geojson&steps=false");
+          if (!response.ok) throw new Error("No se pudo obtener la carretera para el recorrido");
+          const data = await response.json();
+          geometry = data?.routes?.[0]?.geometry?.coordinates;
+          if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido");
+        } catch (routeError) {
+          if (!cancelled) setMapStatus("Mapa satelital cargado; no se pudo descargar la línea de ruta. Reintentaremos al actualizar.");
+          return;
+        }
         if (cancelled) return;
         map.addSource("niquin-route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: geometry } } });
         map.addLayer({ id: "niquin-route-shadow", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#071a2c", "line-width": 9, "line-opacity": 0.72 } });
