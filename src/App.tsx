@@ -352,7 +352,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Mullate", lat: -7.933528, lon: -77.866879 },
           { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
-          { name: "ODEMA", lat: -7.81502, lon: -78.03807 }
+          { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
         const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
@@ -395,7 +395,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         }
         const stopCoordinates = [
           [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
-          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.81502, -78.03807]
+          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.814942, -78.038060]
         ];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
