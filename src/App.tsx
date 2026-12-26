@@ -489,8 +489,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
             const garcilasoNode = nodesById.get(garcilasoId);
             if (!garcilasoNode || meters(garcilasoNode, odema) > 3000) continue;
             const gap = meters(armyNode, garcilasoNode);
-            // El empalme nuevo debe ser corto, no un atajo recto por la ciudad.
-            if (gap <= 900) connectionCandidates.push({ armyId, garcilasoId, gap });
+            // El empalme nuevo es únicamente el tramo corto entre ambas avenidas.
+            // Se descartan conexiones largas que podrían cortar manzanas o crear
+            // una falsa diagonal por la ciudad.
+            if (gap <= 600) connectionCandidates.push({ armyId, garcilasoId, gap });
           }
         }
         const streetPathLength = (ids: number[]) => {
