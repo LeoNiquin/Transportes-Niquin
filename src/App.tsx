@@ -362,10 +362,29 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        // El destino ODEMA está ubicado sobre la Av. Garcilaso de la Vega.
-        // Se usa su coordenada de acceso real como destino del enrutador, sin
-        // agregar puntos intermedios aproximados que puedan dejar la ruta inválida.
-        const coords = stops.map(stop => `${stop.lon},${stop.lat}`).join(";");
+        // Forzar la entrada correcta a Huamachuco: buscar el nodo real donde
+        // Ramiro Prialé se cruza con Garcilaso de la Vega en OpenStreetMap.
+        // Así OSRM no puede escoger una calle alternativa para llegar a ODEMA.
+        const intersectionQuery = '[out:json][timeout:20];way["name"~"Ramiro Priale",i](-7.84,-78.07,-7.78,-78.00)->.ramiro;way["name"~"Garcilaso de la Vega",i](-7.84,-78.07,-7.78,-78.00)->.garcilaso;node(w.ramiro)(w.garcilaso);out body;';
+        const intersectionResponse = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: "data=" + encodeURIComponent(intersectionQuery)
+        });
+        if (!intersectionResponse.ok) throw new Error("No se pudo localizar el cruce Ramiro Prialé–Garcilaso para fijar la entrada a ODEMA.");
+        const intersectionData = await intersectionResponse.json();
+        const intersectionNodes = (intersectionData?.elements || []).filter((item: any) => item.type === "node" && Number.isFinite(item.lat) && Number.isFinite(item.lon));
+        if (!intersectionNodes.length) throw new Error("No se encontró el cruce exacto Ramiro Prialé–Garcilaso en el mapa vial. No se dibujará una entrada aproximada.");
+        const odema = stops[stops.length - 1];
+        const entry = intersectionNodes.sort((a: any, b: any) =>
+          Math.hypot(a.lat - odema.lat, a.lon - odema.lon) - Math.hypot(b.lat - odema.lat, b.lon - odema.lon)
+        )[0];
+        const routeStops = [
+          ...stops.slice(0, -1),
+          { name: "Cruce Ramiro Prialé · inicio de Garcilaso", lat: entry.lat, lon: entry.lon },
+          odema
+        ];
+        const coords = routeStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`);
         if (!response.ok) throw new Error("El servicio de carreteras no respondió");
         const data = await response.json();
