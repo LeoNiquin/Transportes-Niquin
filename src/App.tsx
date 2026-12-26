@@ -362,11 +362,11 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
-        // Construir la llegada real: desde Ramiro Prialé, seguir por
+        // Construir la llegada real: desde la avenida del Ejército, bajar y seguir por
         // Av. Garcilaso de la Vega hasta ODEMA y empalmar con la ruta principal.
         // Se descargan las geometrías completas de ambas calles; no se inventa
         // una línea recta ni se usa una entrada aproximada.
-        const streetQuery = '[out:json][timeout:20];(way["highway"]["name"~"Ramiro",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out geom;';
+        const streetQuery = '[out:json][timeout:20];(way["highway"]["name"~"Ej[eé]rcito",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out geom;';
         let streetData: any = null;
         let streetError: unknown = null;
         for (const endpoint of [
@@ -393,11 +393,11 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const ways = (streetData?.elements || []).filter((item: any) =>
           item.type === "way" && Array.isArray(item.geometry) && item.geometry.length > 1
         );
-        const ramiroWays = ways.filter((way: any) => /ramiro/i.test(way.tags?.name || ""));
+        const ejercitoWays = ways.filter((way: any) => /ej[eé]rcito/i.test((way.tags?.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
         const garcilasoWays = ways.filter((way: any) => /garcilaso/i.test(way.tags?.name || ""));
-        if (!ramiroWays.length || !garcilasoWays.length) {
+        if (!ejercitoWays.length || !garcilasoWays.length) {
           console.warn("No se pudo confirmar el cruce vial de llegada:", streetError);
-          throw new Error("No se pudo confirmar Ramiro Prialé y Garcilaso en el mapa vial. No se dibujará una entrada inventada.");
+          throw new Error("No se pudo confirmar avenida del Ejército y Garcilaso en el mapa vial. No se dibujará una entrada inventada.");
         }
         const meters = (p: any, q: any) => {
           const dy = (p.lat - q.lat) * 111320;
@@ -411,7 +411,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         for (const gWay of garcilasoWays) {
           for (let gi = 0; gi < gWay.geometry.length; gi++) {
             const gp = gWay.geometry[gi];
-            for (const rWay of ramiroWays) {
+            for (const rWay of ejercitoWays) {
               for (const rp of rWay.geometry) {
                 const d = meters(gp, rp);
                 if (d < bestJunctionDistance) {
@@ -425,7 +425,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           }
         }
         if (!junction || bestJunctionDistance > 90) {
-          throw new Error("El mapa vial no confirma el empalme entre Ramiro Prialé y Garcilaso; no se trazará un desvío aproximado.");
+          throw new Error("El mapa vial no confirma el empalme entre avenida del Ejército y Garcilaso; no se trazará un desvío aproximado.");
         }
         const odema = stops[stops.length - 1];
         const garcilasoGeometry = garcilasoWay.geometry;
@@ -450,7 +450,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         );
         const routeStops = [
           ...stops.slice(0, -1),
-          { name: "Cruce Ramiro Prialé · Av. Garcilaso", lat: junction.lat, lon: junction.lon },
+          { name: "Cruce Av. del Ejército · Av. Garcilaso", lat: junction.lat, lon: junction.lon },
           ...sampledSegment.slice(1, -1).map((point: any, index: number) => ({
             name: "Av. Garcilaso de la Vega", lat: point.lat, lon: point.lon
           })),
