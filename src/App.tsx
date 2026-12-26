@@ -1365,6 +1365,21 @@ export default function App() {
         });
       });
       await batch.commit();
+      // Reflejar la separación inmediatamente en este dispositivo, sin esperar
+      // el siguiente ciclo del listener en tiempo real de Firestore.
+      setSeatLocks(current => {
+        const next = { ...current };
+        createdTickets.forEach(ticket => {
+          const lockId = `${tripKey}-seat-${ticket.seat}`;
+          next[lockId] = {
+            route: `${origin} → ${destination}`, origin, destination,
+            date: bookingDate, seat: ticket.seat, status: "reserved_unpaid",
+            reservationId: ticket.id
+          };
+        });
+        try { localStorage.setItem("niquin-seat-locks-cache-v1", JSON.stringify(next)); } catch {}
+        return next;
+      });
       const notificationWorkerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
       if (notificationWorkerUrl) {
         void fetch(notificationWorkerUrl, {
