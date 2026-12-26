@@ -355,12 +355,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         }).addTo(map);
 
         const stops = [
-          { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
-          { name: "Llanten", lat: -7.95073, lon: -77.87466 },
-          { name: "Mullate", lat: -7.933528, lon: -77.866879 },
-          { name: "San Juan", lat: -7.92579, lon: -77.8837 },
           { name: "Sarín", lat: -7.91028, lon: -77.9083 },
-          { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
+          { name: "ODEMA · Terminal Terrestre Sánchez Carrión", lat: -7.814942, lon: -78.038060 }
         ];
         // Trazado de llegada basado en la topología real de OpenStreetMap:
         // localizar el cruce compartido Ejército/Garcilaso y recorrer ambas avenidas
@@ -550,7 +546,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Desde allí usamos los nodos reales de OSM para dibujar Ejército y luego
         // seguir de frente por Garcilaso; así OSRM no puede desviarla por Ramiro Prialé.
         const armyStart = nodesById.get(armyStartId);
-        const approachStops = [...stops.slice(0, -1), { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
+        const approachStops = [{ name: "Sarín", lat: sarin.lat, lon: sarin.lon }, { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
         const coords = approachStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         let data: any = null;
         let routeError: unknown = null;
@@ -630,8 +626,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           lengths.push(lengths[i - 1] + distance(routeRef.current[i - 1], routeRef.current[i]));
         }
         const stopCoordinates = [
-          [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
-          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.814942, -78.038060]
+          [-7.91028, -77.9083], [-7.814942, -78.038060]
         ];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
@@ -691,7 +686,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
     );
-    const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "ODEMA"];
+    const stopNames = ["SARÍN", "ODEMA · TERMINAL TERRESTRE SÁNCHEZ CARRIÓN"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
     // Cambiar marcadores y etiquetas solo cuando la combi entra a otra localidad.
     if (currentStopIndexRef.current !== currentStopIndex) {
@@ -714,7 +709,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
   }, [progress, returning, routeReady]);
 
   return <div className="route-real-map-wrap">
-    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde el paradero Transportes Niquin en Turushmalca hasta el ODEMA, pasando por Llanten, Mullate y San Juan" />
+    <div ref={mapElement} className="route-real-map" role="img" aria-label="Mapa real de carretera desde Sarín hasta ODEMA, Terminal Terrestre Sánchez Carrión, entrando por Avenida del Ejército y continuando por Garcilaso de la Vega" />
     {mapStatus && <div className="route-map-status">{mapStatus}</div>}
   </div>;
 }
