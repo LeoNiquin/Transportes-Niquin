@@ -339,8 +339,10 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       try {
         const L = await loadLeaflet();
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: true, attributionControl: true, dragging: true, touchZoom: true, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.25, zoomDelta: 1, maxZoom: 20, maxBoundsViscosity: 1 });
-        map.setView([-7.89, -77.96], 10);
+        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.25, zoomDelta: 1, maxZoom: 20, minZoom: 13, maxBoundsViscosity: 1 });
+        // Vista cercana y fija: el usuario no puede arrastrar ni cambiar el zoom.
+        // La cámara seguirá automáticamente a la combi durante todo el recorrido.
+        map.setView([-7.9671939, -77.8793516], 15);
         // Mapa satelital híbrido original: fotografía y nombres de calles.
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
           maxZoom: 20,
@@ -733,7 +735,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
     ];
     combiMarkerRef.current.setLatLng(position);
-    // Mantener el encuadre estable: la combi se mueve, pero la cámara no recentra sola.
+    mapRef.current.panTo(position, { animate: true, duration: 0.45 });
+    // Seguir siempre a la combi: mantenerla centrada y conservar el zoom cercano.
     const currentStopIndex = stopDistances.reduce(
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
