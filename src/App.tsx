@@ -662,7 +662,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           });
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)">🚐</span>', iconSize: [42, 48], iconAnchor: [21, 24] });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)"><span class="niquin-combi-emoji">🚐</span></span>', iconSize: [42, 48], iconAnchor: [21, 24] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         // Precalcular distancias una sola vez, no en cada actualización del reloj.
@@ -734,7 +734,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     const combiVisual = combiMarkerRef.current.getElement()?.querySelector("span") as HTMLElement | null;
-    if (combiVisual) combiVisual.style.transform = "translateY(-3px)";
+    if (combiVisual) { const emoji = combiVisual.querySelector(".niquin-combi-emoji") as HTMLElement | null; if (emoji) emoji.style.transform = returning ? "scaleX(-1)" : "scaleX(1)"; }
     mapRef.current.panTo(position, { animate: true, duration: 0.45 });
     // Seguir siempre a la combi: mantenerla centrada y conservar el zoom cercano.
     const currentStopIndex = stopDistances.reduce(
