@@ -508,26 +508,50 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // La llegada debe seguir el corredor solicitado: Avenida del Ejército
         // y luego Avenida Garcilaso hasta ODEMA. No se permite que el algoritmo
         // invente un rodeo por calles transversales ni que use Ramiro Prialé.
-        // El empalme se identifica por un nodo vial compartido entre ambas avenidas.
+        // OSM a veces dibuja el cruce de dos avenidas con nodos distintos,
+        // aunque sus trazos se toquen físicamente. Primero buscamos un nodo común;
+        // si no existe, ajustamos la topología solo cuando ambos trazos están a
+        // 45 metros o menos. Nunca conectamos avenidas lejanas ni usamos otras calles.
         const sharedJunctions = [...armyNodeIds].filter(id => garcilasoNodeIds.has(id));
-        if (!sharedJunctions.length) {
-          throw new Error("El mapa vial no registra un cruce compartido entre Ejército y Garcilaso. No se dibujará un desvío por otras calles.");
+        let armyJunctionId: number;
+        let garcilasoJunctionId: number;
+        if (sharedJunctions.length) {
+          const junctionId = sharedJunctions.sort((a, b) =>
+            meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
+          )[0];
+          armyJunctionId = junctionId;
+          garcilasoJunctionId = junctionId;
+        } else {
+          let nearest: { army: number; garcilaso: number; distance: number } | null = null;
+          for (const armyId of armyNodeIds) {
+            const armyNode = nodesById.get(armyId);
+            if (!armyNode) continue;
+            for (const garcilasoId of garcilasoNodeIds) {
+              const garcilasoNode = nodesById.get(garcilasoId);
+              if (!garcilasoNode) continue;
+              const distance = meters(armyNode, garcilasoNode);
+              if (!nearest || distance < nearest.distance) nearest = { army: armyId, garcilaso: garcilasoId, distance };
+            }
+          }
+          if (!nearest || nearest.distance > 45) {
+            throw new Error("El mapa no tiene un empalme verificable entre Ejército y Garcilaso (los trazos están separados más de 45 m).");
+          }
+          armyJunctionId = nearest.army;
+          garcilasoJunctionId = nearest.garcilaso;
+          console.info("Conexión vial ajustada entre nodos OSM cercanos:", Math.round(nearest.distance), "m");
         }
-        const junctionId = sharedJunctions.sort((a, b) =>
-          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
-        )[0];
 
         // Entrar por el extremo de Ejército más alejado de ODEMA y recorrer
-        // esa avenida hasta el empalme; desde allí continuar únicamente por Garcilaso.
+        // esa avenida hasta su empalme con Garcilaso; luego seguir por Garcilaso.
         const armyStartId = [...armyNodeIds].sort((a, b) =>
           meters(nodesById.get(b), odema) - meters(nodesById.get(a), odema)
         )[0];
         const armyRoutes = shortestPaths(armyGraph, armyStartId);
         const garcilasoRoutes = shortestPaths(garcilasoGraph, odemaNodeId);
-        const armyPath = rebuildStreetPath(armyRoutes.previous, armyStartId, junctionId);
-        const garcilasoPath = rebuildStreetPath(garcilasoRoutes.previous, odemaNodeId, junctionId)?.reverse() || null;
+        const armyPath = rebuildStreetPath(armyRoutes.previous, armyStartId, armyJunctionId);
+        const garcilasoPath = rebuildStreetPath(garcilasoRoutes.previous, odemaNodeId, garcilasoJunctionId)?.reverse() || null;
         if (!armyPath || armyPath.length < 2 || !garcilasoPath || garcilasoPath.length < 2) {
-          throw new Error("No se pudo unir Ejército con Garcilaso usando exclusivamente sus tramos viales registrados.");
+          throw new Error("Los tramos registrados de Ejército y Garcilaso no permiten completar la llegada a ODEMA.");
         }
         const armyPathIds = armyPath;
         const garcilasoPathIds = garcilasoPath;
