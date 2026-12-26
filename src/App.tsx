@@ -15,7 +15,7 @@ import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, 
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
 // Activar solo abriendo la web con ?modoPrueba=1. Simula la confirmación sin guardar en Firebase.
-const RESERVATION_TEST_MODE = new URLSearchParams(window.location.search).get("modoPrueba") === "1";
+const RESERVATION_TEST_MODE = !WEB_PASSENGER_ONLY && new URLSearchParams(window.location.search).get("modoPrueba") === "1";
 
 type Direction = "ida" | "vuelta";
 const stops = ["Turushmalca", "Llanten", "Mullate", "San Juan"];
@@ -2121,6 +2121,10 @@ export default function App() {
   };
 
   const handleSeatSelection = (seatNumber: number, isBlocked: boolean) => {
+    if (!seatLocksReady && !RESERVATION_TEST_MODE) {
+      setBookingMessage("Estamos sincronizando los asientos con el servidor. Espera un momento antes de elegir.");
+      return;
+    }
     if (isBlocked) return;
     const alreadySelected = selectedSeats.includes(seatNumber);
     if (alreadySelected) {
@@ -2143,15 +2147,16 @@ export default function App() {
     const lockId = `${tripKey}-seat-${n}`;
     const lock = RESERVATION_TEST_MODE ? null : (seatLocks[lockId] || findJourneySeatLock(n, bookingDate, origin, destination));
     const blocked = !!lock;
+    const syncing = !seatLocksReady && !RESERVATION_TEST_MODE;
     return <button
       type="button"
       key={n}
-      className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : "seat"}
+      className={selectedSeats.includes(n) ? "seat selected" : blocked ? "seat occupied" : syncing ? "seat syncing" : "seat"}
       onClick={() => handleSeatSelection(n, blocked)}
-      disabled={blocked}
-      aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}
+      disabled={blocked || syncing}
+      aria-label={`Asiento ${n}, ${position}, ${blocked ? "ocupado" : syncing ? "sincronizando disponibilidad" : selectedSeats.includes(n) ? "seleccionado" : "disponible"}`}
     >
-      <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : selectedSeats.includes(n) ? "ELEGIDO" : position}</small>
+      <small>{blocked ? (lock.status === "confirmed" ? "CONFIRMADO" : "SEPARADO") : syncing ? "CARGANDO" : selectedSeats.includes(n) ? "ELEGIDO" : position}</small>
       <b>{n.toString().padStart(2,"0")}</b>
     </button>;
   };
