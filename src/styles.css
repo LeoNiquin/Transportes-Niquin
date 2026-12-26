@@ -3286,3 +3286,33 @@ body[data-palette] .passenger-app .route-map-live-place *{
 
 /* Mapa visible en la PWA: conservar el contenedor y su tamaño estable. */
 .route-real-map-wrap { display: block !important; }
+
+
+/* El marcador nuevo usa un SVG propio: neutralizar los estilos antiguos del emoji
+   para que no aparezca una segunda silueta ni un fondo superpuesto. */
+.route-real-map-wrap .niquin-combi-marker .niquin-combi-visual {
+  all: initial !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  filter: drop-shadow(0 3px 3px #001a3d99) !important;
+  position: relative !important;
+}
+.route-real-map-wrap .niquin-combi-marker .niquin-combi-visual:after {
+  content: none !important;
+  display: none !important;
+}
+.route-real-map-wrap .niquin-combi-marker .niquin-combi-svg {
+  display: block !important;
+  width: 44px !important;
+  height: 44px !important;
+  max-width: none !important;
+  overflow: visible !important;
+}
