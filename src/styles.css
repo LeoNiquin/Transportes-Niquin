@@ -3104,3 +3104,75 @@ body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card
 body[data-palette] .app-shell.passenger-app .booking-card.passenger-booking-card .seat.selected :is(b,small){
   color:#17283b!important;-webkit-text-fill-color:#17283b!important;
 }
+
+
+/* Contraste definitivo para sonido, descarga y nombres de localidades del mapa. */
+body[data-palette] .passenger-app .topbar .sound-toggle{
+  background:linear-gradient(135deg,#102b43 0%,#1d5274 100%)!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border:1.5px solid #58d6ff!important;
+  box-shadow:0 3px 0 #071b2d,0 0 12px #36c8f766,inset 0 1px #ffffff30!important;
+  text-shadow:0 1px 2px #0008!important;
+}
+body[data-palette] .passenger-app .topbar .sound-toggle :is(span,svg){
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  stroke:#ffffff!important;
+}
+body[data-palette] .passenger-app .digital-ticket-download,
+body[data-palette] .passenger-app .reservation-celebration .digital-ticket-download{
+  background:linear-gradient(120deg,#102b43 0%,#174b6d 55%,#0b263e 100%)!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border:1.5px solid #55cfff!important;
+  box-shadow:0 4px 0 #061827,0 0 13px #36bff044,inset 0 1px #ffffff35!important;
+  text-shadow:0 1px 2px #0008!important;
+}
+body[data-palette] .passenger-app .digital-ticket-download :is(span,svg){
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  stroke:#ffffff!important;
+}
+body[data-palette] .passenger-app .small-action:has(svg){
+  color:#17344d!important;
+}
+body[data-palette] .passenger-app .route-real-map-wrap .leaflet-tooltip.niquin-map-label,
+body[data-palette] .passenger-app .route-real-map-wrap .niquin-map-label{
+  background:linear-gradient(135deg,#102b43 0%,#174b6d 100%)!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border:1.5px solid #65d9ff!important;
+  border-radius:9px!important;
+  padding:5px 8px!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+  font-weight:950!important;
+  letter-spacing:.35px!important;
+  text-shadow:0 1px 2px #0009!important;
+  box-shadow:0 2px 8px #06182799,0 0 10px #39caff55!important;
+  opacity:1!important;
+}
+body[data-palette] .passenger-app .route-real-map-wrap .leaflet-tooltip.niquin-map-label.is-active,
+body[data-palette] .passenger-app .route-real-map-wrap .niquin-map-label.is-active{
+  background:linear-gradient(135deg,#087b9d,#075078)!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border-color:#a5efff!important;
+  box-shadow:0 0 0 2px #ffffff99,0 0 16px #38d8ffcc!important;
+}
+body[data-palette] .passenger-app .route-map-live-place{
+  background:linear-gradient(135deg,#102b43f5,#075078f5)!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border:1.5px solid #65d9ff!important;
+  box-shadow:0 3px 12px #06182799,0 0 13px #39caff66!important;
+}
+body[data-palette] .passenger-app .route-map-live-place *{
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+}
+@media(max-width:480px){
+  body[data-palette] .passenger-app .topbar .sound-toggle{min-height:39px;padding:0 9px}
+  body[data-palette] .passenger-app .route-real-map-wrap .leaflet-tooltip.niquin-map-label{font-size:10px!important}
+}
