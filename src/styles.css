@@ -2797,17 +2797,39 @@ body[data-palette] .passenger-app :is(.booking-step-number,.booking-progress-ste
   }
 }
 
-/* Fecha de salida resaltada: placa dorada con texto oscuro y grueso. */
-.passenger-booking-card .departure-notice-card strong {
-  display: inline-block !important;
-  align-self: flex-start !important;
-  padding: 8px 13px !important;
-  border-radius: 10px !important;
-  background: linear-gradient(135deg,#ffe8a8,#f5c85d) !important;
-  color: #172b3d !important;
-  -webkit-text-fill-color: #172b3d !important;
-  border: 1px solid #fff0c2 !important;
-  font-weight: 900 !important;
-  text-shadow: none !important;
-  box-shadow: 0 2px 0 #9b7025,0 4px 10px #00000035 !important;
+/* Tarjeta de salida: contraste alto, sin tema estacional ni placa amarilla. */
+.passenger-app .passenger-booking-card .departure-notice-card.seasonal-date-card {
+  background: linear-gradient(135deg,#071b33 0%,#103d68 58%,#071b33 100%) !important;
+  color:#ffffff !important;
+  border:1px solid #35b8e8 !important;
+  box-shadow:0 6px 0 #041222,0 12px 24px #07182745,inset 0 1px #ffffff20 !important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.seasonal-date-card .departure-notice-kicker {
+  color:#63d5ff !important;
+  -webkit-text-fill-color:#63d5ff !important;
+  font-weight:900 !important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.seasonal-date-card strong {
+  display:block !important;
+  align-self:flex-start !important;
+  padding:0 !important;
+  margin:5px 0 !important;
+  background:transparent !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  text-shadow:0 2px 8px #0009 !important;
+  font-weight:950 !important;
+  font-size:clamp(28px,7vw,36px) !important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.seasonal-date-card b {
+  color:#8de5ff !important;
+  -webkit-text-fill-color:#8de5ff !important;
+  font-weight:900 !important;
+}
+.passenger-app .passenger-booking-card .departure-notice-card.seasonal-date-card small {
+  color:#e4f2ff !important;
+  -webkit-text-fill-color:#e4f2ff !important;
 }
