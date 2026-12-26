@@ -734,7 +734,21 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     const combiVisual = combiMarkerRef.current.getElement()?.querySelector("span") as HTMLElement | null;
-    if (combiVisual) { const emoji = combiVisual.querySelector(".niquin-combi-emoji") as HTMLElement | null; if (emoji) emoji.style.transform = returning ? "scaleX(-1)" : "scaleX(1)"; }
+    if (combiVisual) {
+      const emoji = combiVisual.querySelector(".niquin-combi-emoji") as HTMLElement | null;
+      if (emoji) {
+        // El progreso del retorno recorre la misma geometría al revés:
+        // orientar el frente del vehículo con la tangente real de ese tramo.
+        const from = returning ? route[segment] : route[segment - 1];
+        const to = returning ? route[segment - 1] : route[segment];
+        const meanLat = (from[0] + to[0]) * Math.PI / 360;
+        const deltaLon = (to[1] - from[1]) * Math.cos(meanLat);
+        const deltaLat = to[0] - from[0];
+        const bearing = Math.atan2(deltaLon, deltaLat) * 180 / Math.PI;
+        emoji.style.transform = `rotate(${bearing - 90}deg)`;
+        emoji.style.transformOrigin = "center center";
+      }
+    }
     mapRef.current.panTo(position, { animate: true, duration: 0.45 });
     // Seguir siempre a la combi: mantenerla centrada y conservar el zoom cercano.
     const currentStopIndex = stopDistances.reduce(
