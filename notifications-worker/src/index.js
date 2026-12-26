@@ -112,88 +112,7 @@ async function deleteDeviceDocument(base, collectionName, documentName, headers)
 }
 
 
-async function runScheduledDepartureAlarms(env) {
-  const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  const projectId = env.FIREBASE_PROJECT_ID;
-  if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) throw new Error("Falta configurar Firebase para las alarmas programadas.");
-  const accessToken = await getGoogleAccessToken(serviceAccount);
-  const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
-  const headers = { Authorization: "Bearer " + accessToken };
-  const devices = await listCollectionDocuments(base, "passengerDevices", headers);
-  const now = new Date();
-  const limaParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(now);
-  const part = name => limaParts.find(item => item.type === name)?.value || "";
-  const today = part("year") + "-" + part("month") + "-" + part("day");
-  const currentMinutes = Number(part("hour")) * 60 + Number(part("minute"));
-  let sent = 0, skipped = 0, failed = 0;
-  for (const device of devices) {
-    const fields = device.fields || {};
-    if (fields.alarmEnabled?.booleanValue !== true) continue;
-    const token = stringField(fields.token);
-    if (!token) { skipped++; continue; }
-    const platform = stringField(fields.platform) || "web";
-    const subscriptions = arrayStringObjects(fields.subscriptions);
-    let changed = false;
-    for (const trip of subscriptions) {
-      if (trip.date !== today || trip.alarmSentAt) continue;
-      const departureMinutes = trip.origin === "Huamachuco" ? 13 * 60 : 3 * 60 + 30;
-      const minutesLeft = departureMinutes - currentMinutes;
-      // La tarea corre cada minuto. El aviso se envía dentro de los 10 minutos previos a la salida.
-      if (minutesLeft <= 0 || minutesLeft > 10) continue;
-      const departureText = trip.origin === "Huamachuco" ? "la una de la tarde" : "las tres y treinta de la madrugada";
-      const minutesText = Math.max(1, minutesLeft);
-      const title = "¡Atención, pasajeros de Transportes Niquin!";
-      const body = "Les recordamos que hoy nuestro servicio sale desde " + trip.origin + " a las " + departureText +
-        ", con destino a " + trip.destination + ". Faltan aproximadamente " + minutesText +
-        " minutos para la salida. Por favor, estén listos a tiempo. ¡Gracias por viajar con Transportes Niquin!";
-      const message = {
-        message: {
-          token,
-          data: { title, body, date: trip.date, origin: trip.origin, destination: trip.destination, noticeType: "departureAlarm" },
-          android: { priority: "HIGH", ttl: "3600s" },
-          ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title, body, tag: "niquin-salida-" + trip.date + "-" + trip.origin, requireInteraction: true } } })
-        }
-      };
-      const response = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
-        method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(message)
-      });
-      const result = await response.json();
-      if (response.ok) {
-        trip.alarmSentAt = now.toISOString();
-        changed = true;
-        sent++;
-      } else if (isUnregisteredToken(result)) {
-        await deleteDeviceDocument(base, "passengerDevices", device.name, headers);
-        failed++;
-        break;
-      } else {
-        failed++;
-      }
-    }
-    if (changed) {
-      const id = String(device.name || "").split("/").pop();
-      const values = subscriptions.map(item => ({ mapValue: { fields: {
-        date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination },
-        ...(item.alarmSentAt ? { alarmSentAt: { timestampValue: item.alarmSentAt } } : {})
-      } } }));
-      const update = await fetch(base + "/passengerDevices/" + encodeURIComponent(id) +
-        "?updateMask.fieldPaths=subscriptions&updateMask.fieldPaths=lastDepartureAlarmAt", {
-        method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ fields: { subscriptions: { arrayValue: { values } }, lastDepartureAlarmAt: { timestampValue: now.toISOString() } } })
-      });
-      if (!update.ok) failed++;
-    }
-  }
-  return { sent, skipped, failed, date: today };
-}
-
 export default {
-  async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runScheduledDepartureAlarms(env));
-  },
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
     if (request.method !== "POST") return new Response(JSON.stringify({ error: "Método no permitido" }), { status: 405, headers: corsHeaders });
@@ -218,7 +137,7 @@ export default {
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const platform = body.platform === "android" ? "android" : "web";
-        const alarmEnabled = body.alarmEnabled === true;
+        const alarmEnabled = false;
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
         if (token.length < 40 || token.length > 4096 || !/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
@@ -268,37 +187,6 @@ export default {
           }
         }
         return new Response(JSON.stringify({ success: true, cleaned, subscriptions: uniqueSubscriptions.length, deviceCount: 1 }), { status: 200, headers: corsHeaders });
-      }
-
-      if (body.action === "sendAlarmTest") {
-        const installationId = typeof body.installationId === "string" ? body.installationId.trim() : "";
-        if (!/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || body.platform !== "web") {
-          return new Response(JSON.stringify({ error: "La prueba está habilitada únicamente para web y PWA." }), { status: 400, headers: corsHeaders });
-        }
-        const deviceId = await stableDeviceId("web|" + installationId);
-        const deviceUrl = base + "/passengerDevices/" + deviceId;
-        const stored = await fetch(deviceUrl, { headers: authHeaders });
-        const device = await stored.json();
-        const fields = device.fields || {};
-        const token = stringField(fields.token);
-        if (!stored.ok || !token || fields.alarmEnabled?.booleanValue !== true || stringField(fields.platform) !== "web") {
-          return new Response(JSON.stringify({ error: "Primero activa y registra las notificaciones de esta PWA." }), { status: 404, headers: corsHeaders });
-        }
-        // Esperar en el servidor: la PWA puede suspenderse sin detener esta programación.
-        await new Promise(resolve => setTimeout(resolve, 30000));
-        const title = "¡ALERTA DE PRUEBA · TRANSPORTES NIQUIN!";
-        const bodyText = "Esta es una prueba de alerta urgente. Comprueba la notificación y la vibración del teléfono.";
-        const message = { message: {
-          token,
-          data: { title, body: bodyText, noticeType: "alarmTest", date: new Date().toISOString().slice(0, 10) },
-          webpush: { headers: { TTL: "60", Urgency: "high" }, notification: { title, body: bodyText, icon: "https://leoniquin.github.io/Transportes-Niquin/niquin-icon.svg", tag: "niquin-alerta-prueba", requireInteraction: true, silent: false, vibrate: [0, 900, 300, 900, 300, 1200] } }
-        } };
-        const sent = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
-          method: "POST", headers: { ...authHeaders, "Content-Type": "application/json" }, body: JSON.stringify(message)
-        });
-        const result = await sent.json();
-        if (!sent.ok) throw new Error("Firebase no pudo enviar la alerta de prueba: " + JSON.stringify(result));
-        return new Response(JSON.stringify({ success: true, sent: true, platform: "web" }), { status: 200, headers: corsHeaders });
       }
 
       if (body.action === "sendStopNotice") {
