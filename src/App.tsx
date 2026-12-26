@@ -1190,7 +1190,7 @@ export default function App() {
       const body = `La salida ${item.origin} → ${item.destination} es a las ${time === "13:00" ? "1:00 p. m." : "3:30 a. m."}. Faltan aproximadamente ${Math.max(1, Math.ceil(minutesLeft))} minutos.`;
       playPassengerAlarmTone();
       if ("Notification" in window && Notification.permission === "granted") {
-        try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey, renotify: true })); } catch {}
+        try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey })); } catch {}
       }
       setAlarmFeedback(body);
     });
