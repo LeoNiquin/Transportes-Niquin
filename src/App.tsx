@@ -1186,11 +1186,13 @@ export default function App() {
       if (minutesLeft <= 0 || minutesLeft > 15) return;
       const alarmKey = `niquin-departure-alarm-${item.date}-${item.origin}-${item.destination}`;
       try { if (localStorage.getItem(alarmKey) === "played") return; localStorage.setItem(alarmKey, "played"); } catch {}
-      const title = "¡Tu viaje está por comenzar!";
-      const body = `La salida ${item.origin} → ${item.destination} es a las ${time === "13:00" ? "1:00 p. m." : "3:30 a. m."}. Faltan aproximadamente ${Math.max(1, Math.ceil(minutesLeft))} minutos.`;
+      const title = "¡Atención, pasajeros de Transportes Niquin!";
+      const minutesText = Math.max(1, Math.ceil(minutesLeft));
+      const departureText = time === "13:00" ? "la una de la tarde" : "las tres y treinta de la madrugada";
+      const body = `Les recordamos que ${item.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" }) ? "hoy" : "el día de su viaje"} nuestro servicio sale desde ${item.origin} a las ${departureText}, con destino a ${item.destination}. Faltan aproximadamente ${minutesText} minutos para la salida. Por favor, estén listos a tiempo. ¡Gracias por viajar con Transportes Niquin!`;
       playPassengerAlarmTone();
-      // Reutiliza la misma voz y configuración de los avisos de viaje.
-      speakPassengerNotice(title + ". " + body);
+      // Aviso oficial con la misma voz femenina y configuración de los avisos de viaje.
+      speakPassengerNotice(title + " " + body);
       if ("Notification" in window && Notification.permission === "granted") {
         try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey })); } catch {}
       }
