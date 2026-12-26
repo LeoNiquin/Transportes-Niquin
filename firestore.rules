@@ -36,6 +36,12 @@ service cloud.firestore {
       && request.resource.data.groupSize is int;
     }
 
+    // Configuración de horarios de reservas: lectura pública y edición solo del administrador.
+    match /appSettings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
     match /fares/{fareId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
