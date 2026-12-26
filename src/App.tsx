@@ -297,53 +297,71 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
   const mapRef = useRef<any>(null);
   const routeRef = useRef<number[][]>([]);
   const combiMarkerRef = useRef<any>(null);
-  const currentPlaceRef = useRef<HTMLSpanElement | null>(null);
   const stopMarkersRef = useRef<any[]>([]);
   const routeMetricsRef = useRef<{ lengths: number[]; total: number; stopDistances: number[] } | null>(null);
   const currentStopIndexRef = useRef(-1);
-  const [mapStatus, setMapStatus] = useState("Cargando mapa satelital 3D…");
+  const [mapStatus, setMapStatus] = useState("Cargando Google Maps satelital…");
   const [routeReady, setRouteReady] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
     let map: any = null;
-    const apiKey = "teWQh3PgbM2oPDlWrA0w";
+    const apiKey = "AIzaSyDMENPr1kLyYYx6_iZ3dcsIt7MvKV65TkY";
+    const loadGoogleMaps = () => new Promise<any>((resolve, reject) => {
+      const existing = (window as any).google?.maps;
+      if (existing) return resolve(existing);
+      const prior = document.querySelector<HTMLScriptElement>("script[data-niquin-google-maps]");
+      if (prior) {
+        const started = Date.now();
+        const poll = window.setInterval(() => {
+          const maps = (window as any).google?.maps;
+          if (maps) { window.clearInterval(poll); resolve(maps); }
+          else if (Date.now() - started > 20000) { window.clearInterval(poll); reject(new Error("Google Maps no respondió. Comprueba que la clave y la API estén habilitadas.")); }
+        }, 150);
+        return;
+      }
+      const script = document.createElement("script");
+      script.dataset.niquinGoogleMaps = "true";
+      script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(apiKey) + "&v=weekly";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        const maps = (window as any).google?.maps;
+        if (maps) resolve(maps);
+        else reject(new Error("Google Maps se descargó, pero no pudo inicializarse."));
+      };
+      script.onerror = () => reject(new Error("No se pudo cargar Google Maps. Revisa la clave y la conexión."));
+      document.head.appendChild(script);
+    });
+
     const start = async () => {
       try {
-        if (!document.querySelector("link[data-niquin-maptiler]")) {
-          const link = document.createElement("link"); link.rel = "stylesheet";
-          link.href = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css";
-          link.dataset.niquinMaptiler = "true"; document.head.appendChild(link);
-        }
-        const sdkScriptUrl = "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.umd.min.js";
-        let sdk = (window as any).maptilersdk;
-        if (!sdk) {
-          let script = document.querySelector<HTMLScriptElement>("script[data-niquin-maptiler]");
-          if (!script) {
-            script = document.createElement("script");
-            script.src = sdkScriptUrl;
-            script.async = true;
-            script.dataset.niquinMaptiler = "true";
-            document.head.appendChild(script);
-          }
-          await new Promise<void>((resolve, reject) => {
-            if ((window as any).maptilersdk) return resolve();
-            script!.addEventListener("load", () => resolve(), { once: true });
-            script!.addEventListener("error", () => reject(new Error("No se pudo descargar el motor del mapa 3D.")), { once: true });
-          });
-          sdk = (window as any).maptilersdk;
-        }
-        if (cancelled || !mapElement.current || !sdk) return;
-        sdk.config.apiKey = apiKey;
-        map = new sdk.Map({ container: mapElement.current, style: sdk.MapStyle.HYBRID,
-          center: [-77.8793516, -7.9671939], zoom: 14.2, pitch: 62, bearing: 0,
-          maxPitch: 72, minZoom: 11, maxZoom: 19, terrain: true, terrainExaggeration: 1.18,
-          attributionControl: true, interactive: false, renderWorldCopies: false });
+        const googleMaps = await loadGoogleMaps();
+        if (cancelled || !mapElement.current) return;
+        const startPoint = { lat: -7.9671939, lng: -77.8793516 };
+        map = new googleMaps.Map(mapElement.current, {
+          center: startPoint,
+          zoom: 15,
+          mapTypeId: googleMaps.MapTypeId.SATELLITE,
+          tilt: 45,
+          heading: 0,
+          streetViewControl: false,
+          mapTypeControl: false,
+          fullscreenControl: false,
+          zoomControl: false,
+          clickableIcons: false,
+          gestureHandling: "none",
+          keyboardShortcuts: false,
+          rotateControl: false,
+          scaleControl: false
+        });
         mapRef.current = map;
         await new Promise<void>((resolve, reject) => {
-          const timeout = window.setTimeout(() => reject(new Error("El mapa tardó demasiado en cargar. Revisa la conexión.")), 25000);
-          map.once("load", () => { window.clearTimeout(timeout); resolve(); });
+          const timeout = window.setTimeout(() => reject(new Error("Google Maps tardó demasiado en cargar.")), 20000);
+          googleMaps.event.addListenerOnce(map, "tilesloaded", () => { window.clearTimeout(timeout); resolve(); });
         });
         if (cancelled) return;
+
         const stops = [
           { name: "Transportes Niquin · Turushmalca", lat: -7.9671939, lon: -77.8793516 },
           { name: "Llanten", lat: -7.95073, lon: -77.87466 },
@@ -353,30 +371,58 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           { name: "ODEMA", lat: -7.814942, lon: -78.038060 }
         ];
         const coords = stops.map(stop => stop.lon + "," + stop.lat).join(";");
-        let geometry: number[][];
-        try {
-          const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=full&geometries=geojson&steps=false");
-          if (!response.ok) throw new Error("No se pudo obtener la carretera para el recorrido");
-          const data = await response.json();
-          geometry = data?.routes?.[0]?.geometry?.coordinates;
-          if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido");
-        } catch (routeError) {
-          if (!cancelled) setMapStatus("");
-          return;
-        }
+        const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=full&geometries=geojson&steps=false");
+        if (!response.ok) throw new Error("No se pudo obtener la carretera del recorrido.");
+        const data = await response.json();
+        const geometry: number[][] = data?.routes?.[0]?.geometry?.coordinates;
+        if (!geometry || geometry.length < 2) throw new Error("No se encontró una carretera válida para el recorrido.");
         if (cancelled) return;
-        map.addSource("niquin-route", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: geometry } } });
-        map.addLayer({ id: "niquin-route-shadow", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#071a2c", "line-width": 9, "line-opacity": 0.72 } });
-        map.addLayer({ id: "niquin-route-casing", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.96 } });
-        map.addLayer({ id: "niquin-route-line", type: "line", source: "niquin-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1685ff", "line-width": 3.2, "line-opacity": 1 } });
-        stopMarkersRef.current = stops.map((stop, index) => {
-          const element = document.createElement("div"); element.className = "niquin-3d-stop"; element.textContent = stop.name.toUpperCase();
-          const marker = new sdk.Marker({ element, anchor: "bottom" }).setLngLat([stop.lon, stop.lat]).addTo(map);
-          return { marker, index, name: stop.name, element };
+
+        const path = geometry.map(point => ({ lat: point[1], lng: point[0] }));
+        new googleMaps.Polyline({
+          path,
+          geodesic: true,
+          strokeColor: "#071a2c",
+          strokeOpacity: 0.78,
+          strokeWeight: 8,
+          map
         });
-        const combiElement = document.createElement("div"); combiElement.className = "niquin-3d-combi"; combiElement.innerHTML = '<span aria-hidden="true">🚐</span>';
-        combiMarkerRef.current = new sdk.Marker({ element: combiElement, anchor: "center" }).setLngLat(geometry[0]).addTo(map);
-        routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
+        new googleMaps.Polyline({
+          path,
+          geodesic: true,
+          strokeColor: "#1685ff",
+          strokeOpacity: 1,
+          strokeWeight: 4,
+          map
+        });
+
+        stopMarkersRef.current = stops.map((stop, index) => {
+          const marker = new googleMaps.Marker({
+            position: { lat: stop.lat, lng: stop.lon },
+            map,
+            title: stop.name,
+            label: { text: stop.name.toUpperCase(), color: "#ffffff", fontSize: "10px", fontWeight: "800" },
+            icon: {
+              path: googleMaps.SymbolPath.CIRCLE,
+              scale: index === 5 ? 7 : 5,
+              fillColor: index === 5 ? "#f59e0b" : "#087bdb",
+              fillOpacity: 1,
+              strokeColor: "#ffffff",
+              strokeWeight: 2
+            },
+            zIndex: 10 + index
+          });
+          return { marker, index, name: stop.name };
+        });
+        combiMarkerRef.current = new googleMaps.Marker({
+          position: path[0],
+          map,
+          title: "Combi Transportes Niquin",
+          label: { text: "🚐", fontSize: "25px" },
+          zIndex: 1000
+        });
+
+        routeRef.current = geometry.map(point => [point[1], point[0]]);
         const distance = (a: number[], b: number[]) => {
           const rad = (v: number) => v * Math.PI / 180;
           const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
@@ -388,37 +434,73 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const stopCoordinates = [[-7.9671939,-77.8793516],[-7.95073,-77.87466],[-7.933528,-77.866879],[-7.92579,-77.8837],[-7.91028,-77.9083],[-7.814942,-78.038060]];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
-          routeRef.current.forEach((point, pointIndex) => { const d = distance(point, stop); if (d < nearestDistance) { nearestDistance = d; nearest = lengths[pointIndex]; } });
+          routeRef.current.forEach((point, pointIndex) => {
+            const d = distance(point, stop);
+            if (d < nearestDistance) { nearestDistance = d; nearest = lengths[pointIndex]; }
+          });
           return nearest;
         });
         routeMetricsRef.current = { lengths, total: lengths[lengths.length - 1], stopDistances };
         currentStopIndexRef.current = -1;
-        map.easeTo({ center: geometry[0], zoom: 15.2, pitch: 62, duration: 900 });
-        setRouteReady(true); setMapStatus("");
-      } catch (error) { if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar el mapa satelital 3D."); }
+        map.setCenter(path[0]);
+        map.setZoom(15);
+        map.setTilt(45);
+        setRouteReady(true);
+        setMapStatus("");
+      } catch (error) {
+        if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar Google Maps.");
+      }
     };
     void start();
-    return () => { cancelled = true; if (map) map.remove(); mapRef.current = null; routeRef.current = []; routeMetricsRef.current = null; currentStopIndexRef.current = -1; combiMarkerRef.current = null; stopMarkersRef.current = []; };
+    return () => {
+      cancelled = true;
+      if (map && (window as any).google?.maps) (window as any).google.maps.event.clearInstanceListeners(map);
+      if (combiMarkerRef.current) combiMarkerRef.current.setMap(null);
+      stopMarkersRef.current.forEach((entry: any) => entry.marker?.setMap(null));
+      mapRef.current = null;
+      routeRef.current = [];
+      routeMetricsRef.current = null;
+      currentStopIndexRef.current = -1;
+      combiMarkerRef.current = null;
+      stopMarkersRef.current = [];
+    };
   }, []);
+
   useEffect(() => {
     const route = routeRef.current, metrics = routeMetricsRef.current;
     if (!mapRef.current || route.length < 2 || !combiMarkerRef.current || !metrics) return;
     const { lengths, total, stopDistances } = metrics;
     const target = total * Math.max(0, Math.min(100, progress)) / 100;
     let low = 1, high = lengths.length - 1;
-    while (low < high) { const middle = (low + high) >> 1; if (lengths[middle] < target) low = middle + 1; else high = middle; }
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (lengths[middle] < target) low = middle + 1;
+      else high = middle;
+    }
     const segment = low, startDistance = lengths[segment - 1], segmentLength = lengths[segment] - startDistance;
     const ratio = segmentLength ? (target - startDistance) / segmentLength : 0;
-    const position = [route[segment - 1][0] + (route[segment][0] - route[segment - 1][0]) * ratio, route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio];
-    combiMarkerRef.current.setLngLat([position[1], position[0]]);
-    mapRef.current.easeTo({ center: [position[1], position[0]], duration: 650, essential: true });
-    const currentStopIndex = stopDistances.reduce((best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best, 0);
-    const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "ODEMA"];
-    if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
-    if (currentStopIndexRef.current !== currentStopIndex) { currentStopIndexRef.current = currentStopIndex; stopMarkersRef.current.forEach((entry: any, index: number) => entry.element.classList.toggle("is-current", index === currentStopIndex)); }
-    combiMarkerRef.current.getElement().classList.toggle("is-returning", returning);
+    const position = [
+      route[segment - 1][0] + (route[segment][0] - route[segment - 1][0]) * ratio,
+      route[segment - 1][1] + (route[segment][1] - route[segment - 1][1]) * ratio
+    ];
+    const latLng = { lat: position[0], lng: position[1] };
+    combiMarkerRef.current.setPosition(latLng);
+    mapRef.current.panTo(latLng);
+    const currentStopIndex = stopDistances.reduce((best, value, index) =>
+      Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best, 0);
+    if (currentStopIndexRef.current !== currentStopIndex) {
+      currentStopIndexRef.current = currentStopIndex;
+      stopMarkersRef.current.forEach((entry: any, index: number) => {
+        entry.marker.setOpacity(index === currentStopIndex ? 1 : 0.72);
+      });
+    }
+    combiMarkerRef.current.setLabel({ text: returning ? "🚐" : "🚐", fontSize: "25px" });
   }, [progress, returning, routeReady]);
-  return <div className="route-real-map-wrap"><div ref={mapElement} className="route-real-map route-map-3d" role="img" aria-label="Mapa satelital 3D de Transportes Niquin desde Turushmalca hasta ODEMA" />{mapStatus && <div className="route-map-status">{mapStatus}</div>}</div>;
+
+  return <div className="route-real-map-wrap">
+    <div ref={mapElement} className="route-real-map route-map-3d" role="img" aria-label="Mapa satelital de Google Maps de Transportes Niquin desde Turushmalca hasta ODEMA" />
+    {mapStatus && <div className="route-map-status">{mapStatus}</div>}
+  </div>;
 }
 export default function App() {
   // Rota el montaje de color una sola vez por apertura, sin cambiarlo durante una reserva.
