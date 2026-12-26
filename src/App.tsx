@@ -1780,13 +1780,22 @@ export default function App() {
   }
 
 
+  // Crear un índice una sola vez por actualización de Firestore.
+  // Antes, cada asiento recorría toda la colección de reservas repetidamente.
+  const seatLocksIndex = useMemo(() => {
+    const index = new Map<string, any>();
+    Object.values(seatLocks).forEach((lock: any) => {
+      if (!lock || typeof lock.date !== "string" || !Number.isFinite(Number(lock.seat))) return;
+      if (typeof lock.origin !== "string" || typeof lock.destination !== "string") return;
+      const key = `${lock.date}|${journeyDirection(lock.origin, lock.destination)}|${Number(lock.seat)}`;
+      if (!index.has(key)) index.set(key, lock);
+    });
+    return index;
+  }, [seatLocks]);
+
   const findJourneySeatLock = (seat: number, tripDate: string, tripOrigin: string, tripDestination: string) => {
-    const wantedDirection = journeyDirection(tripOrigin, tripDestination);
-    return Object.entries(seatLocks).find(([, lock]: [string, any]) =>
-      lock.date === tripDate && Number(lock.seat) === seat &&
-      typeof lock.origin === "string" && typeof lock.destination === "string" &&
-      journeyDirection(lock.origin, lock.destination) === wantedDirection
-    )?.[1];
+    const key = `${tripDate}|${journeyDirection(tripOrigin, tripDestination)}|${seat}`;
+    return seatLocksIndex.get(key);
   };
 
   const handleSeatSelection = (seatNumber: number, isBlocked: boolean) => {
