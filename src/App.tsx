@@ -577,7 +577,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Desde allí usamos los nodos reales de OSM para dibujar Ejército y luego
         // seguir de frente por Garcilaso; así OSRM no puede desviarla por Ramiro Prialé.
         const armyStart = nodesById.get(armyStartId);
-        const approachStops = [...stops.slice(0, -1), { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
+        // Llanten, Mullate y San Juan son referencias junto a la carretera, no desvíos ni destinos de navegación.\n        // Por eso el trazado vial solo fuerza el origen, Sarín y el ingreso a Huamachuco.\n        const approachStops = [stops[0], stops[4], { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
         const coords = approachStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         let data: any = null;
         let routeError: unknown = null;
