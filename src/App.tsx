@@ -644,14 +644,12 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           }),
           [odema.lat, odema.lon]
         ];
-        const arrivalBounds = L.latLngBounds(arrivalFocus);
-        map.fitBounds(arrivalBounds, { paddingTopLeft: [22, 38], paddingBottomRight: [22, 22], maxZoom: 17 });
-        // Recalcular el tamaño real del contenedor tras cargar el mapa para centrarlo correctamente en móviles.
+        // Centrar la cámara en el inicio real de la ruta. No usar fitBounds ni límites
+        // artificiales: impedían que panTo mantuviera la combi centrada durante el trayecto.
         map.invalidateSize({ pan: false });
-        map.fitBounds(arrivalBounds, { paddingTopLeft: [22, 38], paddingBottomRight: [22, 22], maxZoom: 17 });
-        // Permitir zoom y desplazamiento horizontal, pero mantener fija la latitud del encuadre.
-        const fixedMapLatitude = map.getCenter().lat;
-        map.setMaxBounds(L.latLngBounds([fixedMapLatitude - 0.00005, -180], [fixedMapLatitude + 0.00005, 180]));
+        map.setView(latLngs[0], 15, { animate: false });
+        map.setMinZoom(15);
+        map.setMaxZoom(15);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
