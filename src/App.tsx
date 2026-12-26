@@ -1234,8 +1234,10 @@ export default function App() {
     try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
     setDepartureAlarmEnabled(true);
     setAlarmFeedback("Registrando este teléfono para recibir la notificación automática 15 minutos antes...");
-    try { await enablePassengerPush(true); }
-    catch { setAlarmFeedback("La alarma local quedó activada, pero no se pudo registrar la notificación en segundo plano. Revisa tu conexión e inténtalo de nuevo."); }
+    const registered = await enablePassengerPush(true);
+    setAlarmFeedback(registered
+      ? "¡Alarma activada! Este teléfono recibirá una notificación 15 minutos antes, incluso bloqueado, si tiene internet y permite notificaciones."
+      : "No se pudo registrar la notificación en segundo plano. Confirma tu reserva, permite las notificaciones e inténtalo nuevamente.");
   }
 
 
@@ -1557,7 +1559,7 @@ export default function App() {
     const tripDate = confirmedTrip?.date || bookingDate;
     if (!passengerPhone || !tripDate || !confirmedTrip) {
       setPassengerPushStatus("Primero confirma tu reserva para activar los avisos de ese viaje.");
-      return;
+      return false;
     }
     const nativePassenger = Capacitor.isNativePlatform() && import.meta.env.VITE_NATIVE_PASSENGER_APP === "true";
     if (!nativePassenger && (!("Notification" in window) || !("serviceWorker" in navigator))) {
@@ -1631,9 +1633,11 @@ export default function App() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "No se pudo guardar tu registro de avisos.");
-      setPassengerPushStatus("¡Avisos activados! Te notificaremos sobre tu recorrido.");
+      setPassengerPushStatus(forDepartureAlarm ? "¡Alarma de salida registrada en este teléfono!" : "¡Avisos activados! Te notificaremos sobre tu recorrido.");
+      return true;
     } catch (error) {
       setPassengerPushStatus(error instanceof Error ? error.message : "No se pudieron activar los avisos.");
+      return false;
     } finally {
       setPassengerPushSaving(false);
     }
@@ -2683,7 +2687,7 @@ export default function App() {
           <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
           <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar."); setAlarmFeedback("Prueba de alarma: comprueba el timbre y el aviso de voz."); }}>🔔 Probar alarma</button>
         </div>
-        {departureAlarmEnabled && <button type="button" onClick={() => { setDepartureAlarmEnabled(false); setAlarmFeedback("Alarma desactivada."); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
+        {departureAlarmEnabled && <button type="button" onClick={async () => { setDepartureAlarmEnabled(false); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} const disabled = await enablePassengerPush(false); setAlarmFeedback(disabled ? "Alarma desactivada para este teléfono." : "Alarma desactivada en esta página. El servidor actualizará el registro cuando vuelvas a conectarte y confirmes tu reserva."); }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
         {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
       </section>}
       <section className="hero">
