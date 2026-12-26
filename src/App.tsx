@@ -566,11 +566,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
             const node = nodesById.get(id);
             return [node.lon, node.lat];
           }),
-          // El acceso a Garcilaso se dibuja siguiendo exclusivamente nodos de calles existentes.
-          ...armyPathIds.slice(1).map((id: number) => {
-            const node = nodesById.get(id);
-            return [node.lon, node.lat];
-          }),
           ...garcilasoPathIds.slice(1).map((id: number) => {
             const node = nodesById.get(id);
             return [node.lon, node.lat];
