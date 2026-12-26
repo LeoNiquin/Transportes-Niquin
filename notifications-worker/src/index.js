@@ -141,8 +141,8 @@ async function runScheduledDepartureAlarms(env) {
       if (trip.date !== today || trip.alarmSentAt) continue;
       const departureMinutes = trip.origin === "Huamachuco" ? 13 * 60 : 3 * 60 + 30;
       const minutesLeft = departureMinutes - currentMinutes;
-      // La tarea corre cada minuto. La ventana evita perder el aviso por pequeños retrasos del cron.
-      if (minutesLeft <= 0 || minutesLeft > 15) continue;
+      // La tarea corre cada minuto. El aviso se envía dentro de los 10 minutos previos a la salida.
+      if (minutesLeft <= 0 || minutesLeft > 10) continue;
       const departureText = trip.origin === "Huamachuco" ? "la una de la tarde" : "las tres y treinta de la madrugada";
       const minutesText = Math.max(1, minutesLeft);
       const title = "¡Atención, pasajeros de Transportes Niquin!";
