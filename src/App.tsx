@@ -1802,20 +1802,19 @@ export default function App() {
     if (isBlocked) return;
     const alreadySelected = selectedSeats.includes(seatNumber);
     if (alreadySelected) {
-      // Tocar nuevamente el mismo asiento lo desmarca y permite elegir otro.
-      setSelectedSeats([]);
-      setBookingStep("seats");
+      // Quitar únicamente este asiento; conservar los demás de la reserva familiar.
+      setSelectedSeats(current => current.filter(seat => seat !== seatNumber));
       setBookingMessage("");
       playUiTapSound("tap");
-      void speakPassengerNotice(`Asiento número ${seatNumber.toString().padStart(2, "0")} liberado.`);
+      void speakPassengerNotice(`Asiento número ${seatNumber.toString().padStart(2, "0")} quitado de la selección.`);
       return;
     }
-    // Solo se permite un asiento por reserva: elegir otro reemplaza el anterior.
-    setSelectedSeats([seatNumber]);
+    // Permitir acumular varios asientos para una sola reserva familiar.
+    setSelectedSeats(current => [...current, seatNumber].sort((a, b) => a - b));
     setBookingMessage("");
     setBookingStep("details");
     playUiTapSound("seat");
-    void speakPassengerNotice(`¡Excelente elección! Asiento ${seatNumber.toString().padStart(2, "0")} seleccionado. Completa tus datos para continuar. ¡Gracias por elegirnos!`);
+    void speakPassengerNotice(`¡Excelente elección! Asiento ${seatNumber.toString().padStart(2, "0")} agregado a tu selección familiar. Puedes agregar más asientos antes de confirmar.`);
   };
 
   const renderSeat = (n: number, position: string) => {
