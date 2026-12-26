@@ -1195,12 +1195,13 @@ export default function App() {
     return onSnapshot(collection(db, "seatLocks"), { includeMetadataChanges: true }, snapshot => {
       const next: Record<string, any> = {};
       snapshot.docs.forEach(item => { next[item.id] = item.data(); });
-      setSeatLocks(current => {
-        if (snapshot.metadata.fromCache && snapshot.empty && Object.keys(current).length > 0) return current;
+      // Nunca reemplazar la última disponibilidad guardada por una lectura local/cache
+      // que puede estar vacía o incompleta. Solo la respuesta del servidor es autoritativa.
+      if (!snapshot.metadata.fromCache) {
+        setSeatLocks(next);
         try { localStorage.setItem("niquin-seat-locks-cache-v1", JSON.stringify(next)); } catch {}
-        return next;
-      });
-      if (!snapshot.metadata.fromCache) setSeatLocksReady(true);
+        setSeatLocksReady(true);
+      }
     }, error => {
       console.error("No se pudo sincronizar la disponibilidad de asientos:", error);
       setBookingMessage("Conexión inestable. Mostramos la última disponibilidad guardada y seguiremos actualizando los asientos.");
