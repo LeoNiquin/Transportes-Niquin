@@ -3316,3 +3316,23 @@ body[data-palette] .passenger-app .route-map-live-place *{
   max-width: none !important;
   overflow: visible !important;
 }
+
+/* Créditos cartográficos discretos: fuera del área visual de la combi. */
+.route-real-map-wrap .leaflet-control-attribution {
+  position: absolute !important;
+  right: 3px !important;
+  bottom: 2px !important;
+  left: auto !important;
+  margin: 0 !important;
+  padding: 1px 4px !important;
+  border-radius: 4px !important;
+  background: #ffffffa8 !important;
+  color: #405064 !important;
+  font-size: 7px !important;
+  line-height: 1.2 !important;
+  opacity: .72 !important;
+  box-shadow: none !important;
+}
+.route-real-map-wrap .leaflet-control-attribution a {
+  color: #405064 !important;
+}
