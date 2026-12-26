@@ -61,7 +61,7 @@ function normalizePhone(value) {
 function arrayStringObjects(value) {
   return (value?.arrayValue?.values || []).map(item => {
     const fields = item?.mapValue?.fields || {};
-    return { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination) };
+    return { date: stringField(fields.date), origin: stringField(fields.origin), destination: stringField(fields.destination), alarmSentAt: fields.alarmSentAt?.timestampValue || "" };
   }).filter(item => item.date && item.origin && item.destination);
 }
 
@@ -111,7 +111,89 @@ async function deleteDeviceDocument(base, collectionName, documentName, headers)
   return response.ok || response.status === 404;
 }
 
+
+async function runScheduledDepartureAlarms(env) {
+  const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const projectId = env.FIREBASE_PROJECT_ID;
+  if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) throw new Error("Falta configurar Firebase para las alarmas programadas.");
+  const accessToken = await getGoogleAccessToken(serviceAccount);
+  const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
+  const headers = { Authorization: "Bearer " + accessToken };
+  const devices = await listCollectionDocuments(base, "passengerDevices", headers);
+  const now = new Date();
+  const limaParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(now);
+  const part = name => limaParts.find(item => item.type === name)?.value || "";
+  const today = part("year") + "-" + part("month") + "-" + part("day");
+  const currentMinutes = Number(part("hour")) * 60 + Number(part("minute"));
+  let sent = 0, skipped = 0, failed = 0;
+  for (const device of devices) {
+    const fields = device.fields || {};
+    if (fields.alarmEnabled?.booleanValue !== true) continue;
+    const token = stringField(fields.token);
+    if (!token) { skipped++; continue; }
+    const platform = stringField(fields.platform) || "web";
+    const subscriptions = arrayStringObjects(fields.subscriptions);
+    let changed = false;
+    for (const trip of subscriptions) {
+      if (trip.date !== today || trip.alarmSentAt) continue;
+      const departureMinutes = trip.origin === "Huamachuco" ? 13 * 60 : 3 * 60 + 30;
+      const minutesLeft = departureMinutes - currentMinutes;
+      // La tarea corre cada minuto. La ventana evita perder el aviso por pequeños retrasos del cron.
+      if (minutesLeft <= 0 || minutesLeft > 15) continue;
+      const departureText = trip.origin === "Huamachuco" ? "la una de la tarde" : "las tres y treinta de la madrugada";
+      const minutesText = Math.max(1, minutesLeft);
+      const title = "¡Atención, pasajeros de Transportes Niquin!";
+      const body = "Les recordamos que hoy nuestro servicio sale desde " + trip.origin + " a las " + departureText +
+        ", con destino a " + trip.destination + ". Faltan aproximadamente " + minutesText +
+        " minutos para la salida. Por favor, estén listos a tiempo. ¡Gracias por viajar con Transportes Niquin!";
+      const message = {
+        message: {
+          token,
+          data: { title, body, date: trip.date, origin: trip.origin, destination: trip.destination, noticeType: "departureAlarm" },
+          android: { priority: "HIGH", ttl: "3600s", notification: { title, body, sound: "default", channelId: "transportes-niquin" } },
+          ...(platform === "android" ? {} : { webpush: { headers: { TTL: "3600", Urgency: "high" }, notification: { title, body, tag: "niquin-salida-" + trip.date + "-" + trip.origin, requireInteraction: true } } })
+        }
+      };
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
+        method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(message)
+      });
+      const result = await response.json();
+      if (response.ok) {
+        trip.alarmSentAt = now.toISOString();
+        changed = true;
+        sent++;
+      } else if (isUnregisteredToken(result)) {
+        await deleteDeviceDocument(base, "passengerDevices", device.name, headers);
+        failed++;
+        break;
+      } else {
+        failed++;
+      }
+    }
+    if (changed) {
+      const id = String(device.name || "").split("/").pop();
+      const values = subscriptions.map(item => ({ mapValue: { fields: {
+        date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination },
+        ...(item.alarmSentAt ? { alarmSentAt: { timestampValue: item.alarmSentAt } } : {})
+      } } }));
+      const update = await fetch(base + "/passengerDevices/" + encodeURIComponent(id) +
+        "?updateMask.fieldPaths=subscriptions&updateMask.fieldPaths=lastDepartureAlarmAt", {
+        method: "PATCH", headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: { subscriptions: { arrayValue: { values } }, lastDepartureAlarmAt: { timestampValue: now.toISOString() } } })
+      });
+      if (!update.ok) failed++;
+    }
+  }
+  return { sent, skipped, failed, date: today };
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduledDepartureAlarms(env));
+  },
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
     if (request.method !== "POST") return new Response(JSON.stringify({ error: "Método no permitido" }), { status: 405, headers: corsHeaders });
@@ -136,6 +218,7 @@ export default {
         const destination = typeof body.destination === "string" ? body.destination : "";
         const date = typeof body.date === "string" ? body.date : "";
         const platform = body.platform === "android" ? "android" : "web";
+        const alarmEnabled = body.alarmEnabled === true;
         const validStops = ["Turushmalca","Llanten","Mullate","San Juan","Huamachuco"];
         if (token.length < 40 || token.length > 4096 || !/^[A-Za-z0-9_-]{16,128}$/.test(installationId) || phone.length < 9 || phone.length > 15 || !validStops.includes(origin) || !validStops.includes(destination) || origin === destination || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
           return new Response(JSON.stringify({ error: "Datos de registro de avisos no válidos." }), { status: 400, headers: corsHeaders });
@@ -165,13 +248,14 @@ export default {
         const deviceFields = {
           token: { stringValue: token }, installationId: { stringValue: installationId }, phone: { stringValue: phone },
           origin: { stringValue: origin }, destination: { stringValue: destination },
-          date: { stringValue: date }, platform: { stringValue: platform },
+          date: { stringValue: date }, platform: { stringValue: platform }, alarmEnabled: { booleanValue: alarmEnabled },
           updatedAt: { timestampValue: new Date().toISOString() },
           subscriptions: { arrayValue: { values: uniqueSubscriptions.map(item => ({ mapValue: { fields: {
-            date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination }
+            date: { stringValue: item.date }, origin: { stringValue: item.origin }, destination: { stringValue: item.destination },
+            ...(item.alarmSentAt ? { alarmSentAt: { timestampValue: item.alarmSentAt } } : {})
           } } })) } }
         };
-        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=installationId&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
+        const save = await fetch(canonicalName + "?updateMask.fieldPaths=token&updateMask.fieldPaths=installationId&updateMask.fieldPaths=phone&updateMask.fieldPaths=origin&updateMask.fieldPaths=destination&updateMask.fieldPaths=date&updateMask.fieldPaths=platform&updateMask.fieldPaths=alarmEnabled&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=subscriptions", {
           method: "PATCH", headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ fields: deviceFields })
         });
