@@ -504,15 +504,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // extremo más cercano a Sarín (que puede quedar fuera del tramo urbano deseado).
         // Así OSRM lleva la combi desde Sarín hasta Huamachuco y la llegada continúa
         // por Ejército para enlazar con Garcilaso.
-        const armyStartId = [...armyNodeIds].sort((a, b) => {
-          const distanceToGarcilaso = (id: number) => {
-            const point = nodesById.get(id);
-            return Math.min(...[...garcilasoNodeIds].map(garcilasoId =>
-              meters(point, nodesById.get(garcilasoId))
-            ));
-          };
-          return distanceToGarcilaso(a) - distanceToGarcilaso(b);
-        })[0];
+        const armyStartId = [...armyNodeIds].sort((a, b) =>
+          meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
+        )[0];
         const odemaNodeId = [...garcilasoNodeIds].sort((a, b) =>
           meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
         )[0];
