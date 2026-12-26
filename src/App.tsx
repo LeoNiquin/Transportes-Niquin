@@ -709,7 +709,16 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         setRouteReady(true);
         setMapStatus("");
       } catch (error) {
-        if (!cancelled) setMapStatus(error instanceof Error ? error.message : "No se pudo cargar la ruta real. Revisa tu conexión.");
+        if (!cancelled) {
+          // Si Leaflet ya creó el mapa y el marcador, un fallo de Overpass/OSRM
+          // no debe cubrir el mapa ni hacer parecer que la combi no existe.
+          if (mapRef.current && combiMarkerRef.current) {
+            console.warn("Mapa visible; trazado vial temporalmente no disponible:", error);
+            setMapStatus("");
+          } else {
+            setMapStatus(error instanceof Error ? error.message : "No se pudo cargar el mapa. Revisa tu conexión.");
+          }
+        }
       }
     };
     void start();
