@@ -498,7 +498,6 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const armyNodeIds = new Set(armyGraph.keys());
         const garcilasoNodeIds = new Set(garcilasoGraph.keys());
         const odema = stops[stops.length - 1];
-        const sarin = stops[stops.length - 2];
         // La avenida del Ejército está dentro de Huamachuco. El punto de entrada
         // debe ser el extremo de esa avenida más próximo a Garcilaso/ODEMA, no el
         // extremo más cercano a Sarín (que puede quedar fuera del tramo urbano deseado).
