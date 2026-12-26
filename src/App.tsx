@@ -339,7 +339,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       try {
         const L = await loadLeaflet();
         if (cancelled || !mapElement.current) return;
-        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5 });
+        map = L.map(mapElement.current, { zoomControl: false, attributionControl: true, dragging: true, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true, boxZoom: false, keyboard: true, tap: false, zoomSnap: 0.5 });
         map.setView([-7.89, -77.96], 10);
         // Mapa satelital híbrido original: fotografía y nombres de calles.
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
@@ -365,7 +365,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // Trazado de llegada basado en la topología real de OpenStreetMap:
         // localizar el cruce compartido Ejército/Garcilaso y recorrer ambas avenidas
         // por sus nodos consecutivos. Así no se elige una calle paralela por cercanía.
-        const streetQuery = '[out:json][timeout:25];(way["highway"]["name"~"Ej[eé]rcito",i](-7.84,-78.07,-7.78,-78.00);way["highway"]["name"~"Garcilaso",i](-7.84,-78.07,-7.78,-78.00););out body;>;out skel qt;';
+        const streetQuery = '[out:json][timeout:35];way["highway"](-7.84,-78.07,-7.78,-78.00);out body;>;out skel qt;';
         let streetData: any = null;
         let streetError: unknown = null;
         for (const endpoint of [
@@ -578,7 +578,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         L.polyline(latLngs, { color: "#071a2c", weight: 8, opacity: 0.62, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#ffffff", weight: 5, opacity: 0.94, lineCap: "round", lineJoin: "round" }).addTo(map);
         L.polyline(latLngs, { color: "#1685ff", weight: 2.8, opacity: 0.98, lineCap: "round", lineJoin: "round" }).addTo(map);
-        map.setView(latLngs[0], 17);
+        map.setView(latLngs[0], 14.5);
 
         stopMarkersRef.current = stops.map((stop, index) => {
           const marker = L.circleMarker([stop.lat, stop.lon], {
@@ -591,7 +591,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           });
           return { marker, index, name: stop.name };
         });
-        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [22, 22], iconAnchor: [11, 11] });
+        const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#39a6ff,#0750b8);box-shadow:0 5px 0 #062d65,0 9px 18px #001a3d99;font-size:23px;transform:translateY(-3px)">🚐</span>', iconSize: [42, 48], iconAnchor: [21, 24] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
         // Precalcular distancias una sola vez, no en cada actualización del reloj.
