@@ -1228,44 +1228,42 @@ export default function App() {
   }
 
   async function enablePassengerDepartureAlarm() {
-    // Preparar y programar el sonido dentro del gesto del usuario para evitar el bloqueo de audio del navegador.
+    // La prueba combina un aviso local (si la página sigue activa) y un push real a la PWA.
     playPassengerAlarmTone(30);
     if ("Notification" in window && Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch {}
     }
-    try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
-    setDepartureAlarmEnabled(true);
-    setAlarmFeedback("Prueba iniciada: la alarma sonará en 30 segundos. Mantén esta página abierta.");
-    window.setTimeout(() => {
-      playPassengerAlarmTone();
-      speakPassengerNotice("Transportes Niquin informa: esta es la prueba de voz de la alarma. Tu viaje está por comenzar.");
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification("Transportes Niquin · Prueba de alarma", { body: "La alarma de prueba de 30 segundos está funcionando." }); } catch {}
-      }
-      setAlarmFeedback("Prueba de 30 segundos completada. Si no escuchaste el sonido, revisa el volumen del teléfono.");
-    }, 30000);
-    const registered = await enablePassengerPush(true);
-    if (!registered) {
-      setAlarmFeedback("No se pudo registrar la alarma. Revisa el permiso de notificaciones.");
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      setAlarmFeedback("Permite las notificaciones del navegador para probar la alerta en segundo plano.");
       return;
     }
-    const nativePassenger = Capacitor.isNativePlatform() && import.meta.env.VITE_NATIVE_PASSENGER_APP === "true";
-    if (nativePassenger) {
+    try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
+    setDepartureAlarmEnabled(true);
+    setAlarmFeedback("Registrando la PWA para recibir la alerta de prueba...");
+    const registered = await enablePassengerPush(true);
+    if (!registered) {
+      setAlarmFeedback("No se pudo registrar la PWA. Revisa el permiso de notificaciones.");
+      return;
+    }
+    setAlarmFeedback("Prueba programada: en 30 segundos llegará una notificación push. Mantén la PWA abierta o en segundo plano.");
+    window.setTimeout(async () => {
+      playPassengerAlarmTone();
+      speakPassengerNotice("Transportes Niquin informa: esta es una prueba de alerta urgente. Tu viaje está por comenzar.");
       try {
         const workerUrl = import.meta.env.VITE_NOTIFICATION_WORKER_URL;
+        if (!workerUrl) throw new Error("No está configurado el servicio de notificaciones.");
         const response = await fetch(workerUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "android" })
+          body: JSON.stringify({ action: "sendAlarmTest", installationId: getPassengerInstallationId(), platform: "web" })
         });
         const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta de prueba.");
-        setAlarmFeedback("Alerta push de prueba enviada. Bloquea la pantalla y comprueba el sonido y la vibración.");
+        if (!response.ok || !result.success) throw new Error(result.error || "No se pudo enviar la alerta push.");
+        setAlarmFeedback("Alerta push enviada a la PWA. Bloquea la pantalla y comprueba la notificación y vibración.");
       } catch (error) {
-        setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push de prueba.");
+        setAlarmFeedback(error instanceof Error ? error.message : "No se pudo enviar la alerta push.");
       }
-    }
+    }, 30000);
   }
-
 
 
   useEffect(() => {
