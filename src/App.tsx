@@ -1221,9 +1221,9 @@ export default function App() {
       if (!snapshot.exists()) return;
       const data = snapshot.data();
       setReservationSchedule(current => ({
-        idaCloseTime: typeof data.idaCloseTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.idaCloseTime) ? data.idaCloseTime : current.idaCloseTime,
-        returnOpenTime: typeof data.returnOpenTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.returnOpenTime) ? data.returnOpenTime : current.returnOpenTime,
-        returnCloseTime: typeof data.returnCloseTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.returnCloseTime) ? data.returnCloseTime : current.returnCloseTime
+        idaCloseTime: typeof data.idaCloseTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.idaCloseTime) ? data.idaCloseTime : current.idaCloseTime,
+        returnOpenTime: typeof data.returnOpenTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.returnOpenTime) ? data.returnOpenTime : current.returnOpenTime,
+        returnCloseTime: typeof data.returnCloseTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.returnCloseTime) ? data.returnCloseTime : current.returnCloseTime
       }));
     }, error => console.error("No se pudo sincronizar el horario de reservas", error));
   }, []);
@@ -2543,7 +2543,7 @@ export default function App() {
       </section>
       <section className="booking-card fare-card admin-departures" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
         <div className="section-heading"><div><span className="step">03</span><h2>Programar salidas</h2></div><span className="muted">Fechas de servicio</span></div>
-        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las 5:00 a. m.; el retorno, ese mismo día de 5:00 a. m. a 3:30 p. m.</p>
+        <p className="demo-note">Publica una sola vez la salida principal Turushmalca → Huamachuco o el retorno Huamachuco → Turushmalca. Automáticamente se habilitan Llanten, Mullate y San Juan como puntos intermedios, compartiendo los mismos 15 asientos. La ida se reserva desde el día anterior hasta las ${reservationSchedule.idaCloseTime}; el retorno, ese mismo día desde las ${reservationSchedule.returnOpenTime} hasta las ${reservationSchedule.returnCloseTime}.</p>
         <label className="passenger-field"><span>Ruta de salida</span><select value={departureRoute} onChange={e => setDepartureRoute(e.target.value)}>{[{key:"Turushmalca|Huamachuco",origin:"Turushmalca",destination:"Huamachuco",time:"3:30 a. m."},{key:"Huamachuco|Turushmalca",origin:"Huamachuco",destination:"Turushmalca",time:"1:00 p. m."}].map(route => <option key={route.key} value={route.key}>{route.origin} → {route.destination} · {route.time}</option>)}</select></label>
         <label className="passenger-field departure-date"><span>Fecha en que habrá servicio</span><input type="date" min={limaNow.date} value={departureDate} onChange={e => setDepartureDate(e.target.value)}/></label>
         <button className="continue-button" onClick={saveDeparture} disabled={departureSaving}>{departureSaving ? "Publicando..." : "Publicar fecha de salida"}</button>
@@ -2551,6 +2551,15 @@ export default function App() {
         <h3 className="departure-list-title">Salidas programadas</h3>
         {departures.filter(item => item.active === true).sort((a,b) => a.date.localeCompare(b.date)).map(item => <div className="departure-row" key={item.id}><div><strong>{item.route}</strong><span>{item.date} · {item.time === "13:00" ? "1:00 p. m." : "3:30 a. m."}</span></div><button className="small-action danger" onClick={() => removeDeparture(item)}>Desactivar</button></div>)}
         {departures.filter(item => item.active === true).length === 0 && <p className="demo-note">Todavía no hay salidas publicadas.</p>}
+      </section>
+      <section className="booking-card fare-card" style={{display: activeAdminSection === "salidas" ? "block" : "none"}}>
+        <div className="section-heading"><div><span className="step">04</span><h2>Horarios de reservas</h2></div><span className="muted">Sin actualizar la APK</span></div>
+        <p className="demo-note">Cambia estos horarios cuando lo necesites. Al guardar, la web y las APK conectadas reciben el cambio automáticamente desde Firebase.</p>
+        <label className="passenger-field"><span>Cierre de reservas de ida (día de salida)</span><input type="time" value={reservationSchedule.idaCloseTime} onChange={e => setReservationSchedule(old => ({...old, idaCloseTime:e.target.value}))}/></label>
+        <label className="passenger-field"><span>Hora de apertura del retorno</span><input type="time" value={reservationSchedule.returnOpenTime} onChange={e => setReservationSchedule(old => ({...old, returnOpenTime:e.target.value}))}/></label>
+        <label className="passenger-field"><span>Cierre de reservas de retorno</span><input type="time" value={reservationSchedule.returnCloseTime} onChange={e => setReservationSchedule(old => ({...old, returnCloseTime:e.target.value}))}/></label>
+        <button className="continue-button" onClick={saveReservationSchedule} disabled={scheduleSaving}><Save size={17}/> {scheduleSaving ? "Guardando horario..." : "Guardar y sincronizar horario"}</button>
+        {scheduleMessage && <p className="booking-feedback" role="status">{scheduleMessage}</p>}
       </section>
 
       <section className="booking-card" style={{display: activeAdminSection === "control-salida" ? "block" : "none"}}>
