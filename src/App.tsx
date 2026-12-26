@@ -1217,7 +1217,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     // Horarios compartidos: los cambios del administrador llegan en tiempo real a web y APK.
-    return onSnapshot(doc(db, "appSettings", "reservationSchedule"), snapshot => {
+    return onSnapshot(doc(db, "fares", "reservationSchedule"), snapshot => {
       if (!snapshot.exists()) return;
       const data = snapshot.data();
       setReservationSchedule(current => ({
@@ -1576,7 +1576,7 @@ export default function App() {
     setScheduleSaving(true);
     setScheduleMessage("");
     try {
-      await setDoc(doc(db, "appSettings", "reservationSchedule"), { ...reservationSchedule, updatedAt: serverTimestamp() });
+      await setDoc(doc(db, "fares", "reservationSchedule"), { ...reservationSchedule, updatedAt: serverTimestamp() });
       setScheduleMessage("Horario guardado. La web y las APK conectadas lo reciben automáticamente.");
     } catch {
       setScheduleMessage("No se pudo guardar. Verifica que hayas iniciado sesión como administrador.");
