@@ -578,7 +578,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         // seguir de frente por Garcilaso; así OSRM no puede desviarla por Ramiro Prialé.
         const armyStart = nodesById.get(armyStartId);
         // Llanten, Mullate y San Juan son referencias junto a la carretera, no desvíos ni destinos de navegación.
-        // Por eso el trazado vial solo fuerza el origen, Sarín y el ingreso a Huamachuco.\n        const approachStops = [stops[0], stops[4], { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
+        // Por eso el trazado vial solo fuerza el origen, Sarín y el ingreso a Huamachuco.
+        const approachStops = [stops[0], stops[4], { name: "Inicio Av. del Ejército", lat: armyStart.lat, lon: armyStart.lon }];
         const coords = approachStops.map(stop => `${stop.lon},${stop.lat}`).join(";");
         let data: any = null;
         let routeError: unknown = null;
@@ -818,6 +819,8 @@ export default function App() {
     };
   }, []);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [departureAlarmEnabled, setDepartureAlarmEnabled] = useState(() => { try { return localStorage.getItem("niquin-passenger-alarm-v1") === "on"; } catch { return false; } });
+  const [alarmFeedback, setAlarmFeedback] = useState("");
   const [scriptureIndex, setScriptureIndex] = useState(0);
   const welcomeVerses = [
     { text: "Jehová guardará tu salida y tu entrada", reference: "SALMO 121:8" },
@@ -1172,6 +1175,64 @@ export default function App() {
     const clock = window.setInterval(() => setClockNow(new Date()), 1000);
     return () => window.clearInterval(clock);
   }, []);
+
+  useEffect(() => {
+    if (!WEB_PASSENGER_ONLY || !departureAlarmEnabled) return;
+    const checkDepartureAlarm = () => departures.forEach((item: any) => {
+      if (item.active !== true || !item.date || !item.origin || !item.destination) return;
+      const time = item.time || (item.origin === "Huamachuco" ? "13:00" : "03:30");
+      const departureAt = new Date(`${item.date}T${time}:00-05:00`).getTime();
+      const minutesLeft = (departureAt - Date.now()) / 60000;
+      if (minutesLeft <= 0 || minutesLeft > 15) return;
+      const alarmKey = `niquin-departure-alarm-${item.date}-${item.origin}-${item.destination}`;
+      try { if (localStorage.getItem(alarmKey) === "played") return; localStorage.setItem(alarmKey, "played"); } catch {}
+      const title = "¡Tu viaje está por comenzar!";
+      const body = `La salida ${item.origin} → ${item.destination} es a las ${time === "13:00" ? "1:00 p. m." : "3:30 a. m."}. Faltan aproximadamente ${Math.max(1, Math.ceil(minutesLeft))} minutos.`;
+      playPassengerAlarmTone();
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { void navigator.serviceWorker.ready.then(registration => registration.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}niquin-icon.svg`, tag: alarmKey, renotify: true })); } catch {}
+      }
+      setAlarmFeedback(body);
+    });
+    checkDepartureAlarm();
+    const timer = window.setInterval(checkDepartureAlarm, 10000);
+    return () => window.clearInterval(timer);
+  }, [departureAlarmEnabled, departures]);
+
+  function playPassengerAlarmTone() {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const audio = new AudioCtx();
+      void audio.resume().then(() => {
+        [0, 0.42, 0.84].forEach((offset, index) => {
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = index === 1 ? 1046.5 : 880;
+          gain.gain.setValueAtTime(0.0001, audio.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + offset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + offset + 0.28);
+          oscillator.connect(gain); gain.connect(audio.destination);
+          oscillator.start(audio.currentTime + offset);
+          oscillator.stop(audio.currentTime + offset + 0.31);
+        });
+        window.setTimeout(() => { void audio.close(); }, 1600);
+      }).catch(() => { void audio.close(); });
+    } catch (error) { console.info("Alarma de salida no disponible", error); }
+  }
+
+  async function enablePassengerDepartureAlarm() {
+    playPassengerAlarmTone();
+    if ("Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch {}
+    }
+    try { localStorage.setItem("niquin-passenger-alarm-v1", "on"); } catch {}
+    setDepartureAlarmEnabled(true);
+    setAlarmFeedback("Alarma activada. Avisará 15 minutos antes de la salida, mientras la web esté abierta.");
+  }
+
+
 
   useEffect(() => {
     // Los pasajeros consultan solo salidas activas: Firestore no aplica las reglas
@@ -2605,6 +2666,20 @@ export default function App() {
         {!WEB_PASSENGER_ONLY && <button className="admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}><Settings size={15}/> Admin</button>}
       </header>
       {RESERVATION_TEST_MODE && <div role="status" style={{margin:"12px 16px",padding:"12px 16px",borderRadius:14,border:"1px solid #d5a84b",background:"#fff7df",color:"#704d12",fontWeight:800,textAlign:"center"}}>MODO PRUEBA ACTIVADO · Las confirmaciones son simuladas. No se guarda nada ni se bloquean asientos reales.</div>}
+      {WEB_PASSENGER_ONLY && <section className="booking-card" style={{margin:"14px 16px",padding:16,border:"1px solid rgba(193,151,76,.4)",background:"linear-gradient(135deg,#fffdf7,#f4f7fb)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <span style={{width:44,height:44,borderRadius:14,display:"grid",placeItems:"center",background:"#fff0cc",fontSize:24}}>⏰</span>
+          <div style={{flex:1,minWidth:0}}><strong style={{display:"block",color:"#172b43"}}>Alarma de salida</strong><small style={{color:"#64748b"}}>{departureAlarmEnabled ? "Activada · aviso 15 minutos antes" : "Recibe un recordatorio antes de tu viaje"}</small></div>
+          <span style={{fontSize:12,fontWeight:900,color:departureAlarmEnabled?"#16804a":"#8a641d"}}>{departureAlarmEnabled ? "ACTIVA" : "APAGADA"}</span>
+        </div>
+        <p style={{fontSize:13,lineHeight:1.5,color:"#64748b",margin:"10px 0"}}>Te avisará para la ida (3:30 a. m.) y el retorno (1:00 p. m.). Mantén esta web abierta para que pueda sonar.</p>
+        <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
+          <button type="button" className="continue-button" style={{flex:1,minWidth:150,margin:0}} onClick={enablePassengerDepartureAlarm}>{departureAlarmEnabled ? "Alarma activada" : "Activar alarma"}</button>
+          <button type="button" className="small-action" style={{flex:1,minWidth:130,justifyContent:"center"}} onClick={() => { playPassengerAlarmTone(); setAlarmFeedback("Prueba de alarma: si escuchaste el timbre, el sonido funciona correctamente."); }}>🔔 Probar alarma</button>
+        </div>
+        {departureAlarmEnabled && <button type="button" onClick={() => { setDepartureAlarmEnabled(false); setAlarmFeedback("Alarma desactivada."); try { localStorage.setItem("niquin-passenger-alarm-v1","off"); } catch {} }} style={{marginTop:10,border:0,background:"transparent",color:"#64748b",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>Desactivar alarma</button>}
+        {alarmFeedback && <p className="booking-feedback" role="status" style={{marginTop:10}}>{alarmFeedback}</p>}
+      </section>}
       <section className="hero">
         <div className="eyebrow">VIAJA CÓMODO, VIAJA SEGURO</div>
         <div className="seasonal-signature" aria-label="Transportes Niquin">
