@@ -299,6 +299,8 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
   const combiMarkerRef = useRef<any>(null);
   const currentPlaceRef = useRef<HTMLSpanElement | null>(null);
   const stopMarkersRef = useRef<any[]>([]);
+  const routeMetricsRef = useRef<{ lengths: number[]; total: number; stopDistances: number[] } | null>(null);
+  const currentStopIndexRef = useRef(-1);
   const [mapStatus, setMapStatus] = useState("Cargando mapa y carretera real…");
   const [routeReady, setRouteReady] = useState(false);
 
@@ -379,6 +381,34 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const combiIcon = L.divIcon({ className: "niquin-combi-marker", html: '<span aria-hidden="true">🚐</span>', iconSize: [22, 22], iconAnchor: [11, 11] });
         combiMarkerRef.current = L.marker(latLngs[0], { icon: combiIcon, zIndexOffset: 1000 }).addTo(map);
         routeRef.current = geometry.map((point: number[]) => [point[1], point[0]]);
+        // Precalcular distancias una sola vez, no en cada actualización del reloj.
+        const distance = (a: number[], b: number[]) => {
+          const rad = (v: number) => v * Math.PI / 180;
+          const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+          const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+          return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+        };
+        const lengths = [0];
+        for (let i = 1; i < routeRef.current.length; i++) {
+          lengths.push(lengths[i - 1] + distance(routeRef.current[i - 1], routeRef.current[i]));
+        }
+        const stopCoordinates = [
+          [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
+          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.8158484, -78.0490118]
+        ];
+        const stopDistances = stopCoordinates.map(stop => {
+          let nearest = 0, nearestDistance = Infinity;
+          routeRef.current.forEach((point, pointIndex) => {
+            const currentDistance = distance(point, stop);
+            if (currentDistance < nearestDistance) {
+              nearestDistance = currentDistance;
+              nearest = lengths[pointIndex];
+            }
+          });
+          return nearest;
+        });
+        routeMetricsRef.current = { lengths, total: lengths[lengths.length - 1], stopDistances };
+        currentStopIndexRef.current = -1;
         mapRef.current = map;
         setRouteReady(true);
         setMapStatus("");
@@ -392,27 +422,26 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
       if (map) map.remove();
       mapRef.current = null;
       routeRef.current = [];
+      routeMetricsRef.current = null;
+      currentStopIndexRef.current = -1;
       combiMarkerRef.current = null;
       stopMarkersRef.current = [];
     };
   }, []);
 
   useEffect(() => {
-    const L = (window as any).L;
     const route = routeRef.current;
-    if (!L || !mapRef.current || route.length < 2 || !combiMarkerRef.current) return;
-    const distance = (a: number[], b: number[]) => {
-      const rad = (v: number) => v * Math.PI / 180;
-      const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
-      const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
-      return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-    };
-    const lengths = [0];
-    for (let i = 1; i < route.length; i++) lengths.push(lengths[i - 1] + distance(route[i - 1], route[i]));
-    const total = lengths[lengths.length - 1];
+    const metrics = routeMetricsRef.current;
+    if (!mapRef.current || route.length < 2 || !combiMarkerRef.current || !metrics) return;
+    const { lengths, total, stopDistances } = metrics;
     const target = total * Math.max(0, Math.min(100, progress)) / 100;
-    let segment = lengths.findIndex((value, index) => index > 0 && value >= target);
-    if (segment < 1) segment = route.length - 1;
+    let low = 1, high = lengths.length - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (lengths[middle] < target) low = middle + 1;
+      else high = middle;
+    }
+    const segment = low;
     const startDistance = lengths[segment - 1], segmentLength = lengths[segment] - startDistance;
     const ratio = segmentLength ? (target - startDistance) / segmentLength : 0;
     const position = [
@@ -421,41 +450,29 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
     ];
     combiMarkerRef.current.setLatLng(position);
     mapRef.current.panTo(position, { animate: true, duration: 0.65 });
-    const stopCoordinates = [
-      [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879], [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.8158484, -78.0490118]
-    ];
-    const stopDistances = stopCoordinates.map(stop => {
-      let nearest = 0, nearestDistance = Infinity;
-      route.forEach((point, pointIndex) => {
-        const currentDistance = distance(point, stop);
-        if (currentDistance < nearestDistance) { nearestDistance = currentDistance; nearest = lengths[pointIndex]; }
-      });
-      return nearest;
-    });
     const currentStopIndex = stopDistances.reduce(
       (best, value, index) => Math.abs(value - target) < Math.abs(stopDistances[best] - target) ? index : best,
       0
     );
     const stopNames = ["TRANSPORTES NIQUIN · TURUSHMALCA", "LLANTEN", "MULLATE", "SAN JUAN", "SARÍN", "HUAMACHUCO"];
     if (currentPlaceRef.current) currentPlaceRef.current.textContent = stopNames[currentStopIndex];
-    // Solo queda visible el nombre de la localidad cuyo tramo está recorriendo.
-    // Al avanzar, la etiqueta anterior se cierra y se abre la siguiente; funciona también en retorno.
-    stopMarkersRef.current.forEach((entry: any, index: number) => {
-      const current = index === currentStopIndex;
-      entry.marker.setStyle({
-        radius: current ? 9 : 5,
-        color: "#ffffff",
-        weight: current ? 2.5 : 1.5,
-        opacity: current ? 1 : 0.72,
-        fillColor: current ? "#1769e0" : "#7b8794",
-        fillOpacity: current ? 1 : 0.72
+    // Cambiar marcadores y etiquetas solo cuando la combi entra a otra localidad.
+    if (currentStopIndexRef.current !== currentStopIndex) {
+      currentStopIndexRef.current = currentStopIndex;
+      stopMarkersRef.current.forEach((entry: any, index: number) => {
+        const current = index === currentStopIndex;
+        entry.marker.setStyle({
+          radius: current ? 9 : 5, color: "#ffffff", weight: current ? 2.5 : 1.5,
+          opacity: current ? 1 : 0.72, fillColor: current ? "#1769e0" : "#7b8794",
+          fillOpacity: current ? 1 : 0.72
+        });
+        if (current) {
+          if (!entry.marker.isTooltipOpen()) entry.marker.openTooltip();
+        } else if (entry.marker.isTooltipOpen()) {
+          entry.marker.closeTooltip();
+        }
       });
-      if (current) {
-        if (!entry.marker.isTooltipOpen()) entry.marker.openTooltip();
-      } else if (entry.marker.isTooltipOpen()) {
-        entry.marker.closeTooltip();
-      }
-    });
+    }
     combiMarkerRef.current.setZIndexOffset(returning ? 1100 : 1000);
   }, [progress, returning, routeReady]);
 
