@@ -478,9 +478,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           throw new Error("ODEMA no coincide con la avenida Garcilaso en el mapa vial; no se dibujará una llegada aproximada.");
         }
 
-        // La conexión nueva entre Ejército y Garcilaso aún no está registrada en OSM.
-        // Por eso se enlazan los puntos reales más próximos de ambas avenidas con un
-        // único tramo dibujado en el mismo estilo de carretera; el resto usa vías OSM.
+        // Se busca una continuidad entre avenidas usando la red vial reconocida.
         // Usar solo calles registradas en OpenStreetMap; no dibujar conectores rectos.
         const recognizedWays = ways.filter((way: any) =>
           !/ramiro\\s*priale|ramiro\\s*prial[eé]/i.test(normalizeStreetName(way.tags?.name || ""))
