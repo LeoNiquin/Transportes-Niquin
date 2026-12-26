@@ -502,9 +502,9 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         const armyStartId = [...armyNodeIds].sort((a, b) =>
           meters(nodesById.get(a), sarin) - meters(nodesById.get(b), sarin)
         )[0];
-        if (meters(nodesById.get(armyStartId), sarin) > 2500) {
-          throw new Error("No se encontró una conexión cercana desde Sarín hacia la avenida del Ejército.");
-        }
+        // Sarín está fuera de Huamachuco: no exigir que la avenida del Ejército
+        // esté a 2.5 km. El tramo Sarín → Ejército lo calcula OSRM por carreteras
+        // existentes; aquí solo se identifica el punto real de entrada a la avenida.
         const odemaNodeId = [...garcilasoNodeIds].sort((a, b) =>
           meters(nodesById.get(a), odema) - meters(nodesById.get(b), odema)
         )[0];
