@@ -394,7 +394,7 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
         }
         const stopCoordinates = [
           [-7.9671939, -77.8793516], [-7.95073, -77.87466], [-7.933528, -77.866879],
-          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.8158484, -78.0490118]
+          [-7.92579, -77.8837], [-7.91028, -77.9083], [-7.814942, -78.038060]
         ];
         const stopDistances = stopCoordinates.map(stop => {
           let nearest = 0, nearestDistance = Infinity;
