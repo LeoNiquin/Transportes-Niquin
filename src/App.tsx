@@ -1236,7 +1236,44 @@ export default function App() {
         }
       }
       setAdminReservations(current => snapshot.metadata.fromCache && snapshot.empty && current.length > 0 ? current : nextReservations);
-      if (!snapshot.metadata.fromCache) setReservationLoadError("");
+      if (!snapshot.metadata.fromCache) {
+        setReservationLoadError("");
+        // Reconstruir únicamente los bloqueos que falten usando reservas originales.
+        // Solo corre en la sesión del administrador; nunca sobrescribe bloqueos existentes.
+        void (async () => {
+          try {
+            const locksSnapshot = await getDocs(collection(db, "seatLocks"));
+            const existingLockIds = new Set(locksSnapshot.docs.map(lock => lock.id));
+            const missing = nextReservations.filter((item: any) =>
+              item.status !== "cancelled" &&
+              typeof item.date === "string" &&
+              typeof item.origin === "string" &&
+              typeof item.destination === "string" &&
+              Number.isInteger(Number(item.seat)) &&
+              Number(item.seat) >= 1 && Number(item.seat) <= 15
+            ).map((item: any) => {
+              const lockId = item.lockId || `${journeyLockPrefix(item.origin, item.destination, item.date)}-seat-${Number(item.seat)}`;
+              return { item, lockId };
+            }).filter(({ lockId }: any) => !existingLockIds.has(lockId));
+            for (let offset = 0; offset < missing.length; offset += 400) {
+              const batch = writeBatch(db);
+              missing.slice(offset, offset + 400).forEach(({ item, lockId }: any) => {
+                batch.set(doc(db, "seatLocks", lockId), {
+                  route: item.route || `${item.origin} → ${item.destination}`,
+                  origin: item.origin, destination: item.destination, date: item.date,
+                  seat: Number(item.seat),
+                  status: item.status === "confirmed" ? "confirmed" : "reserved_unpaid",
+                  reservationId: item.id, createdAt: item.createdAt || serverTimestamp()
+                });
+              });
+              await batch.commit();
+            }
+            if (missing.length) console.info(`Se restauraron ${missing.length} bloqueos de asientos desde reservas existentes.`);
+          } catch (error) {
+            console.error("No se pudieron reconstruir los bloqueos de asientos:", error);
+          }
+        })();
+      }
     }, error => {
       console.error("No se pudieron cargar las reservas del administrador:", error);
       setReservationLoadError("No se pudieron cargar las reservas desde Firebase. Comprueba la conexión y la sesión de administrador; los datos no se han eliminado.");
