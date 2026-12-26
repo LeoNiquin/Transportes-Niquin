@@ -92,7 +92,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 public class PassengerRouteMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-alerta-urgente-v1";
+    private static final String CHANNEL_ID = "niquin-avisos-de-viaje-v5";
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -103,21 +103,10 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
         PushNotificationsPlugin.sendRemoteMessage(message);
 
         Map<String, String> data = message.getData();
-        if (data == null) return;
-        String noticeType = data.get("noticeType");
-        if (!"stop".equals(noticeType) && !"departureAlarm".equals(noticeType) && !"alarmTest".equals(noticeType)) return;
+        if (data == null || !"stop".equals(data.get("noticeType"))) return;
 
-        String body;
-        if ("stop".equals(noticeType)) {
-            String stop = clean(data.get("stop"), "tu destino");
-            body = clean(data.get("body"), "La combi está llegando a " + stop + ".");
-        } else if ("alarmTest".equals(noticeType)) {
-            body = "Esta es una prueba de alerta urgente de Transportes Niquin.";
-        } else {
-            String origin = clean(data.get("origin"), "tu punto de salida");
-            String destination = clean(data.get("destination"), "tu destino");
-            body = clean(data.get("body"), "Atención: hoy la combi sale desde " + origin + " hacia " + destination + ". Prepárate para tu viaje.");
-        }
+        String stop = clean(data.get("stop"), "tu destino");
+        String body = clean(data.get("body"), "La combi está llegando a " + stop + ".");
         showNotice(body, data);
     }
 
@@ -146,7 +135,7 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
                     "Avisos de viaje - Transportes Niquin",
                     NotificationManager.IMPORTANCE_HIGH
                 );
-                channel.setDescription("Alertas de viaje con claxon y vibración");
+                channel.setDescription("Avisos de salida y llegada con claxon y vibración");
                 channel.enableVibration(true);
                 channel.setVibrationPattern(new long[] { 0, 650, 250, 650, 250, 900 });
                 AudioAttributes attributes = new AudioAttributes.Builder()
@@ -181,8 +170,7 @@ public class PassengerRouteMessagingService extends FirebaseMessagingService {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setAutoCancel(true)
-            .setContentIntent(pending)
-            .setVibrate(new long[] { 0, 650, 250, 650, 250, 900 });
+            .setContentIntent(pending);
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             builder.setSound(horn);
