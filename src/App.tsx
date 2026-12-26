@@ -347,6 +347,13 @@ function RouteMap({ progress, returning, status }: RouteMapProps) {
           maxNativeZoom: 17,
           attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
         }).addTo(map);
+        // Relieve sombreado para dar profundidad visual al terreno andino sin falsear la carretera.
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19,
+          maxNativeZoom: 16,
+          opacity: 0.34,
+          attribution: 'Terrain &copy; Esri'
+        }).addTo(map);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
           maxZoom: 20,
           maxNativeZoom: 19,
