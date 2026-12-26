@@ -1198,6 +1198,21 @@ export default function App() {
       // Nunca reemplazar la última disponibilidad guardada por una lectura local/cache
       // que puede estar vacía o incompleta. Solo la respuesta del servidor es autoritativa.
       if (!snapshot.metadata.fromCache) {
+        // En la PWA, una colección vacía no debe borrar la última disponibilidad
+        // conocida: las reservas originales están protegidas para lectura pública
+        // y el APK administrador es quien puede reconstruir sus bloqueos.
+        if (WEB_PASSENGER_ONLY && snapshot.empty) {
+          try {
+            const cached = JSON.parse(localStorage.getItem("niquin-seat-locks-cache-v1") || "{}");
+            if (cached && typeof cached === "object" && Object.keys(cached).length) {
+              setSeatLocks(cached);
+            }
+          } catch {}
+          // No permitir nuevas separaciones hasta que el servidor confirme los bloqueos.
+          setSeatLocksReady(false);
+          setBookingMessage("Estamos recuperando la disponibilidad de los asientos. No se borraron tus reservas; espera la sincronización.");
+          return;
+        }
         setSeatLocks(next);
         try { localStorage.setItem("niquin-seat-locks-cache-v1", JSON.stringify(next)); } catch {}
         setSeatLocksReady(true);
