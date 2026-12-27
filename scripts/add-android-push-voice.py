@@ -98,11 +98,13 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-admin-reservas-v11";
+    private static final String CHANNEL_ID = "niquin-admin-reservas-v12";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
+        // Mantener el ciclo base de Firebase antes de procesar el aviso personalizado.
+        super.onMessageReceived(message);
         Map<String, String> data = message.getData();
         if (data != null && !data.isEmpty() && "reservation".equals(data.get("noticeType"))) {
             String passenger = clean(data.get("passenger"), "Pasajero");
