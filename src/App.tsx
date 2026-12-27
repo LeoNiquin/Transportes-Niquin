@@ -2179,24 +2179,6 @@ export default function App() {
       const qrDataUrl = await QRCode.toDataURL(payload, { width: 420, margin: 1, errorCorrectionLevel: "H" });
       const qr = new Image();
       await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo preparar el QR")); qr.src = qrDataUrl; });
-      const vehicle = new Image();
-      try {
-        vehicle.crossOrigin = "anonymous";
-        await new Promise<void>((resolve, reject) => {
-          vehicle.onload = () => resolve();
-          vehicle.onerror = () => reject(new Error("No se pudo cargar la fotografía HD"));
-          vehicle.src = "https://upload.wikimedia.org/wikipedia/commons/a/aa/Toyota_Hiace_KDH202L_3.0_Commuter_White_-_front.jpg";
-        });
-      } catch {
-        /* Respaldo local si Wikimedia no responde o no permite dibujar en canvas. */
-        await new Promise<void>((resolve) => {
-          vehicle.crossOrigin = "";
-          vehicle.onload = () => resolve();
-          vehicle.onerror = () => resolve();
-          vehicle.src = import.meta.env.BASE_URL + "niquin-bus.webp";
-        });
-      }
-
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 1536;
@@ -2272,26 +2254,17 @@ export default function App() {
       for(let i=-500;i<1500;i+=48){ctx.beginPath();ctx.moveTo(i,690);ctx.lineTo(i+500,1190);ctx.stroke();}
       ctx.restore();
 
-      // Cabecera panorámica azul con montañas, marca dorada y combi.
+      // Cabecera panorámica azul: marca centrada, sin fotografía.
       const head=ctx.createLinearGradient(0,0,1024,370); head.addColorStop(0,"#063b89"); head.addColorStop(.52,"#0874ce"); head.addColorStop(1,"#061d5c");
       ctx.fillStyle=head; ctx.fillRect(0,0,1024,370);
       ctx.fillStyle="#8bc9f2"; ctx.globalAlpha=.65;
       ctx.beginPath(); ctx.moveTo(0,160); ctx.lineTo(120,55); ctx.lineTo(215,142); ctx.lineTo(340,35); ctx.lineTo(480,160); ctx.lineTo(620,45); ctx.lineTo(780,170); ctx.lineTo(900,55); ctx.lineTo(1024,150); ctx.lineTo(1024,0); ctx.lineTo(0,0); ctx.closePath(); ctx.fill();
       ctx.globalAlpha=1;
       ctx.fillStyle="#173e78"; ctx.beginPath(); ctx.moveTo(0,205); ctx.lineTo(150,100); ctx.lineTo(260,190); ctx.lineTo(430,85); ctx.lineTo(570,210); ctx.lineTo(735,95); ctx.lineTo(900,210); ctx.lineTo(1024,125); ctx.lineTo(1024,330); ctx.lineTo(0,330); ctx.closePath(); ctx.fill();
-      text("Transportes",58,105,60,"#ffffff","bold");
-      text("NIQUIN",43,205,116,gold,"bold");
-      text("Tu viaje, nuestra prioridad",78,286,39,"#ffffff","italic","left",510,"Georgia");
-      // Fotografía real de la combi de Transportes Niquin, usando el recurso oficial del proyecto.
-      if (vehicle.complete && vehicle.naturalWidth > 0) {
-        ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 9;
-        ctx.drawImage(vehicle, 575, 35, 435, 292);
-        ctx.restore();
-      } else {
-        rounded(600,86,365,172,38,"#f8fbff","#d9e8ff",5);
-        text("COMBI NIQUIN",782,170,34,navy,"bold","center",320);
-      }
+      // Nombre de la empresa centrado con relieve 3D dorado y blanco.
+      text("TRANSPORTES",512,100,57,"#ffffff","bold","center",900);
+      text("NIQUIN",512,205,126,gold,"bold","center",850);
+      text("Tu viaje, nuestra prioridad",512,286,39,"#ffffff","italic","center",900,"Georgia");
       // Cinta curva dorada inferior.
       ctx.fillStyle=gold; ctx.beginPath(); ctx.moveTo(0,316); ctx.quadraticCurveTo(230,390,480,332); ctx.quadraticCurveTo(760,275,1024,318); ctx.lineTo(1024,342); ctx.quadraticCurveTo(760,300,480,355); ctx.quadraticCurveTo(230,415,0,344); ctx.closePath(); ctx.fill();
       ctx.fillStyle=navy; ctx.fillRect(0,350,1024,20);
