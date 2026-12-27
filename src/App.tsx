@@ -1297,7 +1297,14 @@ export default function App() {
             typeof item.data().token === "string" && item.data().token.length > 20
             && item.data().registrationStatus === "registered"
           );
-          if (validDevices.length === 1) {
+          if (validDevices.length > 0) {
+            // Este proyecto usa una sola instalación administradora autorizada.
+            // Reutiliza la ficha ya registrada más recientemente; nunca crea otra.
+            validDevices.sort((left, right) => {
+              const leftTime = left.data().lastSeenAt?.toMillis?.() || left.data().updatedAt?.toMillis?.() || 0;
+              const rightTime = right.data().lastSeenAt?.toMillis?.() || right.data().updatedAt?.toMillis?.() || 0;
+              return rightTime - leftTime;
+            });
             registeredDevice = validDevices[0];
             window.localStorage.setItem("niquin-admin-installation-id-v1", registeredDevice.id);
           }
