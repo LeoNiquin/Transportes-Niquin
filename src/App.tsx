@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider, db, firebaseApp } from "./lib/firebase";
 import { getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
-import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, deleteField, query, where } from "firebase/firestore";
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, writeBatch, updateDoc, deleteDoc, getDocs, getDoc, deleteField, query, where } from "firebase/firestore";
 import { ArrowLeftRight, BusFront, CalendarDays, MapPin, ShieldCheck, Settings, Save, ArrowLeft, MessageCircle, MessageSquare, Send, CheckCheck, Wallet, PlusCircle, FileSpreadsheet, Printer, Trash2, LayoutDashboard, Route, Users, Banknote, History, QrCode, MessageSquareText, Tags, ChevronRight, Volume2, VolumeX } from "lucide-react";
 
 const WEB_PASSENGER_ONLY = import.meta.env.VITE_WEB_PASSENGER_ONLY === "true";
@@ -902,6 +902,8 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [adminDeviceRegistrationBusy, setAdminDeviceRegistrationBusy] = useState(false);
+  const [adminDeviceRegistrationStatus, setAdminDeviceRegistrationStatus] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -986,6 +988,88 @@ export default function App() {
   const [contactSaving, setContactSaving] = useState(false);
   const [contactFeedback, setContactFeedback] = useState("");
   const ADMIN_UID = "sY8g9JizbjT6H4sikzUNAAl1QlD3";
+  
+  async function registerAdminDeviceManually() {
+    if (adminDeviceRegistrationBusy) return;
+    setAdminDeviceRegistrationBusy(true);
+    setAdminDeviceRegistrationStatus("Comprobando cuenta y permisos…");
+    let registrationListener: { remove: () => Promise<void> } | null = null;
+    let errorListener: { remove: () => Promise<void> } | null = null;
+    let timeoutId: number | undefined;
+    try {
+      if (!Capacitor.isNativePlatform()) throw new Error("Esta opción solo funciona en la APK Android del administrador.");
+      if (auth.currentUser?.uid !== ADMIN_UID) throw new Error("La sesión abierta no corresponde al administrador autorizado.");
+      const installationId = getAdminInstallationId();
+      const deviceRef = doc(db, "adminDevices", installationId);
+      await setDoc(deviceRef, {
+        uid: ADMIN_UID,
+        deviceId: installationId,
+        platform: Capacitor.getPlatform(),
+        registrationAttemptAt: serverTimestamp(),
+        lastSeenAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      setAdminDeviceRegistrationStatus("Ficha del teléfono guardada. Comprobando permiso de notificaciones…");
+      const currentPermission = await PushNotifications.checkPermissions();
+      const permission = currentPermission.receive === "granted"
+        ? currentPermission
+        : await PushNotifications.requestPermissions();
+      if (permission.receive !== "granted") {
+        throw new Error("Android no concedió el permiso de notificaciones. Actívalo en Ajustes de Android para Transportes Niquin.");
+      }
+
+      let resolveToken!: (value: string) => void;
+      let rejectToken!: (reason: Error) => void;
+      const tokenPromise = new Promise<string>((resolve, reject) => {
+        resolveToken = resolve;
+        rejectToken = reject;
+      });
+      registrationListener = await PushNotifications.addListener("registration", async token => {
+        try {
+          if (auth.currentUser?.uid !== ADMIN_UID) throw new Error("La sesión del administrador cambió durante el registro.");
+          if (!token.value) throw new Error("Firebase devolvió un token vacío.");
+          setAdminDeviceRegistrationStatus("Token recibido. Guardándolo en Firebase…");
+          await setDoc(deviceRef, {
+            uid: ADMIN_UID,
+            deviceId: installationId,
+            token: token.value,
+            platform: Capacitor.getPlatform(),
+            tokenUpdatedAt: serverTimestamp(),
+            lastSeenAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          const saved = await getDoc(deviceRef);
+          if (!saved.exists() || saved.data().token !== token.value) {
+            throw new Error("Firebase no confirmó el token al volver a leer adminDevices.");
+          }
+          resolveToken(token.value);
+        } catch (error) {
+          rejectToken(error instanceof Error ? error : new Error(String(error)));
+        }
+      });
+      errorListener = await PushNotifications.addListener("registrationError", error => {
+        const detail = typeof error === "string" ? error : JSON.stringify(error);
+        rejectToken(new Error("Android/FCM no pudo entregar el token: " + detail));
+      });
+      timeoutId = window.setTimeout(() => {
+        rejectToken(new Error("Pasaron 25 segundos y Android no entregó el token FCM. La ficha puede estar guardada, pero todavía no hay token para recibir avisos."));
+      }, 25000);
+      setAdminDeviceRegistrationStatus("Solicitando a Android el token de notificaciones…");
+      await PushNotifications.register();
+      const token = await tokenPromise;
+      setAdminDeviceRegistrationStatus("¡Teléfono registrado y verificado! Token FCM guardado en adminDevices (" + token.slice(0, 10) + "…).");
+    } catch (error) {
+      const value = error as { code?: string; message?: string };
+      const detail = [value?.code, value?.message || String(error)].filter(Boolean).join(": ");
+      setAdminDeviceRegistrationStatus("No se pudo completar el registro. " + detail);
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (registrationListener) await registrationListener.remove().catch(() => undefined);
+      if (errorListener) await errorListener.remove().catch(() => undefined);
+      setAdminDeviceRegistrationBusy(false);
+    }
+  }
+
 
   function playChristmasWelcomeSound() {
     if (!soundEnabled || getSeasonalTheme(new Date()) !== "christmas") return;
@@ -2489,6 +2573,14 @@ export default function App() {
       <header className="topbar">
         <button className="back-button" onClick={logoutAdmin}><ArrowLeft size={18}/> Cerrar sesión</button>
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
+      <section className="booking-card" style={{margin:"12px 0",padding:16,border:"1px solid #c9d8e8",background:"#f5f8fc"}}>
+        <strong style={{display:"block",color:"#17324f",marginBottom:6}}>Registro de este teléfono</strong>
+        <p style={{margin:"0 0 12px",fontSize:13,color:"#5b6b7d"}}>Registra el token de este Android y verifica que quedó guardado en Firebase.</p>
+        <button type="button" className="continue-button" onClick={registerAdminDeviceManually} disabled={adminDeviceRegistrationBusy}>
+          {adminDeviceRegistrationBusy ? "Registrando teléfono…" : "Registrar este teléfono"}
+        </button>
+        {adminDeviceRegistrationStatus && <p role="status" aria-live="polite" style={{margin:"12px 0 0",fontSize:13,lineHeight:1.5,overflowWrap:"anywhere",color:adminDeviceRegistrationStatus.startsWith("¡") ? "#17633b" : "#40536a"}}>{adminDeviceRegistrationStatus}</p>}
+      </section>
         <div className="brand-mark"><Settings size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
       </header>
       {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date} · {reservationNoticeCount} aviso(s) nuevo(s)</small></span><strong>VER</strong></button>}
