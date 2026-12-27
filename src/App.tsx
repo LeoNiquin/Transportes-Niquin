@@ -2258,7 +2258,6 @@ export default function App() {
       const destination = String(item.destination || "HUAMACHUCO").toUpperCase();
       const date = String(item.date || "Por confirmar");
       const passenger = String(item.passenger || "Pasajero");
-      const method = String(item.paymentMethodLabel || item.paymentMethod || "Por confirmar");
       const seat = String(item.seat ?? "—").padStart(2,"0");
       const departure = String(item.departureTime || "3:30 a.m.");
       const arrival = String(item.arrivalTime || "7:30 a.m. aprox.");
@@ -2328,7 +2327,6 @@ export default function App() {
       text(seat,422,875,75,"#ffffff","bold","center",170);
       divider(940);
       dataRow(1010,"Fecha de viaje:",fit(date,20),"▦",39); divider(1074);
-      dataRow(1140,"Método de pago:",fit(method,22),"▣",34);
 
       // QR grande con marco azul y leyenda.
       rounded(622,697,358,358,30,"#ffffff",blue,6);
