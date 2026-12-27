@@ -53,7 +53,9 @@ if service_name not in text:
         </service>
 """
     text = text.replace("</application>", service + "    </application>")
-    manifest.write_text(text, encoding="utf-8")
+if "android.permission.WAKE_LOCK" not in text:
+    text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
+manifest.write_text(text, encoding="utf-8")
 
 java_dir = app / "src/main/java/pe/niquin/rutasturushmalca"
 java_dir.mkdir(parents=True, exist_ok=True)
@@ -82,7 +84,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "reservas-v6";
+    private static final String CHANNEL_ID = "reservas-v7";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
@@ -159,9 +161,17 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
     private void speak(String announcement) {
         final AtomicBoolean finished = new AtomicBoolean(false);
         final TextToSpeech[] engine = new TextToSpeech[1];
+        final PowerManager.WakeLock wakeLock = ((PowerManager) getSystemService(Context.POWER_SERVICE))
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, getPackageName() + ":niquin-reservation-voice");
+        wakeLock.setReferenceCounted(false);
+        wakeLock.acquire(30000L);
+        final Runnable release = () -> {
+            if (wakeLock.isHeld()) wakeLock.release();
+        };
         engine[0] = new TextToSpeech(getApplicationContext(), status -> {
             if (status != TextToSpeech.SUCCESS || engine[0] == null) {
                 if (engine[0] != null) engine[0].shutdown();
+                release.run();
                 return;
             }
             int language = engine[0].setLanguage(new Locale("es", "PE"));
@@ -171,7 +181,10 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
             engine[0].setSpeechRate(0.95f);
             engine[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 private void close() {
-                    if (finished.compareAndSet(false, true) && engine[0] != null) engine[0].shutdown();
+                    if (finished.compareAndSet(false, true)) {
+                        if (engine[0] != null) engine[0].shutdown();
+                        release.run();
+                    }
                 }
                 @Override public void onStart(String id) {}
                 @Override public void onDone(String id) { close(); }
@@ -179,7 +192,11 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
                 @Override public void onError(String id, int errorCode) { close(); }
             });
             Bundle params = new Bundle();
-            engine[0].speak(announcement, TextToSpeech.QUEUE_FLUSH, params, "niquin-reservation-" + System.currentTimeMillis());
+            int result = engine[0].speak(announcement, TextToSpeech.QUEUE_FLUSH, params, "niquin-reservation-" + System.currentTimeMillis());
+            if (result == TextToSpeech.ERROR) {
+                engine[0].shutdown();
+                release.run();
+            }
         });
     }
 }
