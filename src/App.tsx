@@ -1004,29 +1004,25 @@ export default function App() {
       const installationId = getAdminInstallationId();
       const deviceRef = doc(db, "adminDevices", installationId);
 
-      // Registro único: si este teléfono ya tiene una ficha completa, no volver a registrarlo.
+      // El teléfono conserva una sola ficha. En cada nuevo inicio de sesión
+      // se actualiza su actividad y se renueva el token FCM sin crear otro documento.
       const existingDevice = await getDoc(deviceRef);
-      if (existingDevice.exists()) {
-        const savedDevice = existingDevice.data();
-        if (savedDevice.uid === ADMIN_UID
-          && savedDevice.deviceId === installationId
-          && savedDevice.registrationStatus === "registered"
-          && typeof savedDevice.token === "string"
-          && savedDevice.token.length > 20) {
-          setAdminDeviceRegistrationStatus("Este teléfono ya está registrado. Se conserva su ficha en adminDevices; no necesitas registrarlo otra vez.");
-          setAdminDeviceRegistrationRequired(false);
-          setAdminDeviceRegistrationChecked(true);
-          return;
-        }
-      }
+      const hasCompleteRegistration = existingDevice.exists()
+        && existingDevice.data().uid === ADMIN_UID
+        && existingDevice.data().deviceId === installationId
+        && typeof existingDevice.data().token === "string"
+        && existingDevice.data().token.length > 20;
 
       await setDoc(deviceRef, {
         uid: ADMIN_UID,
         deviceId: installationId,
         platform: Capacitor.getPlatform(),
         firebaseProjectId: firebaseApp.options.projectId || "",
-        registrationStatus: "pending_fcm_token",
-        registrationAttemptAt: serverTimestamp(),
+        ...(hasCompleteRegistration ? {} : {
+          registrationStatus: "pending_fcm_token",
+          registrationAttemptAt: serverTimestamp()
+        }),
+        lastLoginAt: serverTimestamp(),
         lastSeenAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       }, { merge: true });
