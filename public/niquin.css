@@ -3275,3 +3275,211 @@ body[data-palette] .passenger-app .route-map-live-place *{
 /* Mapa satelital 3D MapTiler */
 .route-map-3d{overflow:hidden;background:#dbe5eb}.route-map-3d .maplibregl-ctrl-attrib{font-size:8px;opacity:.85}.route-map-3d .maplibregl-ctrl-logo{transform:scale(.8);transform-origin:bottom left}.niquin-3d-combi{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#dbeafe);border:3px solid #1677e8;box-shadow:0 5px 16px #071a2c66,0 0 0 5px #ffffff55;font-size:25px}.niquin-3d-combi.is-returning{filter:hue-rotate(18deg)}.niquin-3d-stop{padding:5px 8px;border-radius:7px;background:#10283de8;color:#fff;border:1px solid #ffffffb8;font:800 9px/1.2 "DM Sans",sans-serif;letter-spacing:.35px;white-space:nowrap;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px #071a2c55;transform:translateY(-5px)}.niquin-3d-stop.is-current{background:#1769e0;border:2px solid #fff;box-shadow:0 0 0 3px #1769e055,0 4px 12px #071a2c77}.route-map-3d canvas{outline:none}
 
+
+
+/* PRESENTACIÓN WEB DE PASAJEROS · solo PWA (el botón de sonido identifica la web pública) */
+.passenger-app:has(.sound-toggle){
+  --passenger-blue:#12385c;
+  --passenger-blue-deep:#081d32;
+  --passenger-gold:#f4bd4b;
+  --passenger-ink:#17334e;
+  max-width:820px;
+  padding:0 18px 34px;
+}
+.passenger-app:has(.sound-toggle) .topbar{
+  height:78px;
+  margin:0 -18px;
+  padding:0 20px;
+  border-bottom:1px solid #ffffff20;
+  background:linear-gradient(110deg,#09223b,#174b73);
+  box-shadow:0 8px 28px #06182a30;
+}
+.passenger-app:has(.sound-toggle) .brand-mark{
+  width:48px;height:48px;border-radius:15px;
+  background:linear-gradient(145deg,#fff1c7,#f3bd4b 60%,#d38d24);
+  border:1px solid #fff0bd;
+  box-shadow:0 4px 0 #98651c,0 9px 18px #0004,inset 0 2px 3px #fff;
+}
+.passenger-app:has(.sound-toggle) .topbar strong{
+  font-size:13px;letter-spacing:1.25px;color:#fff;
+}
+.passenger-app:has(.sound-toggle) .topbar div:nth-child(2) span{
+  color:#c5d7e8;font-size:11px;
+}
+.passenger-app:has(.sound-toggle) .sound-toggle{
+  display:flex;align-items:center;gap:6px;
+  border:1px solid #ffffff50;border-radius:999px;
+  padding:8px 10px;background:#ffffff14;color:#fff;
+  font-size:9px;font-weight:900;letter-spacing:.5px;
+}
+.passenger-app:has(.sound-toggle) .hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  margin:0 -18px 20px;padding:38px 24px 30px;
+  border-radius:0 0 30px 30px;
+  background:
+    radial-gradient(ellipse at 88% 15%,#f4bd4b36,transparent 34%),
+    radial-gradient(ellipse at 12% 95%,#2b6b9b55,transparent 40%),
+    linear-gradient(135deg,#0a2138 0%,#123c60 58%,#1c5276 100%);
+  box-shadow:0 12px 30px #071a2b30;
+}
+.passenger-app:has(.sound-toggle) .hero:after{
+  content:"";position:absolute;z-index:-1;right:-70px;top:-90px;
+  width:270px;height:270px;border:1px solid #ffffff16;border-radius:50%;
+  box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06;
+}
+.passenger-app:has(.sound-toggle) .eyebrow{
+  color:#f8d78e;font-size:10px;letter-spacing:2.2px;
+}
+.passenger-app:has(.sound-toggle) .seasonal-signature{
+  color:#fff;font-weight:900;letter-spacing:1.4px;
+  text-shadow:0 3px 12px #0006;
+}
+.passenger-app:has(.sound-toggle) .seasonal-signature-icon,
+.passenger-app:has(.sound-toggle) .seasonal-signature-spark{color:#f6c75d}
+.passenger-app:has(.sound-toggle) .hero h1{
+  max-width:560px;margin:17px 0 12px;
+  font-size:clamp(36px,8vw,54px);line-height:1.04;
+  letter-spacing:-2px;color:#fff;
+}
+.passenger-app:has(.sound-toggle) .hero h1 em{
+  color:#ffd16b;text-shadow:0 3px 18px #f4bd4b35;
+}
+.passenger-app:has(.sound-toggle) .hero>p{
+  max-width:440px;color:#d2e0ed;font-size:14px;line-height:1.6;
+}
+.passenger-app:has(.sound-toggle) .hero-route{
+  padding:12px 14px;margin-top:22px;border:1px solid #ffffff28;
+  border-radius:16px;background:#ffffff12;color:#fff;
+  backdrop-filter:blur(8px);
+}
+.passenger-app:has(.sound-toggle) .booking-card{
+  border:1px solid #dce6ef;border-radius:24px;
+  background:linear-gradient(145deg,#fff 0%,#f3f7fb 100%);
+  box-shadow:0 7px 0 #d5e0e9,0 16px 34px #102b4517,inset 0 1px #fff;
+}
+.passenger-app:has(.sound-toggle) .passenger-booking-card{
+  border-top:4px solid #f0b844;
+}
+.passenger-app:has(.sound-toggle) .section-heading h2{
+  color:#12385c;font-size:19px;letter-spacing:-.35px;
+}
+.passenger-app:has(.sound-toggle) .section-heading .step{
+  min-width:32px;text-align:center;border-radius:10px;
+  background:linear-gradient(145deg,#ffe9b2,#f2bd4b);
+  color:#694714;box-shadow:0 3px 0 #c18a2b;
+}
+.passenger-app:has(.sound-toggle) .direction-switch{
+  padding:5px;border:1px solid #dce6ef;border-radius:14px;
+  background:#eaf0f6;
+}
+.passenger-app:has(.sound-toggle) .direction-switch button{
+  min-height:45px;border-radius:10px;font-size:11px;
+}
+.passenger-app:has(.sound-toggle) .direction-switch button.active{
+  background:linear-gradient(135deg,#174b73,#0b2b49);
+  box-shadow:0 4px 10px #0b2b4935;
+}
+.passenger-app:has(.sound-toggle) .field-grid label>span,
+.passenger-app:has(.sound-toggle) .date-field>span{
+  color:#4c657c;font-weight:800;
+}
+.passenger-app:has(.sound-toggle) select,
+.passenger-app:has(.sound-toggle) input{
+  min-height:48px;border:1px solid #cbd9e6;border-radius:12px;
+  background:linear-gradient(180deg,#fff,#f7f9fc);
+  color:#17334e;font-size:14px;
+}
+.passenger-app:has(.sound-toggle) .departure-notice-card{
+  border:1px solid #ead6a9;border-radius:15px;
+  background:linear-gradient(135deg,#fff9e9,#fff0c9);
+  box-shadow:inset 0 1px #fff;
+}
+.passenger-app:has(.sound-toggle) .fare-display{
+  border:1px solid #e9d6ad;border-radius:14px;
+  background:linear-gradient(135deg,#fff9e9,#f8edda);
+}
+.passenger-app:has(.sound-toggle) .booking-progress-step.active span{
+  background:#174b73;color:#fff;box-shadow:0 3px 0 #092843;
+}
+.passenger-app:has(.sound-toggle) .booking-step-banner{
+  border:1px solid #d8e4ee;border-radius:16px;
+  background:linear-gradient(110deg,#edf4fa,#fff);
+}
+.passenger-app:has(.sound-toggle) .booking-step-number{
+  color:#9a6818;background:#ffedbd;border-radius:10px;
+}
+.passenger-app:has(.sound-toggle) .bus-layout{
+  border:1px solid #c8d8e5;border-radius:24px;
+  background:linear-gradient(145deg,#f4f8fb,#e6edf4);
+  box-shadow:0 7px 0 #c2d0dc,0 14px 28px #183b5c1b,inset 0 2px 4px #fff;
+}
+.passenger-app:has(.sound-toggle) .floorplan-body,
+.passenger-app:has(.sound-toggle) .rear-seating{
+  border-color:#d5e0e9;background:#ffffffa8;border-radius:16px;
+}
+.passenger-app:has(.sound-toggle) .seat{
+  min-height:58px;border:1px solid #bdcddd;border-radius:12px;
+  background:linear-gradient(145deg,#fff,#eaf1f7);
+  color:#1c4568;box-shadow:0 4px 0 #b5c5d3,0 7px 12px #183b5c18;
+}
+.passenger-app:has(.sound-toggle) .seat.selected{
+  border-color:#d59b2d;background:linear-gradient(145deg,#ffe6a1,#f1b83f);
+  color:#24374b;box-shadow:0 4px 0 #b77c1c,0 9px 15px #b77c1c30;
+}
+.passenger-app:has(.sound-toggle) .seat.occupied{
+  border-color:#8295a7;background:linear-gradient(145deg,#9aabba,#71879a);
+  color:#fff;box-shadow:0 4px 0 #5e7385;
+}
+.passenger-app:has(.sound-toggle) .seat-legend span{color:#526b81}
+.passenger-app:has(.sound-toggle) .continue-button{
+  min-height:54px;border:1px solid #ffe6a0;border-radius:14px;
+  background:linear-gradient(135deg,#ffe39a,#f2b83f 65%,#d99527);
+  color:#18324a;font-size:14px;font-weight:900;
+  box-shadow:0 5px 0 #a66f1c,0 10px 18px #a66f1c26;
+}
+.passenger-app:has(.sound-toggle) .continue-button:active{
+  transform:translateY(3px);box-shadow:0 2px 0 #a66f1c;
+}
+.passenger-app:has(.sound-toggle) .passenger-my-trip-option{
+  margin:0 0 18px;border:1px solid #d5e2ec;border-radius:18px;
+  background:linear-gradient(135deg,#fff,#edf4f9);
+  box-shadow:0 5px 0 #d5e0e9,0 12px 24px #102b4512;
+}
+.passenger-app:has(.sound-toggle) .passenger-my-trip-option>summary{
+  padding:16px 18px;color:#173b5d;
+}
+.passenger-app:has(.sound-toggle) .driver-contact{
+  border:1px solid #c9dbea;border-radius:18px;
+  background:linear-gradient(135deg,#edf5fc,#dceaf6);
+  box-shadow:0 5px 0 #c1d3e2,0 10px 20px #183b5c14;
+}
+.passenger-app:has(.sound-toggle) .contact-whatsapp{
+  border-radius:13px;background:linear-gradient(135deg,#20a765,#12834d);
+  box-shadow:0 4px 0 #0b6339,0 8px 14px #0b633925;
+}
+.passenger-app:has(.sound-toggle) .contact-inapp{
+  border-radius:13px;background:linear-gradient(135deg,#1b527d,#103553);
+  box-shadow:0 4px 0 #092843,0 8px 14px #09284325;
+}
+.passenger-app:has(.sound-toggle) .digital-ticket-preview{
+  border:1px solid #d5e1eb;border-radius:17px;
+  background:linear-gradient(145deg,#fff,#edf3f8);
+  box-shadow:0 5px 0 #d1dce6,0 10px 20px #102b4514;
+}
+.passenger-app:has(.sound-toggle) .digital-ticket-top{
+  color:#fff;background:linear-gradient(110deg,#0d2b48,#1c5278);
+  border-radius:12px 12px 0 0;
+}
+.passenger-app:has(.sound-toggle) footer{color:#9aadc0}
+@media(max-width:520px){
+  .passenger-app:has(.sound-toggle){padding:0 12px 26px}
+  .passenger-app:has(.sound-toggle) .topbar{margin:0 -12px;padding:0 13px;height:72px}
+  .passenger-app:has(.sound-toggle) .hero{margin:0 -12px 17px;padding:30px 17px 24px;border-radius:0 0 24px 24px}
+  .passenger-app:has(.sound-toggle) .hero h1{font-size:clamp(35px,9vw,46px)}
+  .passenger-app:has(.sound-toggle) .booking-card{padding:19px 14px}
+  .passenger-app:has(.sound-toggle) .section-heading{gap:8px;align-items:flex-start}
+  .passenger-app:has(.sound-toggle) .muted{max-width:115px;text-align:right;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){
+  .passenger-app:has(.sound-toggle) *{scroll-behavior:auto!important;transition:none!important}
+}
