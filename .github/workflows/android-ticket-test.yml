@@ -1,5 +1,6 @@
 name: APK de prueba - boleto Transportes Niquin
 
+# Compilación aislada para validar el boleto en Android.
 on:
   workflow_dispatch:
   push:
