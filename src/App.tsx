@@ -2180,7 +2180,22 @@ export default function App() {
       const qr = new Image();
       await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo preparar el QR")); qr.src = qrDataUrl; });
       const vehicle = new Image();
-      try { await new Promise<void>((resolve, reject) => { vehicle.onload = () => resolve(); vehicle.onerror = () => reject(new Error("No se pudo cargar la combi")); vehicle.src = import.meta.env.BASE_URL + "niquin-bus.webp"; }); } catch { /* se mantiene el diseño vectorial si el recurso no carga */ }
+      try {
+        vehicle.crossOrigin = "anonymous";
+        await new Promise<void>((resolve, reject) => {
+          vehicle.onload = () => resolve();
+          vehicle.onerror = () => reject(new Error("No se pudo cargar la fotografía HD"));
+          vehicle.src = "https://upload.wikimedia.org/wikipedia/commons/a/aa/Toyota_Hiace_KDH202L_3.0_Commuter_White_-_front.jpg";
+        });
+      } catch {
+        /* Respaldo local si Wikimedia no responde o no permite dibujar en canvas. */
+        await new Promise<void>((resolve) => {
+          vehicle.crossOrigin = "";
+          vehicle.onload = () => resolve();
+          vehicle.onerror = () => resolve();
+          vehicle.src = import.meta.env.BASE_URL + "niquin-bus.webp";
+        });
+      }
 
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
