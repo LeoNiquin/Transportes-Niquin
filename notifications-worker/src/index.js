@@ -377,7 +377,7 @@ export default {
                   priority: "HIGH",
                   ttl: "86400s",
                   notification: {
-                    channel_id: "niquin-admin-reservas-v13",
+                    channel_id: "niquin-admin-reservas-v14",
                     sound: "niquin_claxon"
                   }
                 }
