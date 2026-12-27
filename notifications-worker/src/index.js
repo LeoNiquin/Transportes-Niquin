@@ -366,14 +366,20 @@ export default {
             body: JSON.stringify({
               message: {
                 token,
-                // Android debe recibir un mensaje SOLO de datos: así FCM ejecuta
-                // ReservationVoiceMessagingService también con la APK en segundo plano
-                // o cerrada. Si se incluye "notification", Android posterga los datos
-                // hasta que el usuario abra/t toque el aviso.
-                data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
+                // La notificación visible la presenta Android aunque la APK esté en segundo plano.
+                // El canal nativo usa el MP3 niquin_claxon.mp3 instalado en res/raw.
+                notification: {
+                  title: "TRANSPORTES NIQUIN",
+                  body: "¡NUEVA RESERVA! " + passenger + (seat ? " · Asiento " + seat : "") + (route ? " · " + route : "") + ". Ingresa a la aplicación para revisarla."
+                },
+                data: { title: "TRANSPORTES NIQUIN", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
                 android: {
                   priority: "HIGH",
-                  ttl: "86400s"
+                  ttl: "86400s",
+                  notification: {
+                    channel_id: "niquin-admin-reservas-v12",
+                    sound: "niquin_claxon"
+                  }
                 }
               }
             })
