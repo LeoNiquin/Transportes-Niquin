@@ -74,6 +74,13 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+      - name: Instalar claxon original en recursos Android
+        run: |
+          test -f public/niquin-claxon.mp3
+          mkdir -p android/app/src/main/res/raw
+          cp public/niquin-claxon.mp3 android/app/src/main/res/raw/niquin_claxon.mp3
+          test -s android/app/src/main/res/raw/niquin_claxon.mp3
+
       - name: Configurar version Android 1.1.1
         run: python3 scripts/set-android-version.py
 
