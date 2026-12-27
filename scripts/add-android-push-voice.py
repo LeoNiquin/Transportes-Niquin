@@ -94,7 +94,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends MessagingService {
-    private static final String CHANNEL_ID = "reservas-v9";
+    private static final String CHANNEL_ID = "reservas-v10";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
@@ -113,7 +113,7 @@ public class ReservationVoiceMessagingService extends MessagingService {
             } catch (RuntimeException error) {
                 android.util.Log.e("NiquinPush", "No se pudo mostrar la notificación nativa", error);
             }
-            speak(announcement);
+            // El claxon del canal se reproduce primero; después se anuncia la reserva.\n            new android.os.Handler(getMainLooper()).postDelayed(() -> speak(announcement), 2500L);
         }
         try {
             super.onMessageReceived(message);
