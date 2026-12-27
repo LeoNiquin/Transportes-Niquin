@@ -2184,7 +2184,7 @@ export default function App() {
 
       const canvas = document.createElement("canvas");
       canvas.width = 900;
-      canvas.height = 1450;
+      canvas.height = 1520;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas no disponible");
       const rounded = (x:number,y:number,w:number,h:number,r:number) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
@@ -2198,16 +2198,16 @@ export default function App() {
       };
 
       // Fondo exterior azul noche con marco dorado.
-      const bg = ctx.createLinearGradient(0,0,900,1450);
+      const bg = ctx.createLinearGradient(0,0,900,1520);
       bg.addColorStop(0,"#071827"); bg.addColorStop(.55,"#153b58"); bg.addColorStop(1,"#081b2b");
       ctx.fillStyle = bg; ctx.fillRect(0,0,900,1450);
       ctx.strokeStyle = "#d9b66f"; ctx.lineWidth = 6;
-      rounded(24,24,852,1402,34); ctx.stroke();
+      rounded(24,24,852,1472,34); ctx.stroke();
 
       // Papel central.
-      const paper = ctx.createLinearGradient(0,250,0,1400);
+      const paper = ctx.createLinearGradient(0,250,0,1450);
       paper.addColorStop(0,"#fffefa"); paper.addColorStop(1,"#f2ead9");
-      ctx.fillStyle = paper; rounded(52,52,796,1346,26); ctx.fill();
+      ctx.fillStyle = paper; rounded(52,52,796,1416,26); ctx.fill();
 
       // Cabecera de marca.
       const header = ctx.createLinearGradient(52,52,848,300);
@@ -2264,10 +2264,10 @@ export default function App() {
       text(`ESTADO DE PAGO: ${paymentLabel}`,450,991,21,paid ? "#23613b" : "#80551c","bold");
 
       // QR funcional original, sin cambiar el payload ni la corrección de errores.
-      fillRound(245,1040,410,330,22,"#ffffff");
-      ctx.drawImage(qr,270,1055,360,285);
-      text("ESCANEA PARA VERIFICAR TU RESERVA",450,1348,15,"#6f654f","bold");
-      text(`CÓDIGO: ${String(item.id).slice(0,34)}`,450,1380,17,"#173750","bold");
+      fillRound(245,1038,410,410,22,"#ffffff");
+      ctx.drawImage(qr,270,1063,360,360);
+      text("ESCANEA PARA VERIFICAR TU RESERVA",450,1458,15,"#6f654f","bold");
+      text(`CÓDIGO: ${String(item.id).slice(0,34)}`,450,1490,17,"#173750","bold");
 
       const dataUrl = canvas.toDataURL("image/png");
       const filename = `boleto-niquin-asiento-${String(item.seat).padStart(2,"0")}.png`;
