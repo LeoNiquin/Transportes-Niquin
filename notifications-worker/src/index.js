@@ -355,8 +355,15 @@ export default {
             body: JSON.stringify({
               message: {
                 token,
+                // El bloque notification permite que Android muestre el aviso desde el
+                // sistema cuando la APK está en segundo plano o el proceso no está activo.
+                // En primer plano, el servicio nativo sigue procesando el bloque data.
+                notification: {
+                  title: "Transportes Niquin",
+                  body: messageBody
+                },
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
-                android: { priority: "HIGH", ttl: "86400s" }
+                android: { priority: "HIGH", ttl: "86400s", notification: { channel_id: "reservas-v9", priority: "PRIORITY_HIGH" } }
               }
             })
           });
