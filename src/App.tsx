@@ -2183,7 +2183,7 @@ export default function App() {
 
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
-      canvas.height = 1536;
+      canvas.height = 1700;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas no disponible");
       const rounded = (x:number,y:number,w:number,h:number,r:number) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
@@ -2201,7 +2201,7 @@ export default function App() {
       const method=String(item.paymentMethod || item.paymentMethodLabel || "Por confirmar");
 
       // Fondo blanco/azul y cabecera azul con franja dorada, como el boleto de referencia.
-      const bg=ctx.createLinearGradient(0,0,0,1536); bg.addColorStop(0,"#eaf2ff"); bg.addColorStop(.48,"#ffffff"); bg.addColorStop(1,"#e9f1ff");
+      const bg=ctx.createLinearGradient(0,0,0,1700); bg.addColorStop(0,"#eaf2ff"); bg.addColorStop(.48,"#ffffff"); bg.addColorStop(1,"#e9f1ff");
       ctx.fillStyle=bg; ctx.fillRect(0,0,1024,1536);
       panel(0,0,1024,365,0,navy);
       const head=ctx.createLinearGradient(0,0,1024,350); head.addColorStop(0,"#06245f"); head.addColorStop(.55,"#0750b8"); head.addColorStop(1,"#031b4c");
@@ -2243,29 +2243,32 @@ export default function App() {
       // Datos a la izquierda y QR a la derecha.
       const label=(s:string,y:number)=>txt(s,70,y,26,blue,"bold");
       const value=(s:string,y:number,size=34)=>txt(s,70,y+43,size,ink,"bold");
-      txt("●",70,785,52,blue,"bold","center"); label("Pasajero:",770); value(fit(item.passenger || "Pasajero",27),815,32);
-      txt("●",70,900,52,blue,"bold","center"); label("Asiento:",885); value(String(item.seat ?? "—").padStart(2,"0"),930,42);
-      txt("●",70,1015,52,blue,"bold","center"); label("Fecha de viaje:",1000); value(date,1045,32);
-      txt("●",70,1130,52,blue,"bold","center"); label("Método de pago:",1115); value(fit(method,24),1160,30);
+      // Datos del pasajero en una tarjeta ordenada, con separación entre etiqueta y valor.
+      panel(28,735,545,490,26,"#f7faff"); strokePanel(28,735,545,490,26,"#c5d8f5",3);
+      txt("●",70,795,42,blue,"bold","center"); label("Pasajero:",770); value(fit(item.passenger || "Pasajero",27),800,32);
+      ctx.strokeStyle="#d6e4f7"; ctx.lineWidth=2; [885,1000,1115].forEach(y=>{ctx.beginPath();ctx.moveTo(68,y);ctx.lineTo(535,y);ctx.stroke();});
+      txt("●",70,925,42,blue,"bold","center"); label("Asiento:",900); value(String(item.seat ?? "—").padStart(2,"0"),930,42);
+      txt("●",70,1055,42,blue,"bold","center"); label("Fecha de viaje:",1030); value(date,1060,32);
+      txt("●",70,1185,42,blue,"bold","center"); label("Método de pago:",1160); value(fit(method,24),1190,30);
       panel(615,735,355,355,25,"#ffffff"); strokePanel(615,735,355,355,25,blue,5);
       ctx.drawImage(qr,632,752,321,321);
       panel(615,1105,355,92,22,navy);
       txt("▣  Verifica tu boleto",792,1148,28,"#ffffff","bold","center",330);
 
       // Confirmación inferior.
-      panel(28,1220,968,190,28,"#f7faff"); strokePanel(28,1220,968,190,28,"#8db4ed",4);
-      txt("✓",88,1280,54,green,"bold","center");
-      txt(paid ? "Pago confirmado" : "Reserva confirmada",140,1280,38,green,"bold");
-      txt("¡Gracias por viajar con Transportes Niquin!",65,1340,27,ink,"bold");
-      ctx.strokeStyle=blue; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(650,1245); ctx.lineTo(650,1385); ctx.stroke();
-      txt("S/ " + Number(item.amount || 0).toFixed(2),820,1280,40,ink,"bold","center");
-      txt("Importe del pasaje",820,1335,23,blue,"bold","center");
+      panel(28,1290,968,200,28,"#f7faff"); strokePanel(28,1290,968,200,28,"#8db4ed",4);
+      txt("✓",88,1350,54,green,"bold","center");
+      txt(paid ? "Pago confirmado" : "Reserva confirmada",140,1350,38,green,"bold");
+      txt("¡Gracias por viajar con Transportes Niquin!",65,1415,27,ink,"bold");
+      ctx.strokeStyle=blue; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(650,1315); ctx.lineTo(650,1465); ctx.stroke();
+      txt("S/ " + Number(item.amount || 0).toFixed(2),820,1350,40,ink,"bold","center");
+      txt("Importe del pasaje",820,1410,23,blue,"bold","center");
 
       // Pie azul y código de reserva completamente visible.
-      panel(0,1440,1024,96,0,navy);
-      ctx.fillStyle=gold; ctx.fillRect(0,1437,1024,7);
-      txt("SEGURO  •  CÓMODO  •  PUNTUAL",512,1470,29,"#ffffff","bold","center");
-      txt("CÓDIGO: " + fit(item.id,34),512,1510,17,"#ffffff","bold","center");
+      panel(0,1550,1024,150,0,navy);
+      ctx.fillStyle=gold; ctx.fillRect(0,1547,1024,7);
+      txt("SEGURO  •  CÓMODO  •  PUNTUAL",512,1600,29,"#ffffff","bold","center");
+      txt("CÓDIGO: " + fit(item.id,34),512,1650,17,"#ffffff","bold","center");
 
       const dataUrl=canvas.toDataURL("image/png");
       const filename=`boleto-niquin-asiento-${String(item.seat).padStart(2,"0")}.png`;
