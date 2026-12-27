@@ -1279,20 +1279,43 @@ export default function App() {
     let active = true;
     setAdminDeviceRegistrationChecked(false);
     const installationId = getAdminInstallationId();
-    void getDoc(doc(db, "adminDevices", installationId)).then(snapshot => {
-      if (!active) return;
-      const hasSavedToken = snapshot.exists()
-        && snapshot.data().uid === ADMIN_UID
-        && typeof snapshot.data().token === "string"
-        && snapshot.data().token.length > 20;
-      setAdminDeviceRegistrationRequired(!hasSavedToken);
-      setAdminDeviceRegistrationChecked(true);
-      if (!hasSavedToken) {
-        setAdminDeviceRegistrationStatus("Este teléfono todavía no figura registrado. Regístralo una sola vez para activar las notificaciones.");
-      } else {
-        setAdminDeviceRegistrationStatus("");
+    void (async () => {
+      try {
+        const currentDevice = await getDoc(doc(db, "adminDevices", installationId));
+        let registeredDevice = currentDevice.exists()
+          && currentDevice.data().uid === ADMIN_UID
+          && typeof currentDevice.data().token === "string"
+          && currentDevice.data().token.length > 20
+          ? currentDevice
+          : null;
+
+        // Si Android/WebView renovó o perdió el ID local, recuperar la ficha
+        // anterior solo cuando existe una única ficha registrada para este administrador.
+        if (!registeredDevice) {
+          const devices = await getDocs(query(collection(db, "adminDevices"), where("uid", "==", ADMIN_UID)));
+          const validDevices = devices.docs.filter(item =>
+            typeof item.data().token === "string" && item.data().token.length > 20
+            && item.data().registrationStatus === "registered"
+          );
+          if (validDevices.length === 1) {
+            registeredDevice = validDevices[0];
+            window.localStorage.setItem("niquin-admin-installation-id-v1", registeredDevice.id);
+          }
+        }
+
+        if (!active) return;
+        const hasSavedToken = Boolean(registeredDevice);
+        setAdminDeviceRegistrationRequired(!hasSavedToken);
+        setAdminDeviceRegistrationChecked(true);
+        setAdminDeviceRegistrationStatus(hasSavedToken ? "" : "Este teléfono todavía no figura registrado. Regístralo una sola vez para activar las notificaciones.");
+      } catch (error) {
+        if (!active) return;
+        const detail = error instanceof Error ? error.message : String(error);
+        setAdminDeviceRegistrationRequired(true);
+        setAdminDeviceRegistrationChecked(true);
+        setAdminDeviceRegistrationStatus("No se pudo comprobar el registro de este teléfono: " + detail);
       }
-    }).catch(error => {
+    })().catch(error => {
       if (!active) return;
       const detail = error instanceof Error ? error.message : String(error);
       setAdminDeviceRegistrationRequired(true);
