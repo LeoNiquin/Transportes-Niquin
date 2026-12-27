@@ -81,7 +81,7 @@ jobs:
           cp public/niquin-claxon.mp3 android/app/src/main/res/raw/niquin_claxon.mp3
           test -s android/app/src/main/res/raw/niquin_claxon.mp3
 
-      - name: Configurar version Android 1.1.1
+      - name: Configurar version Android 1.1.2
         run: python3 scripts/set-android-version.py
 
       - name: Aplicar icono moderno de combi Transportes Niquin
