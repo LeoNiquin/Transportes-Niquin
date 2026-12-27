@@ -92,7 +92,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends MessagingService {
-    private static final String CHANNEL_ID = "reservas-v7";
+    private static final String CHANNEL_ID = "reservas-v8";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
