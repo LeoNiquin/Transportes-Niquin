@@ -69,6 +69,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.speech.tts.TextToSpeech;
