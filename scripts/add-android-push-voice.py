@@ -87,15 +87,18 @@ import android.speech.tts.UtteranceProgressListener;
 
 import androidx.core.app.NotificationCompat;
 
-import com.capacitorjs.plugins.pushnotifications.MessagingService;
+import androidx.annotation.NonNull;
+
+import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
+import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class ReservationVoiceMessagingService extends MessagingService {
-    private static final String CHANNEL_ID = "reservas-v10";
+public class ReservationVoiceMessagingService extends FirebaseMessagingService {
+    private static final String CHANNEL_ID = "niquin-admin-reservas-v11";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
@@ -114,13 +117,23 @@ public class ReservationVoiceMessagingService extends MessagingService {
             } catch (RuntimeException error) {
                 android.util.Log.e("NiquinPush", "No se pudo mostrar la notificación nativa", error);
             }
-            // El claxon del canal se reproduce primero; después se anuncia la reserva.\n            new android.os.Handler(getMainLooper()).postDelayed(() -> speak(announcement), 2500L);
+            // Igual que en el servicio probado de avisos de viaje: iniciar la voz
+            // dentro de onMessageReceived, sin dejarla para después del ciclo del servicio.
+            speak(announcement);
         }
+        // Reenvía el mensaje al plugin Capacitor para conservar sus eventos JS.
         try {
-            super.onMessageReceived(message);
+            PushNotificationsPlugin.sendRemoteMessage(message);
         } catch (RuntimeException error) {
-            android.util.Log.e("NiquinPush", "Falló el aviso JavaScript de Capacitor", error);
+            android.util.Log.e("NiquinPush", "Falló el reenvío al plugin Capacitor", error);
         }
+    }
+
+    @Override
+    public void onNewToken(@NonNull String token) {
+        super.onNewToken(token);
+        // Mantiene la renovación del token FCM en Capacitor, como en avisos de viaje.
+        PushNotificationsPlugin.onNewToken(token);
     }
 
     private String clean(String value, String fallback) {
