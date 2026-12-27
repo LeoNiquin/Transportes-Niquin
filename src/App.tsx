@@ -2173,7 +2173,7 @@ export default function App() {
     finally { setCashSaving(false); }
   }
 
-  async async function downloadReservationTicket(item: any) {
+  async function downloadReservationTicket(item: any) {
     // Boleto web inspirado en el modelo aprobado. Se conserva intacto el QR que lee el administrador.
     const payload = `NIQUIN:${item.id}`;
     try {
