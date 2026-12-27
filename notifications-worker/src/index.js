@@ -432,20 +432,21 @@ export default {
             body: JSON.stringify({
               message: {
                 token,
-                // La notificación visible la presenta Android aunque la APK esté en segundo plano.
-                // El canal nativo usa el MP3 niquin_claxon.mp3 instalado en res/raw.
-                notification: {
+                // Enviar solo DATA: así Firebase ejecuta ReservationVoiceMessagingService
+                // también con la APK cerrada o la pantalla bloqueada. El servicio nativo
+                // muestra la notificación y reproduce el claxon del canal existente.
+                data: {
                   title: "TRANSPORTES NIQUIN",
-                  body: "¡NUEVA RESERVA! " + passenger + (seat ? " · Asiento " + seat : "") + (route ? " · " + route : "") + ". Ingresa a la aplicación para revisarla."
+                  body: messageBody,
+                  passenger,
+                  seat: String(seat),
+                  route,
+                  date,
+                  noticeType: "reservation"
                 },
-                data: { title: "TRANSPORTES NIQUIN", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
                 android: {
                   priority: "HIGH",
-                  ttl: "86400s",
-                  notification: {
-                    channel_id: "niquin-admin-reservas-v14",
-                    sound: "niquin_claxon"
-                  }
+                  ttl: "86400s"
                 }
               }
             })
