@@ -2173,9 +2173,8 @@ export default function App() {
     finally { setCashSaving(false); }
   }
 
-  async function downloadReservationTicket(item: any) {
-    // El contenido y la configuración del QR se mantienen exactamente iguales:
-    // el administrador sigue leyendo NIQUIN:<id de reserva>.
+  async async function downloadReservationTicket(item: any) {
+    // Boleto web inspirado en el modelo aprobado. Se conserva intacto el QR que lee el administrador.
     const payload = `NIQUIN:${item.id}`;
     try {
       const qrDataUrl = await QRCode.toDataURL(payload, { width: 360, margin: 2, errorCorrectionLevel: "H" });
@@ -2183,102 +2182,101 @@ export default function App() {
       await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo preparar el QR")); qr.src = qrDataUrl; });
 
       const canvas = document.createElement("canvas");
-      canvas.width = 900;
-      canvas.height = 1520;
+      canvas.width = 1024;
+      canvas.height = 1536;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas no disponible");
       const rounded = (x:number,y:number,w:number,h:number,r:number) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
-      const fillRound = (x:number,y:number,w:number,h:number,r:number,color:string) => {
-        rounded(x,y,w,h,r); ctx.fillStyle = color; ctx.fill();
+      const panel = (x:number,y:number,w:number,h:number,r:number,color:string) => { rounded(x,y,w,h,r); ctx.fillStyle=color; ctx.fill(); };
+      const strokePanel = (x:number,y:number,w:number,h:number,r:number,color:string,width=3) => { rounded(x,y,w,h,r); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke(); };
+      const txt = (value:string,x:number,y:number,size:number,color:string,weight="normal",align:CanvasTextAlign="left",max=900) => {
+        ctx.textAlign=align; ctx.textBaseline="middle"; ctx.fillStyle=color; ctx.font=`${weight} ${size}px Arial`; ctx.fillText(value,x,y,max);
       };
-      const text = (value:string,x:number,y:number,size:number,color:string,weight="normal") => {
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillStyle = color; ctx.font = `${weight} ${size}px Arial`;
-        ctx.fillText(value,x,y,760);
-      };
+      const navy="#062b70", blue="#0750b8", gold="#f2c34e", ink="#08265f", pale="#f5f8ff", green="#126b2d";
+      const fit=(value:any,max:number)=>String(value ?? "").length>max ? String(value).slice(0,max-1)+"…" : String(value ?? "");
+      const paid=item.paymentStatus==="paid";
+      const date=String(item.date || "Por confirmar");
+      const origin=String(item.origin || "Origen");
+      const destination=String(item.destination || "Destino");
+      const method=String(item.paymentMethod || item.paymentMethodLabel || "Por confirmar");
 
-      // Fondo exterior azul noche con marco dorado.
-      const bg = ctx.createLinearGradient(0,0,900,1520);
-      bg.addColorStop(0,"#071827"); bg.addColorStop(.55,"#153b58"); bg.addColorStop(1,"#081b2b");
-      ctx.fillStyle = bg; ctx.fillRect(0,0,900,1450);
-      ctx.strokeStyle = "#d9b66f"; ctx.lineWidth = 6;
-      rounded(24,24,852,1472,34); ctx.stroke();
+      // Fondo blanco/azul y cabecera azul con franja dorada, como el boleto de referencia.
+      const bg=ctx.createLinearGradient(0,0,0,1536); bg.addColorStop(0,"#eaf2ff"); bg.addColorStop(.48,"#ffffff"); bg.addColorStop(1,"#e9f1ff");
+      ctx.fillStyle=bg; ctx.fillRect(0,0,1024,1536);
+      panel(0,0,1024,365,0,navy);
+      const head=ctx.createLinearGradient(0,0,1024,350); head.addColorStop(0,"#06245f"); head.addColorStop(.55,"#0750b8"); head.addColorStop(1,"#031b4c");
+      ctx.fillStyle=head; ctx.fillRect(0,0,1024,350);
+      ctx.fillStyle=gold; ctx.beginPath(); ctx.moveTo(0,325); ctx.quadraticCurveTo(260,365,520,328); ctx.quadraticCurveTo(790,285,1024,325); ctx.lineTo(1024,345); ctx.quadraticCurveTo(770,310,520,352); ctx.quadraticCurveTo(250,390,0,350); ctx.closePath(); ctx.fill();
 
-      // Papel central.
-      const paper = ctx.createLinearGradient(0,250,0,1450);
-      paper.addColorStop(0,"#fffefa"); paper.addColorStop(1,"#f2ead9");
-      ctx.fillStyle = paper; rounded(52,52,796,1416,26); ctx.fill();
+      // Marca y combi ilustrada en la cabecera.
+      txt("Transportes",52,92,58,"#ffffff","bold");
+      txt("NIQUIN",48,180,104,gold,"bold");
+      txt("Tu viaje, nuestra prioridad",58,258,34,"#ffffff","italic");
+      // Combi blanca lateral.
+      panel(610,95,350,150,35,"#f7faff");
+      ctx.fillStyle="#d7e8ff"; ctx.beginPath(); ctx.moveTo(645,112); ctx.lineTo(842,112); ctx.lineTo(914,163); ctx.lineTo(914,195); ctx.lineTo(630,195); ctx.closePath(); ctx.fill();
+      panel(650,116,92,57,9,"#0b2e68"); panel(751,116,91,57,9,"#0b2e68"); panel(851,139,54,34,8,"#0b2e68");
+      panel(630,184,298,31,9,"#ffffff"); panel(625,206,306,20,7,"#e8eef8");
+      ctx.fillStyle="#102044"; ctx.beginPath(); ctx.arc(690,242,25,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(865,242,25,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#dbe8f8"; ctx.beginPath(); ctx.arc(690,242,11,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(865,242,11,0,Math.PI*2); ctx.fill();
+      txt("NIQUIN",785,196,23,navy,"bold","center",150);
 
-      // Cabecera de marca.
-      const header = ctx.createLinearGradient(52,52,848,300);
-      header.addColorStop(0,"#0a2033"); header.addColorStop(1,"#1b4b69");
-      ctx.fillStyle = header; rounded(52,52,796,260,26); ctx.fill();
-      ctx.fillRect(52,260,796,52);
+      // Banda de título y estado.
+      panel(22,385,980,135,30,navy); strokePanel(22,385,980,135,30,gold,5);
+      txt("▣",65,450,66,"#ffffff","bold");
+      txt("BOLETO DE RESERVA",150,438,48,"#ffffff","bold");
+      txt("Transporte seguro y confiable",152,485,28,"#ffffff");
+      panel(715,410,260,84,24,gold);
+      txt(paid ? "PAGADO" : "RESERVADO",845,452,31,navy,"bold","center",235);
 
-      // Combi ilustrada en dorado y blanco.
-      ctx.save();
-      ctx.translate(450,130);
-      ctx.fillStyle = "#e9bd65"; ctx.strokeStyle = "#f8e3b0"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.roundRect(-83,-37,166,78,18); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#16364f"; ctx.beginPath(); ctx.roundRect(-66,-25,58,31,7); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(0,-25,58,31,7); ctx.fill();
-      ctx.fillStyle = "#fffdf6"; ctx.beginPath(); ctx.roundRect(-72,13,144,13,5); ctx.fill();
-      ctx.fillStyle = "#0a1d2d";
-      ctx.beginPath(); ctx.arc(-48,43,13,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(48,43,13,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#d7e2e9";
-      ctx.beginPath(); ctx.arc(-48,43,6,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(48,43,6,0,Math.PI*2); ctx.fill();
-      ctx.restore();
+      // Ruta.
+      panel(28,550,445,150,28,"#f7faff"); strokePanel(28,550,445,150,28,"#8db4ed",4);
+      panel(551,550,445,150,28,"#f7faff"); strokePanel(551,550,445,150,28,"#8db4ed",4);
+      txt("●",80,610,55,blue,"bold","center");
+      txt(fit(origin.toUpperCase(),20),125,610,34,ink,"bold","left",320);
+      txt("Salida",125,657,23,blue,"bold"); txt(String(item.departureTime || "Hora por confirmar"),220,657,24,ink);
+      txt("●",603,610,55,blue,"bold","center");
+      txt(fit(destination.toUpperCase(),20),648,610,34,ink,"bold","left",320);
+      txt("Destino",648,657,23,blue,"bold"); txt(String(item.arrivalTime || "Llegada"),755,657,24,ink);
+      txt("↔",512,625,52,blue,"bold","center");
 
-      text("TRANSPORTES NIQUIN",450,220,46,"#f6d99d","bold");
-      text("BOLETO DIGITAL DE RESERVA",450,278,24,"#ffffff","bold");
+      // Datos a la izquierda y QR a la derecha.
+      const label=(s:string,y:number)=>txt(s,70,y,26,blue,"bold");
+      const value=(s:string,y:number,size=34)=>txt(s,70,y+43,size,ink,"bold");
+      txt("●",70,785,52,blue,"bold","center"); label("Pasajero:",770); value(fit(item.passenger || "Pasajero",27),815,32);
+      txt("●",70,900,52,blue,"bold","center"); label("Asiento:",885); value(String(item.seat ?? "—").padStart(2,"0"),930,42);
+      txt("●",70,1015,52,blue,"bold","center"); label("Fecha de viaje:",1000); value(date,1045,32);
+      txt("●",70,1130,52,blue,"bold","center"); label("Método de pago:",1115); value(fit(method,24),1160,30);
+      panel(615,735,355,355,25,"#ffffff"); strokePanel(615,735,355,355,25,blue,5);
+      ctx.drawImage(qr,632,752,321,321);
+      panel(615,1105,355,92,22,navy);
+      txt("▣  Verifica tu boleto",792,1148,28,"#ffffff","bold","center",330);
 
-      // Estado visible: la separación no se confunde con un pago.
-      const paid = item.paymentStatus === "paid";
-      fillRound(245,338,410,58,29,paid ? "#e4f2e8" : "#fff0d5");
-      text(paid ? "PAGO REGISTRADO" : "ASIENTO SEPARADO",450,367,23,paid ? "#23613b" : "#80551c","bold");
+      // Confirmación inferior.
+      panel(28,1220,968,190,28,"#f7faff"); strokePanel(28,1220,968,190,28,"#8db4ed",4);
+      txt("✓",88,1280,54,green,"bold","center");
+      txt(paid ? "Pago confirmado" : "Reserva confirmada",140,1280,38,green,"bold");
+      txt("¡Gracias por viajar con Transportes Niquin!",65,1340,27,ink,"bold");
+      ctx.strokeStyle=blue; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(650,1245); ctx.lineTo(650,1385); ctx.stroke();
+      txt("S/ " + Number(item.amount || 0).toFixed(2),820,1280,40,ink,"bold","center");
+      txt("Importe del pasaje",820,1335,23,blue,"bold","center");
 
-      text("PASAJERO",450,452,20,"#98763d","bold");
-      text(String(item.passenger || "Pasajero").slice(0,34),450,505,39,"#102b43","bold");
-      ctx.strokeStyle = "#d8c9a8"; ctx.lineWidth = 2; ctx.setLineDash([10,9]);
-      ctx.beginPath(); ctx.moveTo(112,558); ctx.lineTo(788,558); ctx.stroke(); ctx.setLineDash([]);
+      // Pie azul y código de reserva completamente visible.
+      panel(0,1440,1024,96,0,navy);
+      ctx.fillStyle=gold; ctx.fillRect(0,1437,1024,7);
+      txt("SEGURO  •  CÓMODO  •  PUNTUAL",512,1470,29,"#ffffff","bold","center");
+      txt("CÓDIGO: " + fit(item.id,34),512,1510,17,"#ffffff","bold","center");
 
-      text("RUTA",450,610,19,"#98763d","bold");
-      text(`${item.origin || ""}  →  ${item.destination || ""}`,450,665,34,"#12334d","bold");
-
-      // Datos del viaje en paneles.
-      fillRound(105,715,330,112,18,"#ffffff");
-      fillRound(465,715,330,112,18,"#ffffff");
-      text("FECHA DEL VIAJE",270,746,17,"#8c744e","bold");
-      text(String(item.date || "Por confirmar"),270,790,25,"#173750","bold");
-      text("ASIENTO",630,746,17,"#8c744e","bold");
-      text(String(item.seat).padStart(2,"0"),630,790,34,"#173750","bold");
-
-      fillRound(105,850,690,88,18,"#173750");
-      text("IMPORTE DEL PASAJE",450,876,16,"#f3d99e","bold");
-      text(`S/ ${Number(item.amount || 0).toFixed(2)}`,450,911,27,"#ffffff","bold");
-
-      const paymentLabel = paid ? "PAGADO" : "PENDIENTE DE PAGO";
-      fillRound(105,960,690,62,16,paid ? "#e3f1e7" : "#fff0d5");
-      text(`ESTADO DE PAGO: ${paymentLabel}`,450,991,21,paid ? "#23613b" : "#80551c","bold");
-
-      // QR funcional original, sin cambiar el payload ni la corrección de errores.
-      fillRound(245,1038,410,410,22,"#ffffff");
-      ctx.drawImage(qr,270,1063,360,360);
-      text("ESCANEA PARA VERIFICAR TU RESERVA",450,1458,15,"#6f654f","bold");
-      text(`CÓDIGO: ${String(item.id).slice(0,34)}`,450,1490,17,"#173750","bold");
-
-      const dataUrl = canvas.toDataURL("image/png");
-      const filename = `boleto-niquin-asiento-${String(item.seat).padStart(2,"0")}.png`;
+      const dataUrl=canvas.toDataURL("image/png");
+      const filename=`boleto-niquin-asiento-${String(item.seat).padStart(2,"0")}.png`;
       if (Capacitor.isNativePlatform()) {
-        const saved = await Filesystem.writeFile({ path: filename, data: dataUrl.split(",")[1], directory: Directory.Cache });
-        await Share.share({ title: "Boleto Transportes Niquin", text: `Boleto digital · Asiento ${item.seat}`, files: [saved.uri], dialogTitle: "Guardar o compartir boleto" });
+        const saved=await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
+        await Share.share({title:"Boleto Transportes Niquin",text:`Boleto digital · Asiento ${item.seat}`,files:[saved.uri],dialogTitle:"Guardar o compartir boleto"});
       } else {
-        const link = document.createElement("a"); link.download = filename; link.href = dataUrl; link.click();
+        const link=document.createElement("a"); link.download=filename; link.href=dataUrl; link.click();
       }
-    } catch (error) {
-      console.error("Error al generar/compartir boleto:", error);
+    } catch(error) {
+      console.error("Error al generar/compartir boleto:",error);
       alert("No se pudo guardar la boleta. Comprueba el espacio disponible y vuelve a intentarlo.");
     }
   }
