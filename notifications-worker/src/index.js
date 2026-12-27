@@ -366,18 +366,14 @@ export default {
             body: JSON.stringify({
               message: {
                 token,
-                notification: {
-                  title: "Transportes Niquin",
-                  body: messageBody
-                },
+                // Android debe recibir un mensaje SOLO de datos: así FCM ejecuta
+                // ReservationVoiceMessagingService también con la APK en segundo plano
+                // o cerrada. Si se incluye "notification", Android posterga los datos
+                // hasta que el usuario abra/t toque el aviso.
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
                 android: {
                   priority: "HIGH",
-                  ttl: "86400s",
-                  notification: {
-                    channel_id: "reservas-v9",
-                    priority: "PRIORITY_HIGH"
-                  }
+                  ttl: "86400s"
                 }
               }
             })
