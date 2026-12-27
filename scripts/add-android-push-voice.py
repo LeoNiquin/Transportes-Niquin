@@ -67,10 +67,44 @@ if "android.permission.POST_NOTIFICATIONS" not in text:
     text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />', text, count=1)
 if "android.permission.WAKE_LOCK" not in text:
     text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
+# Create the Android notification channel before FCM can deliver a background notification.
+app_tag = re.search(r"<application\b[^>]*>", text)
+if not app_tag:
+    raise SystemExit("No se encontró la etiqueta application en AndroidManifest.xml")
+if "android:name=" not in app_tag.group(0):
+    replacement = app_tag.group(0).replace("<application", '<application android:name="pe.niquin.rutasturushmalca.NiquinApplication"', 1)
+    text = text[:app_tag.start()] + replacement + text[app_tag.end():]
 manifest.write_text(text, encoding="utf-8")
 
 java_dir = app / "src/main/java/pe/niquin/rutasturushmalca"
 java_dir.mkdir(parents=True, exist_ok=True)
+application_source = r'''package pe.niquin.rutasturushmalca;
+import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+public class NiquinApplication extends Application {
+    public static final String RESERVATION_CHANNEL_ID = "niquin-admin-reservas-v14";
+    @Override public void onCreate() {
+        super.onCreate();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager == null) return;
+            NotificationChannel channel = new NotificationChannel(RESERVATION_CHANNEL_ID, "Reservas de Transportes Niquin", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Avisos de nuevas reservas con el claxon original de Transportes Niquin");
+            channel.enableVibration(true);
+            channel.setVibrationPattern(new long[] { 0, 700, 250, 700, 250, 900 });
+            Uri horn = Uri.parse("android.resource://" + getPackageName() + "/raw/niquin_claxon");
+            AudioAttributes attributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            channel.setSound(horn, attributes);
+            manager.createNotificationChannel(channel);
+        }
+    }
+}
+'''
+(java_dir / "NiquinApplication.java").write_text(application_source, encoding="utf-8")
 source = r'''package pe.niquin.rutasturushmalca;
 
 import android.app.Notification;
@@ -100,7 +134,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-admin-reservas-v13";
+    private static final String CHANNEL_ID = "niquin-admin-reservas-v14";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
