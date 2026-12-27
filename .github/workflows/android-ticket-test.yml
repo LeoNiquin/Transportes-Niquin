@@ -1,0 +1,50 @@
+name: APK de prueba - boleto Transportes Niquin
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - prueba-apk-boleto
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Crear plataforma Android
+        run: npx cap add android
+
+      - name: Sincronizar el mismo código web con Android
+        run: npx cap sync android
+
+      - name: Compilar APK de prueba
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Guardar APK de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: transportes-niquin-apk-prueba-boleto
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
