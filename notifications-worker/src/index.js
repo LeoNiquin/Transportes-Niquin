@@ -316,7 +316,7 @@ export default {
 
       const ids = [...new Set(Array.isArray(body.reservationIds) ? body.reservationIds : [])]
         .filter(id => typeof id === "string" && /^[A-Za-z0-9_-]{10,80}$/.test(id))
-        .slice(0, 10);
+        .slice(0, 15);
       if (!ids.length) return new Response(JSON.stringify({ error: "No hay reservas válidas" }), { status: 400, headers: corsHeaders });
 
       const headers = authHeaders;
