@@ -1295,7 +1295,6 @@ export default function App() {
           const devices = await getDocs(query(collection(db, "adminDevices"), where("uid", "==", ADMIN_UID)));
           const validDevices = devices.docs.filter(item =>
             typeof item.data().token === "string" && item.data().token.length > 20
-            && item.data().registrationStatus === "registered"
           );
           if (validDevices.length > 0) {
             // Este proyecto usa una sola instalación administradora autorizada.
