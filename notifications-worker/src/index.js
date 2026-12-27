@@ -359,7 +359,7 @@ export default {
                 // también en segundo plano, para que este cree la notificación
                 // con el claxon y ejecute el anuncio de voz.
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
-                android: { priority: "HIGH", ttl: "86400s", notification: { channel_id: "reservas-v9", priority: "PRIORITY_HIGH" } }
+                android: { priority: "HIGH", ttl: "86400s" }
               }
             })
           });
