@@ -46,6 +46,8 @@ function journeyDepartureId(origin: string, destination: string, date: string) {
   return journeyLockPrefix(origin, destination, date);
 }
 
+let fallbackAdminInstallationId: string | null = null;
+
 function getAdminInstallationId() {
   const key = "niquin-admin-installation-id-v1";
   try {
@@ -55,8 +57,11 @@ function getAdminInstallationId() {
     window.localStorage.setItem(key, installationId);
     return installationId;
   } catch {
-    // Fallback: se conserva durante la vida de esta instancia si el almacenamiento está bloqueado.
-    return `niquin-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    // Si Android bloquea localStorage, conserva un único ID durante esta ejecución.
+    if (!fallbackAdminInstallationId) {
+      fallbackAdminInstallationId = window.crypto?.randomUUID?.() || `niquin-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    return fallbackAdminInstallationId;
   }
 }
 
@@ -1148,6 +1153,18 @@ export default function App() {
     const listeners: Array<{ remove: () => Promise<void> }> = [];
     const setupPush = async () => {
       try {
+        // Registrar/actualizar la instalación al iniciar sesión, aunque FCM todavía
+        // no haya emitido un token nuevo. El merge conserva el token válido anterior.
+        const installationId = getAdminInstallationId();
+        await setDoc(doc(db, "adminDevices", installationId), {
+          uid: ADMIN_UID,
+          deviceId: installationId,
+          platform: Capacitor.getPlatform(),
+          lastLoginAt: serverTimestamp(),
+          lastSeenAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
         listeners.push(await PushNotifications.addListener("registration", async token => {
           if (!active || auth.currentUser?.uid !== ADMIN_UID || !token.value) return;
           try {
@@ -1158,6 +1175,8 @@ export default function App() {
               deviceId: installationId,
               token: token.value,
               platform: Capacitor.getPlatform(),
+              tokenUpdatedAt: serverTimestamp(),
+              lastSeenAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             }, { merge: true });
 

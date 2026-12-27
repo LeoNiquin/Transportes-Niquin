@@ -65,6 +65,8 @@ if "android.permission.WAKE_LOCK" not in text:
     text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
 if "android.permission.POST_NOTIFICATIONS" not in text:
     text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />', text, count=1)
+if "android.permission.WAKE_LOCK" not in text:
+    text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
 manifest.write_text(text, encoding="utf-8")
 
 java_dir = app / "src/main/java/pe/niquin/rutasturushmalca"
@@ -98,11 +100,13 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-admin-reservas-v11";
+    private static final String CHANNEL_ID = "niquin-admin-reservas-v12";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
+        // Mantener el ciclo base de Firebase antes de procesar el aviso personalizado.
+        super.onMessageReceived(message);
         Map<String, String> data = message.getData();
         if (data != null && !data.isEmpty() && "reservation".equals(data.get("noticeType"))) {
             String passenger = clean(data.get("passenger"), "Pasajero");
