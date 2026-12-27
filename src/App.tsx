@@ -2573,6 +2573,9 @@ export default function App() {
       <header className="topbar">
         <button className="back-button" onClick={logoutAdmin}><ArrowLeft size={18}/> Cerrar sesión</button>
         <div className="admin-heading"><strong>ADMINISTRACIÓN</strong><span>Tarifas de pasajes</span></div>
+
+        <div className="brand-mark"><Settings size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
+      </header>
       <section className="booking-card" style={{margin:"12px 0",padding:16,border:"1px solid #c9d8e8",background:"#f5f8fc"}}>
         <strong style={{display:"block",color:"#17324f",marginBottom:6}}>Registro de este teléfono</strong>
         <p style={{margin:"0 0 12px",fontSize:13,color:"#5b6b7d"}}>Registra el token de este Android y verifica que quedó guardado en Firebase.</p>
@@ -2581,8 +2584,6 @@ export default function App() {
         </button>
         {adminDeviceRegistrationStatus && <p role="status" aria-live="polite" style={{margin:"12px 0 0",fontSize:13,lineHeight:1.5,overflowWrap:"anywhere",color:adminDeviceRegistrationStatus.startsWith("¡") ? "#17633b" : "#40536a"}}>{adminDeviceRegistrationStatus}</p>}
       </section>
-        <div className="brand-mark"><Settings size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
-      </header>
       {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date} · {reservationNoticeCount} aviso(s) nuevo(s)</small></span><strong>VER</strong></button>}
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
       <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
