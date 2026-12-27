@@ -11,8 +11,6 @@ on:
       - "package.json"
       - "capacitor.config.ts"
       - "google-services.json"
-      - "scripts/**"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
