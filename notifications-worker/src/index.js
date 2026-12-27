@@ -356,16 +356,16 @@ export default {
         const date = stringField(reservation.fields?.date);
         const messageBody = "Nueva reserva: " + passenger + (seat ? " · Asiento " + seat : "") + (route ? " · " + route : "") + (date ? " · " + date : "");
 
+        let reservationSent = 0;
+        let attempted = 0;
         for (const token of tokens) {
+          attempted++;
           const fcmResponse = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({
               message: {
                 token,
-                // El bloque notification permite que Android muestre el aviso
-                // en la bandeja del sistema aunque la app esté cerrada.
-                // El bloque data conserva los datos para la app y el servicio nativo.
                 notification: {
                   title: "Transportes Niquin",
                   body: messageBody
@@ -382,25 +382,41 @@ export default {
               }
             })
           });
-          const fcmResult = await fcmResponse.json();
-          if (fcmResponse.ok) sent++;
-          else if (isUnregisteredToken(fcmResult)) {
-            // El token del admin ya no existe en FCM: quitarlo para que no vuelva a generar errores.
+          const fcmResult = await fcmResponse.json().catch(() => ({}));
+          if (fcmResponse.ok) {
+            sent++;
+            reservationSent++;
+          } else if (isUnregisteredToken(fcmResult)) {
+            // Retirar tokens vencidos y dejar constancia: no contar el intento como entrega.
             for (const device of (deviceData.documents || [])) {
               if (stringField(device.fields?.token) === token) {
                 await deleteDeviceDocument(base, "adminDevices", device.name, headers);
               }
             }
-          } else errors.push({ reservationId: id, error: fcmResult.error?.message || "FCM rechazó el mensaje" });
+            errors.push({ reservationId: id, code: "UNREGISTERED", error: "Firebase rechazó un token vencido o no registrado." });
+          } else {
+            errors.push({
+              reservationId: id,
+              code: fcmResult.error?.status || "FCM_ERROR",
+              error: fcmResult.error?.message || "FCM rechazó el mensaje"
+            });
+          }
         }
 
-        if (errors.every(item => item.reservationId !== id)) {
+        // Solo marcar como notificada si FCM aceptó al menos un envío para esta reserva.
+        if (reservationSent > 0) {
           const patch = await fetch(docUrl + "?updateMask.fieldPaths=notificationSentAt", {
             method: "PATCH",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({ fields: { notificationSentAt: { timestampValue: new Date().toISOString() } } })
           });
-          if (!patch.ok) errors.push({ reservationId: id, error: "Se envió el aviso, pero no se pudo marcar como notificado." });
+          if (!patch.ok) errors.push({ reservationId: id, error: "FCM aceptó el aviso, pero no se pudo marcar como notificado." });
+        } else {
+          errors.push({
+            reservationId: id,
+            code: "NO_DELIVERY",
+            error: "No se entregó a ningún dispositivo: " + attempted + " token(s) intentados."
+          });
         }
       }
 
