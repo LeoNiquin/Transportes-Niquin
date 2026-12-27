@@ -320,14 +320,22 @@ export default {
       if (!ids.length) return new Response(JSON.stringify({ error: "No hay reservas válidas" }), { status: 400, headers: corsHeaders });
 
       const headers = authHeaders;
-      // Leer todos los dispositivos administradores, no solo la primera página de 100.
+      // Leer todos los registros y aceptar exclusivamente los dispositivos de la cuenta administradora.
       const deviceDocuments = await listCollectionDocuments(base, "adminDevices", headers);
-      const deviceData = { documents: deviceDocuments };
-      // Un token por dispositivo: evita avisos duplicados si quedó algún registro repetido.
-      const tokens = [...new Set(deviceDocuments
-        .map(doc => stringField(doc.fields?.token))
+      const adminUid = env.ADMIN_UID || "sY8g9JizbjT6H4sikzUNAAl1QlD3";
+      const adminDevices = deviceDocuments.filter(device =>
+        stringField(device.fields?.uid) === adminUid &&
+        stringField(device.fields?.token).length >= 40
+      );
+      const deviceData = { documents: adminDevices };
+      // Cada instalación tiene su propio documento; se deduplican solo tokens idénticos.
+      const tokens = [...new Set(adminDevices
+        .map(device => stringField(device.fields?.token))
         .filter(Boolean))];
-      if (!tokens.length) return new Response(JSON.stringify({ sent: 0, message: "La APK todavía no ha registrado un dispositivo administrador." }), { status: 200, headers: corsHeaders });
+      if (!tokens.length) return new Response(JSON.stringify({
+        sent: 0, deviceCount: 0,
+        message: "La APK todavía no ha registrado dispositivos administradores válidos."
+      }), { status: 200, headers: corsHeaders });
 
       let sent = 0;
       const errors = [];
@@ -396,7 +404,7 @@ export default {
         }
       }
 
-      return new Response(JSON.stringify({ sent, errors }), { status: 200, headers: corsHeaders });
+      return new Response(JSON.stringify({ sent, deviceCount: tokens.length, errors }), { status: 200, headers: corsHeaders });
     } catch (error) {
       return new Response(JSON.stringify({ error: error?.message || "Error interno" }), { status: 500, headers: corsHeaders });
     }
