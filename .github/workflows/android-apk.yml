@@ -1,4 +1,5 @@
 name: Generar APK Android
+# Rebuild admin APK with the latest native background-notification service.
 
 on:
   workflow_dispatch:
