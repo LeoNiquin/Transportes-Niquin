@@ -2194,8 +2194,20 @@ export default function App() {
         if (stroke) { ctx.strokeStyle=stroke; ctx.lineWidth=sw; ctx.stroke(); }
       };
       const text = (s:any,x:number,y:number,size:number,color=ink,weight="normal",align:CanvasTextAlign="left",max=900,font="Arial") => {
-        ctx.font=weight+" "+size+"px "+font; ctx.textAlign=align; ctx.textBaseline="middle"; ctx.fillStyle=color;
-        ctx.fillText(String(s ?? ""),x,y,max);
+        const label = String(s ?? "");
+        ctx.font=weight+" "+size+"px "+font; ctx.textAlign=align; ctx.textBaseline="middle";
+        // Tipografía con relieve biselado: sombra profunda, canto oscuro y brillo superior.
+        ctx.save();
+        ctx.lineJoin="round";
+        ctx.shadowColor="rgba(2,15,48,.42)"; ctx.shadowBlur=Math.max(2,size*.10); ctx.shadowOffsetX=1; ctx.shadowOffsetY=Math.max(2,size*.09);
+        ctx.lineWidth=Math.max(1.2,size*.035); ctx.strokeStyle="rgba(3,20, sixty, .55)".replace("sixty","60");
+        ctx.strokeText(label,x,y,max);
+        ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;
+        ctx.lineWidth=Math.max(1,size*.018); ctx.strokeStyle="rgba(255,255,255,.48)"; ctx.strokeText(label,x,y-1,max);
+        const grad=ctx.createLinearGradient(0,y-size*.58,0,y+size*.48);
+        grad.addColorStop(0,"#ffffff"); grad.addColorStop(.18,color); grad.addColorStop(.72,color); grad.addColorStop(1,"#8796b4");
+        ctx.fillStyle=grad; ctx.fillText(label,x,y,max);
+        ctx.restore();
       };
       const fit = (s:any,n:number) => { const v=String(s ?? ""); return v.length>n ? v.slice(0,n-1)+"…" : v; };
       const circleIcon = (x:number,y:number,r:number) => { ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=blue; ctx.fill(); };
