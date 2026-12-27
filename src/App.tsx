@@ -2291,7 +2291,7 @@ export default function App() {
       brandText("TRANSPORTES",512,83,49,"#ffffff","bold","center",900);
       brandText("NIQUIN",512,180,112,gold,"bold","center",850);
       text("“"+bibleVerse.text+"”",512,260,23,"#ffffff","italic","center",930,"Georgia");
-      text(bibleVerse.ref+" · Reina-Valera 1909",512,296,17,"#f8d978","bold","center",900);
+      text(bibleVerse.ref,512,296,17,"#f8d978","bold","center",900);
       // Cinta curva dorada inferior.
       ctx.fillStyle=gold; ctx.beginPath(); ctx.moveTo(0,316); ctx.quadraticCurveTo(230,390,480,332); ctx.quadraticCurveTo(760,275,1024,318); ctx.lineTo(1024,342); ctx.quadraticCurveTo(760,300,480,355); ctx.quadraticCurveTo(230,415,0,344); ctx.closePath(); ctx.fill();
       ctx.fillStyle=navy; ctx.fillRect(0,350,1024,20);
