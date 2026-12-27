@@ -1153,18 +1153,9 @@ export default function App() {
     const listeners: Array<{ remove: () => Promise<void> }> = [];
     const setupPush = async () => {
       try {
-        // Registrar/actualizar la instalación al iniciar sesión, aunque FCM todavía
-        // no haya emitido un token nuevo. El merge conserva el token válido anterior.
+        // Instalar primero los listeners de FCM. La escritura auxiliar de Firestore
+        // no debe impedir que Android registre el token si la red/reglas fallan.
         const installationId = getAdminInstallationId();
-        await setDoc(doc(db, "adminDevices", installationId), {
-          uid: ADMIN_UID,
-          deviceId: installationId,
-          platform: Capacitor.getPlatform(),
-          lastLoginAt: serverTimestamp(),
-          lastSeenAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-
         listeners.push(await PushNotifications.addListener("registration", async token => {
           if (!active || auth.currentUser?.uid !== ADMIN_UID || !token.value) return;
           try {
@@ -1201,6 +1192,21 @@ export default function App() {
           // El servicio nativo reproduce una sola vez el claxon y el anuncio,
           // tanto en primer plano como en segundo plano. Aquí solo actualizamos la interfaz.
         }));
+
+        // Registrar datos básicos del equipo sin bloquear el registro FCM.
+        // El listener registration guardará el token real apenas Firebase lo entregue.
+        try {
+          await setDoc(doc(db, "adminDevices", installationId), {
+            uid: ADMIN_UID,
+            deviceId: installationId,
+            platform: Capacitor.getPlatform(),
+            lastLoginAt: serverTimestamp(),
+            lastSeenAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (error) {
+          console.warn("No se pudo actualizar la ficha del dispositivo; se continuará con el registro FCM", error);
+        }
 
         // El canal Android lo crea el servicio nativo con el MP3 y el patrón de vibración.
         const permission = await PushNotifications.checkPermissions();
