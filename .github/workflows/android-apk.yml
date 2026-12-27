@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "capacitor.config.ts"
       - "google-services.json"
+      - "scripts/add-android-push-voice.py"
 
 permissions:
   contents: read
