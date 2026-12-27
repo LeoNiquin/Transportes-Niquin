@@ -2192,6 +2192,22 @@ export default function App() {
       };
       const text = (s:any,x:number,y:number,size:number,color=ink,weight="normal",align:CanvasTextAlign="left",max=900,font="Arial") => {
         const label = String(s ?? "");
+        ctx.save();
+        ctx.font=weight+" "+size+"px "+font;
+        ctx.textAlign=align;
+        ctx.textBaseline="middle";
+        ctx.fillStyle=color;
+        ctx.shadowColor="transparent";
+        ctx.shadowBlur=0;
+        ctx.shadowOffsetX=0;
+        ctx.shadowOffsetY=0;
+        ctx.lineWidth=1;
+        ctx.strokeStyle="transparent";
+        ctx.fillText(label,x,y,max);
+        ctx.restore();
+      };
+      const brandText = (s:any,x:number,y:number,size:number,color=ink,weight="normal",align:CanvasTextAlign="left",max=900,font="Arial") => {
+        const label = String(s ?? "");
         ctx.font=weight+" "+size+"px "+font; ctx.textAlign=align; ctx.textBaseline="middle";
         // Relieve 3D biselado redondeado: canto profundo, extrusión suave y cara esmaltada.
         ctx.save();
@@ -2272,8 +2288,8 @@ export default function App() {
       ctx.globalAlpha=1;
       ctx.fillStyle="#173e78"; ctx.beginPath(); ctx.moveTo(0,205); ctx.lineTo(150,100); ctx.lineTo(260,190); ctx.lineTo(430,85); ctx.lineTo(570,210); ctx.lineTo(735,95); ctx.lineTo(900,210); ctx.lineTo(1024,125); ctx.lineTo(1024,330); ctx.lineTo(0,330); ctx.closePath(); ctx.fill();
       // Nombre de la empresa centrado con relieve 3D dorado y blanco.
-      text("TRANSPORTES",512,83,49,"#ffffff","bold","center",900);
-      text("NIQUIN",512,180,112,gold,"bold","center",850);
+      brandText("TRANSPORTES",512,83,49,"#ffffff","bold","center",900);
+      brandText("NIQUIN",512,180,112,gold,"bold","center",850);
       text("“"+bibleVerse.text+"”",512,260,23,"#ffffff","italic","center",930,"Georgia");
       text(bibleVerse.ref+" · Reina-Valera 1909",512,296,17,"#f8d978","bold","center",900);
       // Cinta curva dorada inferior.
