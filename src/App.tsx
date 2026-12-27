@@ -904,6 +904,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [adminDeviceRegistrationBusy, setAdminDeviceRegistrationBusy] = useState(false);
   const [adminDeviceRegistrationStatus, setAdminDeviceRegistrationStatus] = useState("");
+  const [adminDeviceRegistrationRequired, setAdminDeviceRegistrationRequired] = useState(false);
+  const [adminDeviceRegistrationChecked, setAdminDeviceRegistrationChecked] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -1058,10 +1060,13 @@ export default function App() {
       await PushNotifications.register();
       const token = await tokenPromise;
       setAdminDeviceRegistrationStatus("¡Teléfono registrado y verificado! Token FCM guardado en adminDevices (" + token.slice(0, 10) + "…).");
+      setAdminDeviceRegistrationRequired(false);
+      setAdminDeviceRegistrationChecked(true);
     } catch (error) {
       const value = error as { code?: string; message?: string };
       const detail = [value?.code, value?.message || String(error)].filter(Boolean).join(": ");
       setAdminDeviceRegistrationStatus("No se pudo completar el registro. " + detail);
+      setAdminDeviceRegistrationRequired(true);
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       if (registrationListener) await registrationListener.remove().catch(() => undefined);
@@ -1231,7 +1236,44 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (WEB_PASSENGER_ONLY || !Capacitor.isNativePlatform() || authUser?.uid !== ADMIN_UID) return;
+    if (WEB_PASSENGER_ONLY || !Capacitor.isNativePlatform()) {
+      setAdminDeviceRegistrationRequired(false);
+      setAdminDeviceRegistrationChecked(true);
+      return;
+    }
+    if (authUser?.uid !== ADMIN_UID) {
+      setAdminDeviceRegistrationRequired(false);
+      setAdminDeviceRegistrationChecked(true);
+      return;
+    }
+    let active = true;
+    setAdminDeviceRegistrationChecked(false);
+    const installationId = getAdminInstallationId();
+    void getDoc(doc(db, "adminDevices", installationId)).then(snapshot => {
+      if (!active) return;
+      const hasSavedToken = snapshot.exists()
+        && snapshot.data().uid === ADMIN_UID
+        && typeof snapshot.data().token === "string"
+        && snapshot.data().token.length > 20;
+      setAdminDeviceRegistrationRequired(!hasSavedToken);
+      setAdminDeviceRegistrationChecked(true);
+      if (!hasSavedToken) {
+        setAdminDeviceRegistrationStatus("Este teléfono todavía no figura registrado. Regístralo una sola vez para activar las notificaciones.");
+      } else {
+        setAdminDeviceRegistrationStatus("");
+      }
+    }).catch(error => {
+      if (!active) return;
+      const detail = error instanceof Error ? error.message : String(error);
+      setAdminDeviceRegistrationRequired(true);
+      setAdminDeviceRegistrationChecked(true);
+      setAdminDeviceRegistrationStatus("No se pudo comprobar el registro de este teléfono: " + detail);
+    });
+    return () => { active = false; };
+  }, [authUser]);
+
+  useEffect(() => {
+    if (WEB_PASSENGER_ONLY || !Capacitor.isNativePlatform() || authUser?.uid !== ADMIN_UID || !adminDeviceRegistrationChecked || adminDeviceRegistrationRequired) return;
 
     let active = true;
     const listeners: Array<{ remove: () => Promise<void> }> = [];
@@ -1307,7 +1349,7 @@ export default function App() {
       active = false;
       listeners.forEach(listener => { void listener.remove(); });
     };
-  }, [authUser]);
+  }, [authUser, adminDeviceRegistrationChecked, adminDeviceRegistrationRequired]);
 
   useEffect(() => {
     if (WEB_PASSENGER_ONLY) {
@@ -2568,6 +2610,30 @@ export default function App() {
     </main>
   );
 
+  if (adminOpen && authUser?.uid === ADMIN_UID && Capacitor.isNativePlatform() && (!adminDeviceRegistrationChecked || adminDeviceRegistrationRequired)) return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="admin-heading"><strong>TRANSPORTES NIQUIN</strong><span>Preparación del teléfono administrador</span></div>
+        <div className="brand-mark"><ShieldCheck size={22}/></div>
+      </header>
+      <section className="booking-card login-card" style={{margin:"24px auto",maxWidth:480,padding:24}}>
+        <div className="eyebrow">REGISTRO ÚNICO DEL DISPOSITIVO</div>
+        <h1 style={{marginTop:8}}>Registrar este <em>teléfono</em></h1>
+        <p style={{lineHeight:1.6}}>Antes de entrar al panel, registra este Android para que pueda recibir las notificaciones de nuevas reservas, incluso cuando la aplicación esté cerrada.</p>
+        {!adminDeviceRegistrationChecked
+          ? <p role="status">Comprobando si este teléfono ya está registrado…</p>
+          : <>
+              <button type="button" className="continue-button" onClick={registerAdminDeviceManually} disabled={adminDeviceRegistrationBusy}>
+                {adminDeviceRegistrationBusy ? "Registrando teléfono…" : "Registrar este teléfono"}
+              </button>
+              {adminDeviceRegistrationStatus && <p role="status" aria-live="polite" style={{margin:"14px 0 0",fontSize:13,lineHeight:1.5,overflowWrap:"anywhere",color:adminDeviceRegistrationStatus.startsWith("¡") ? "#17633b" : "#40536a"}}>{adminDeviceRegistrationStatus}</p>}
+            </>}
+        <button type="button" className="back-button" style={{marginTop:18}} onClick={logoutAdmin}>Cerrar sesión</button>
+      </section>
+      <footer>Transportes Niquin – Huamachuco</footer>
+    </main>
+  );
+
   if (adminOpen && authUser?.uid === ADMIN_UID) return (
     <main className="app-shell">
       <header className="topbar">
@@ -2576,14 +2642,6 @@ export default function App() {
 
         <div className="brand-mark"><Settings size={22}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div>
       </header>
-      <section className="booking-card" style={{margin:"12px 0",padding:16,border:"1px solid #c9d8e8",background:"#f5f8fc"}}>
-        <strong style={{display:"block",color:"#17324f",marginBottom:6}}>Registro de este teléfono</strong>
-        <p style={{margin:"0 0 12px",fontSize:13,color:"#5b6b7d"}}>Registra el token de este Android y verifica que quedó guardado en Firebase.</p>
-        <button type="button" className="continue-button" onClick={registerAdminDeviceManually} disabled={adminDeviceRegistrationBusy}>
-          {adminDeviceRegistrationBusy ? "Registrando teléfono…" : "Registrar este teléfono"}
-        </button>
-        {adminDeviceRegistrationStatus && <p role="status" aria-live="polite" style={{margin:"12px 0 0",fontSize:13,lineHeight:1.5,overflowWrap:"anywhere",color:adminDeviceRegistrationStatus.startsWith("¡") ? "#17633b" : "#40536a"}}>{adminDeviceRegistrationStatus}</p>}
-      </section>
       {newReservationAlert && <button className="booking-card" style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",border:"1px solid #d7a84b",background:"#fff8e8",color:"#14243a",padding:14,cursor:"pointer"}} onClick={() => { setActiveAdminSection("pasajeros"); setNewReservationAlert(null); }}><span style={{fontSize:24}}>🔔</span><span style={{flex:1}}><strong>Nueva reserva recibida</strong><br/><small>{newReservationAlert.passenger} · Asiento {newReservationAlert.seat} · {newReservationAlert.route} · {newReservationAlert.date} · {reservationNoticeCount} aviso(s) nuevo(s)</small></span><strong>VER</strong></button>}
       {activeAdminSection !== "inicio" && <button className="admin-back-home" onClick={() => setActiveAdminSection("inicio")}><ArrowLeft size={16}/> Volver al panel principal</button>}
       <section className="admin-module-home" style={{display: activeAdminSection === "inicio" ? "block" : "none"}}>
