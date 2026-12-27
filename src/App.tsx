@@ -46,6 +46,20 @@ function journeyDepartureId(origin: string, destination: string, date: string) {
   return journeyLockPrefix(origin, destination, date);
 }
 
+function getAdminInstallationId() {
+  const key = "niquin-admin-installation-id-v1";
+  try {
+    const existing = window.localStorage.getItem(key);
+    if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
+    const installationId = window.crypto?.randomUUID?.() || `niquin-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.localStorage.setItem(key, installationId);
+    return installationId;
+  } catch {
+    // Fallback: se conserva durante la vida de esta instancia si el almacenamiento está bloqueado.
+    return `niquin-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
 function getPassengerInstallationId() {
   const key = "niquin-passenger-installation-id";
   const existing = window.localStorage.getItem(key);
@@ -1135,14 +1149,25 @@ export default function App() {
     const setupPush = async () => {
       try {
         listeners.push(await PushNotifications.addListener("registration", async token => {
-          if (!active || auth.currentUser?.uid !== ADMIN_UID) return;
+          if (!active || auth.currentUser?.uid !== ADMIN_UID || !token.value) return;
           try {
-            await setDoc(doc(db, "adminDevices", token.value), {
+            // Cada instalación Android conserva su propio documento; nunca se usa el token como ID.
+            const installationId = getAdminInstallationId();
+            await setDoc(doc(db, "adminDevices", installationId), {
               uid: ADMIN_UID,
+              deviceId: installationId,
               token: token.value,
               platform: Capacitor.getPlatform(),
               updatedAt: serverTimestamp()
-            });
+            }, { merge: true });
+
+            // Limpia el formato antiguo de documento cuyo ID era el token FCM.
+            if (token.value !== installationId) {
+              await deleteDoc(doc(db, "adminDevices", token.value)).catch(error => {
+                console.info("No se pudo limpiar el registro antiguo del dispositivo", error);
+              });
+            }
+            console.info("Dispositivo administrador registrado para push", installationId.slice(0, 8));
           } catch (error) {
             console.error("No se pudo guardar el dispositivo administrador para notificaciones", error);
           }
