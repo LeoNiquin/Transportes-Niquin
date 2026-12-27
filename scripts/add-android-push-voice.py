@@ -100,7 +100,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends FirebaseMessagingService {
-    private static final String CHANNEL_ID = "niquin-admin-reservas-v12";
+    private static final String CHANNEL_ID = "niquin-admin-reservas-v13";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
