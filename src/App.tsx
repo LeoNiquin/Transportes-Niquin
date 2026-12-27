@@ -1003,6 +1003,23 @@ export default function App() {
       if (auth.currentUser?.uid !== ADMIN_UID) throw new Error("La sesión abierta no corresponde al administrador autorizado.");
       const installationId = getAdminInstallationId();
       const deviceRef = doc(db, "adminDevices", installationId);
+
+      // Registro único: si este teléfono ya tiene una ficha completa, no volver a registrarlo.
+      const existingDevice = await getDoc(deviceRef);
+      if (existingDevice.exists()) {
+        const savedDevice = existingDevice.data();
+        if (savedDevice.uid === ADMIN_UID
+          && savedDevice.deviceId === installationId
+          && savedDevice.registrationStatus === "registered"
+          && typeof savedDevice.token === "string"
+          && savedDevice.token.length > 20) {
+          setAdminDeviceRegistrationStatus("Este teléfono ya está registrado. Se conserva su ficha en adminDevices; no necesitas registrarlo otra vez.");
+          setAdminDeviceRegistrationRequired(false);
+          setAdminDeviceRegistrationChecked(true);
+          return;
+        }
+      }
+
       await setDoc(deviceRef, {
         uid: ADMIN_UID,
         deviceId: installationId,
