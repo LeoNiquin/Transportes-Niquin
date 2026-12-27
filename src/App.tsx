@@ -2211,17 +2211,45 @@ export default function App() {
       const text = (s:any,x:number,y:number,size:number,color=ink,weight="normal",align:CanvasTextAlign="left",max=900,font="Arial") => {
         const label = String(s ?? "");
         ctx.font=weight+" "+size+"px "+font; ctx.textAlign=align; ctx.textBaseline="middle";
-        // Tipografía con relieve biselado: sombra profunda, canto oscuro y brillo superior.
+        // Relieve 3D biselado redondeado: canto profundo, extrusión suave y cara esmaltada.
         ctx.save();
         ctx.lineJoin="round";
-        ctx.shadowColor="rgba(2,15,48,.42)"; ctx.shadowBlur=Math.max(2,size*.10); ctx.shadowOffsetX=1; ctx.shadowOffsetY=Math.max(2,size*.09);
-        ctx.lineWidth=Math.max(1.2,size*.035); ctx.strokeStyle="rgba(3,20, sixty, .55)".replace("sixty","60");
+        ctx.miterLimit=2;
+        const edge=Math.max(1.4,size*.045);
+        const depth=Math.max(2,Math.round(size*.075));
+        ctx.shadowColor="rgba(1,12,39,.34)";
+        ctx.shadowBlur=Math.max(3,size*.13);
+        ctx.shadowOffsetX=1;
+        ctx.shadowOffsetY=Math.max(2,size*.11);
+        ctx.lineWidth=edge+1;
+        ctx.strokeStyle="#061a49";
         ctx.strokeText(label,x,y,max);
         ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;
-        ctx.lineWidth=Math.max(1,size*.018); ctx.strokeStyle="rgba(255,255,255,.48)"; ctx.strokeText(label,x,y-1,max);
+        // Canto lateral redondeado en varias capas para dar profundidad sin endurecer la letra.
+        for(let layer=depth;layer>=1;layer--){
+          ctx.lineWidth=edge;
+          ctx.strokeStyle=layer>depth*.55?"#102c68":"#49618e";
+          ctx.strokeText(label,x,y+layer,max);
+        }
+        // Bisel superior luminoso y fino.
+        ctx.lineWidth=Math.max(1,size*.022);
+        ctx.strokeStyle="rgba(255,255,255,.78)";
+        ctx.strokeText(label,x,y-1.2,max);
         const grad=ctx.createLinearGradient(0,y-size*.58,0,y+size*.48);
-        grad.addColorStop(0,"#ffffff"); grad.addColorStop(.18,color); grad.addColorStop(.72,color); grad.addColorStop(1,"#8796b4");
-        ctx.fillStyle=grad; ctx.fillText(label,x,y,max);
+        grad.addColorStop(0,"#ffffff");
+        grad.addColorStop(.12,"#fff8df");
+        grad.addColorStop(.24,color);
+        grad.addColorStop(.76,color);
+        grad.addColorStop(1,"#9aa9c5");
+        ctx.fillStyle=grad;
+        ctx.fillText(label,x,y,max);
+        // Reflejo interior discreto para acabado pulido.
+        ctx.save();
+        ctx.globalAlpha=.24;
+        ctx.lineWidth=Math.max(.7,size*.009);
+        ctx.strokeStyle="#ffffff";
+        ctx.strokeText(label,x,y-size*.018,max);
+        ctx.restore();
         ctx.restore();
       };
       const fit = (s:any,n:number) => { const v=String(s ?? ""); return v.length>n ? v.slice(0,n-1)+"…" : v; };
