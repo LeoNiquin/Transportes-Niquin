@@ -1314,12 +1314,8 @@ export default function App() {
               updatedAt: serverTimestamp()
             }, { merge: true });
 
-            // Limpia el formato antiguo de documento cuyo ID era el token FCM.
-            if (token.value !== installationId) {
-              await deleteDoc(doc(db, "adminDevices", token.value)).catch(error => {
-                console.info("No se pudo limpiar el registro antiguo del dispositivo", error);
-              });
-            }
+            // Conserva todos los registros históricos de adminDevices.
+            // No borrar fichas antiguas: pueden servir para auditoría o recuperación.
             console.info("Dispositivo administrador registrado para push", installationId.slice(0, 8));
           } catch (error) {
             console.error("No se pudo guardar el dispositivo administrador para notificaciones", error);
