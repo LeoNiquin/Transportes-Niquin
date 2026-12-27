@@ -2179,6 +2179,8 @@ export default function App() {
       const qrDataUrl = await QRCode.toDataURL(payload, { width: 420, margin: 1, errorCorrectionLevel: "H" });
       const qr = new Image();
       await new Promise<void>((resolve, reject) => { qr.onload = () => resolve(); qr.onerror = () => reject(new Error("No se pudo preparar el QR")); qr.src = qrDataUrl; });
+      const vehicle = new Image();
+      try { await new Promise<void>((resolve, reject) => { vehicle.onload = () => resolve(); vehicle.onerror = () => reject(new Error("No se pudo cargar la combi")); vehicle.src = import.meta.env.BASE_URL + "niquin-bus.webp"; }); } catch { /* se mantiene el diseño vectorial si el recurso no carga */ }
 
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
@@ -2225,13 +2227,16 @@ export default function App() {
       text("Transportes",58,105,60,"#ffffff","bold");
       text("NIQUIN",43,205,116,gold,"bold");
       text("Tu viaje, nuestra prioridad",78,286,39,"#ffffff","italic","left",510,"Georgia");
-      // Combi ilustrada de perfil.
-      rounded(600,86,365,172,38,"#f8fbff","#d9e8ff",5);
-      ctx.fillStyle="#d8e8f9"; ctx.beginPath(); ctx.moveTo(625,105); ctx.lineTo(835,105); ctx.lineTo(924,153); ctx.lineTo(938,214); ctx.lineTo(615,214); ctx.closePath(); ctx.fill();
-      rounded(643,116,93,64,10,"#09275c"); rounded(746,116,90,64,10,"#09275c"); rounded(846,145,66,37,8,"#09275c");
-      rounded(614,188,327,39,9,"#ffffff"); rounded(610,220,337,23,8,"#e4ebf5");
-      text("NIQUIN",800,208,23,navy,"bold","center",150);
-      [680,865].forEach(x=>{ctx.beginPath();ctx.arc(x,258,29,0,Math.PI*2);ctx.fillStyle="#101a2c";ctx.fill();ctx.beginPath();ctx.arc(x,258,13,0,Math.PI*2);ctx.fillStyle="#cbd9ed";ctx.fill();});
+      // Fotografía real de la combi de Transportes Niquin, usando el recurso oficial del proyecto.
+      if (vehicle.complete && vehicle.naturalWidth > 0) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 9;
+        ctx.drawImage(vehicle, 575, 35, 435, 292);
+        ctx.restore();
+      } else {
+        rounded(600,86,365,172,38,"#f8fbff","#d9e8ff",5);
+        text("COMBI NIQUIN",782,170,34,navy,"bold","center",320);
+      }
       // Cinta curva dorada inferior.
       ctx.fillStyle=gold; ctx.beginPath(); ctx.moveTo(0,316); ctx.quadraticCurveTo(230,390,480,332); ctx.quadraticCurveTo(760,275,1024,318); ctx.lineTo(1024,342); ctx.quadraticCurveTo(760,300,480,355); ctx.quadraticCurveTo(230,415,0,344); ctx.closePath(); ctx.fill();
       ctx.fillStyle=navy; ctx.fillRect(0,350,1024,20);
