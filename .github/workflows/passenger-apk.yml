@@ -2,19 +2,6 @@ name: Generar APK de pasajeros
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "public/**"
-      - "package.json"
-      - "capacitor.config.ts"
-      - "google-services.json"
-      - "scripts/add-passenger-android-push.py"
-      - "scripts/set-passenger-capacitor.py"
-      - "scripts/create-android-icon.py"
-      - "scripts/set-android-version.py"
-      - ".github/workflows/passenger-apk.yml"
 
 permissions:
   contents: read
