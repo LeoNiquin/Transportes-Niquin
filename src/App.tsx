@@ -2246,6 +2246,16 @@ export default function App() {
       const seat = String(item.seat ?? "—").padStart(2,"0");
       const departure = String(item.departureTime || "3:30 a.m.");
       const arrival = String(item.arrivalTime || "7:30 a.m. aprox.");
+      // Versículos reales de la Reina-Valera 1909 (dominio público).
+      // Se elige uno al azar cada vez que se genera un boleto.
+      const bibleVerses = [
+        { text: "Jehová guardará tu salida y tu entrada, desde ahora y para siempre.", ref: "Salmos 121:8" },
+        { text: "Jehová es mi pastor; nada me faltará.", ref: "Salmos 23:1" },
+        { text: "Fíate de Jehová de todo tu corazón.", ref: "Proverbios 3:5" },
+        { text: "Pues que á sus ángeles mandará acerca de ti, que te guarden en todos tus caminos.", ref: "Salmos 91:11" },
+        { text: "No temas, que yo soy contigo; no desmayes, que yo soy tu Dios.", ref: "Isaías 41:10" }
+      ];
+      const bibleVerse = bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
 
       // Fondo claro con textura geométrica sutil.
       const bg=ctx.createLinearGradient(0,0,0,1536); bg.addColorStop(0,"#e8f1ff"); bg.addColorStop(.48,"#ffffff"); bg.addColorStop(1,"#eaf2ff");
@@ -2254,7 +2264,7 @@ export default function App() {
       for(let i=-500;i<1500;i+=48){ctx.beginPath();ctx.moveTo(i,690);ctx.lineTo(i+500,1190);ctx.stroke();}
       ctx.restore();
 
-      // Cabecera panorámica azul: marca centrada, sin fotografía.
+      // Cabecera panorámica azul: marca centrada y cita bíblica aleatoria.
       const head=ctx.createLinearGradient(0,0,1024,370); head.addColorStop(0,"#063b89"); head.addColorStop(.52,"#0874ce"); head.addColorStop(1,"#061d5c");
       ctx.fillStyle=head; ctx.fillRect(0,0,1024,370);
       ctx.fillStyle="#8bc9f2"; ctx.globalAlpha=.65;
@@ -2262,9 +2272,10 @@ export default function App() {
       ctx.globalAlpha=1;
       ctx.fillStyle="#173e78"; ctx.beginPath(); ctx.moveTo(0,205); ctx.lineTo(150,100); ctx.lineTo(260,190); ctx.lineTo(430,85); ctx.lineTo(570,210); ctx.lineTo(735,95); ctx.lineTo(900,210); ctx.lineTo(1024,125); ctx.lineTo(1024,330); ctx.lineTo(0,330); ctx.closePath(); ctx.fill();
       // Nombre de la empresa centrado con relieve 3D dorado y blanco.
-      text("TRANSPORTES",512,100,57,"#ffffff","bold","center",900);
-      text("NIQUIN",512,205,126,gold,"bold","center",850);
-      text("Tu viaje, nuestra prioridad",512,286,39,"#ffffff","italic","center",900,"Georgia");
+      text("TRANSPORTES",512,83,49,"#ffffff","bold","center",900);
+      text("NIQUIN",512,180,112,gold,"bold","center",850);
+      text("“"+bibleVerse.text+"”",512,260,23,"#ffffff","italic","center",930,"Georgia");
+      text(bibleVerse.ref+" · Reina-Valera 1909",512,296,17,"#f8d978","bold","center",900);
       // Cinta curva dorada inferior.
       ctx.fillStyle=gold; ctx.beginPath(); ctx.moveTo(0,316); ctx.quadraticCurveTo(230,390,480,332); ctx.quadraticCurveTo(760,275,1024,318); ctx.lineTo(1024,342); ctx.quadraticCurveTo(760,300,480,355); ctx.quadraticCurveTo(230,415,0,344); ctx.closePath(); ctx.fill();
       ctx.fillStyle=navy; ctx.fillRect(0,350,1024,20);
