@@ -1007,11 +1007,21 @@ export default function App() {
         uid: ADMIN_UID,
         deviceId: installationId,
         platform: Capacitor.getPlatform(),
+        firebaseProjectId: firebaseApp.options.projectId || "",
+        registrationStatus: "pending_fcm_token",
         registrationAttemptAt: serverTimestamp(),
         lastSeenAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       }, { merge: true });
-      setAdminDeviceRegistrationStatus("Ficha del teléfono guardada. Comprobando permiso de notificaciones…");
+      const initialCheck = await getDoc(deviceRef);
+      if (!initialCheck.exists()) {
+        throw new Error("Firestore no creó el documento del teléfono en adminDevices.");
+      }
+      const initialData = initialCheck.data();
+      if (initialData.uid !== ADMIN_UID || initialData.deviceId !== installationId || initialData.registrationStatus !== "pending_fcm_token") {
+        throw new Error("Firestore creó el documento, pero no confirmó sus campos. ID: " + installationId);
+      }
+      setAdminDeviceRegistrationStatus("Ficha confirmada en adminDevices. ID: " + installationId + ". Proyecto: " + (firebaseApp.options.projectId || "desconocido") + ". Solicitando token FCM…");
       const currentPermission = await PushNotifications.checkPermissions();
       const permission = currentPermission.receive === "granted"
         ? currentPermission
@@ -1036,13 +1046,20 @@ export default function App() {
             deviceId: installationId,
             token: token.value,
             platform: Capacitor.getPlatform(),
+            firebaseProjectId: firebaseApp.options.projectId || "",
+            registrationStatus: "registered",
             tokenUpdatedAt: serverTimestamp(),
             lastSeenAt: serverTimestamp(),
             updatedAt: serverTimestamp()
           }, { merge: true });
           const saved = await getDoc(deviceRef);
-          if (!saved.exists() || saved.data().token !== token.value) {
-            throw new Error("Firebase no confirmó el token al volver a leer adminDevices.");
+          if (!saved.exists()
+            || saved.data().uid !== ADMIN_UID
+            || saved.data().deviceId !== installationId
+            || saved.data().token !== token.value
+            || saved.data().registrationStatus !== "registered"
+            || saved.data().firebaseProjectId !== firebaseApp.options.projectId) {
+            throw new Error("Firebase no confirmó todos los datos del teléfono y el token en adminDevices. ID: " + installationId);
           }
           resolveToken(token.value);
         } catch (error) {
@@ -1059,7 +1076,7 @@ export default function App() {
       setAdminDeviceRegistrationStatus("Solicitando a Android el token de notificaciones…");
       await PushNotifications.register();
       const token = await tokenPromise;
-      setAdminDeviceRegistrationStatus("¡Teléfono registrado y verificado! Token FCM guardado en adminDevices (" + token.slice(0, 10) + "…).");
+      setAdminDeviceRegistrationStatus("¡REGISTRO VERIFICADO! adminDevices · ID: " + installationId + " · Proyecto: " + (firebaseApp.options.projectId || "desconocido") + " · Token FCM guardado y leído correctamente.");
       setAdminDeviceRegistrationRequired(false);
       setAdminDeviceRegistrationChecked(true);
     } catch (error) {
