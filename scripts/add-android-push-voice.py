@@ -87,7 +87,10 @@ import android.speech.tts.UtteranceProgressListener;
 
 import androidx.core.app.NotificationCompat;
 
-import com.capacitorjs.plugins.pushnotifications.MessagingService;
+import androidx.annotation.NonNull;
+
+import com.capacitorjs.plugins.pushnotifications.PushNotificationsPlugin;
+import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import java.util.Locale;
