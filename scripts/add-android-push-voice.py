@@ -92,24 +92,32 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ReservationVoiceMessagingService extends MessagingService {
-    private static final String CHANNEL_ID = "reservas-v8";
+    private static final String CHANNEL_ID = "reservas-v9";
     private static final String CHANNEL_NAME = "Reservas de Transportes Niquin";
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
-        super.onMessageReceived(message);
         Map<String, String> data = message.getData();
-        if (data == null || data.isEmpty()) return;
-
-        String passenger = clean(data.get("passenger"), "Pasajero");
-        String seat = clean(data.get("seat"), "");
-        String route = clean(data.get("route"), "");
-        String date = clean(data.get("date"), "");
-        String title = clean(data.get("title"), "Transportes Niquin");
-        String body = clean(data.get("body"), buildAnnouncement(passenger, seat, route, date));
-
-        showNotification(title, body, data);
-        speak(buildAnnouncement(passenger, seat, route, date));
+        if (data != null && !data.isEmpty() && "reservation".equals(data.get("noticeType"))) {
+            String passenger = clean(data.get("passenger"), "Pasajero");
+            String seat = clean(data.get("seat"), "");
+            String route = clean(data.get("route"), "");
+            String date = clean(data.get("date"), "");
+            String title = clean(data.get("title"), "Transportes Niquin");
+            String announcement = buildAnnouncement(passenger, seat, route, date);
+            String body = clean(data.get("body"), announcement);
+            try {
+                showNotification(title, body, data, message.getMessageId());
+            } catch (RuntimeException error) {
+                android.util.Log.e("NiquinPush", "No se pudo mostrar la notificación nativa", error);
+            }
+            speak(announcement);
+        }
+        try {
+            super.onMessageReceived(message);
+        } catch (RuntimeException error) {
+            android.util.Log.e("NiquinPush", "Falló el aviso JavaScript de Capacitor", error);
+        }
     }
 
     private String clean(String value, String fallback) {
@@ -125,7 +133,7 @@ public class ReservationVoiceMessagingService extends MessagingService {
         return text.toString();
     }
 
-    private void showNotification(String title, String body, Map<String, String> data) {
+    private void showNotification(String title, String body, Map<String, String> data, String messageId) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -163,7 +171,8 @@ public class ReservationVoiceMessagingService extends MessagingService {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build();
-        manager.notify((int) (System.currentTimeMillis() & 0x7fffffff), notification);
+        int notificationId = messageId == null ? (int) (System.currentTimeMillis() & 0x7fffffff) : (messageId.hashCode() & 0x7fffffff);
+        manager.notify(notificationId, notification);
     }
 
     private void speak(String announcement) {
