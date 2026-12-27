@@ -340,7 +340,7 @@ export default {
         if (reservation.fields?.notificationSentAt) continue;
 
         const createdAt = Date.parse(reservation.fields?.createdAt?.timestampValue || "");
-        if (!createdAt || Date.now() - createdAt > 10 * 60 * 1000 || createdAt > Date.now() + 60 * 1000) continue;
+        if (!createdAt || createdAt > Date.now() + 60 * 1000) continue;
 
         const passenger = stringField(reservation.fields?.passenger) || "Pasajero";
         const seat = reservation.fields?.seat?.integerValue || "";
@@ -356,7 +356,7 @@ export default {
               message: {
                 token,
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
-                android: { priority: "HIGH", ttl: "3600s" }
+                android: { priority: "HIGH", ttl: "86400s" }
               }
             })
           });
