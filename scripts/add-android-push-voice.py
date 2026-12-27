@@ -249,7 +249,35 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
             if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
                 engine[0].setLanguage(new Locale("es", "ES"));
             }
-            engine[0].setSpeechRate(0.95f);
+            // Preferir una voz española femenina cuando el motor TTS del teléfono
+            // publique esa información en el nombre de la voz. Si no existe,
+            // conservar la voz española predeterminada del sistema.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                try {
+                    java.util.Set<android.speech.tts.Voice> availableVoices = engine[0].getVoices();
+                    if (availableVoices != null) {
+                        for (android.speech.tts.Voice candidate : availableVoices) {
+                            Locale voiceLocale = candidate.getLocale();
+                            String voiceName = candidate.getName() == null ? "" : candidate.getName().toLowerCase(Locale.ROOT);
+                            boolean spanish = voiceLocale != null && "es".equalsIgnoreCase(voiceLocale.getLanguage());
+                            boolean feminine = voiceName.contains("female") || voiceName.contains("femin")
+                                || voiceName.contains("woman") || voiceName.contains("mujer")
+                                || voiceName.contains("helena") || voiceName.contains("monica")
+                                || voiceName.contains("mónica") || voiceName.contains("paulina")
+                                || voiceName.contains("lucia") || voiceName.contains("lucía")
+                                || voiceName.contains("laura") || voiceName.contains("sabina")
+                                || voiceName.contains("sofia") || voiceName.contains("sofía");
+                            if (spanish && feminine) {
+                                engine[0].setVoice(candidate);
+                                break;
+                            }
+                        }
+                    }
+                } catch (RuntimeException voiceError) {
+                    android.util.Log.w("NiquinPush", "Se usará la voz española predeterminada", voiceError);
+                }
+            }
+            engine[0].setSpeechRate(0.94f);
             engine[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 private void close() {
                     if (finished.compareAndSet(false, true)) {
