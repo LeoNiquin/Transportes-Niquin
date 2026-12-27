@@ -44,7 +44,7 @@ text = manifest.read_text(encoding="utf-8")
 # Keep exactly one FCM entry point. The custom service subclasses Capacitor's
 # service and calls super, so foreground JS listeners continue receiving pushes.
 if "xmlns:tools=" not in text:
-    text = re.sub(r"(<manifest\\b[^>]*)(>)", r'\\1 xmlns:tools="http://schemas.android.com/tools"\\2', text, count=1)
+    text = re.sub(r"(<manifest\b[^>]*)(>)", r'\1 xmlns:tools="http://schemas.android.com/tools"\2', text, count=1)
 service_name = "pe.niquin.rutasturushmalca.ReservationVoiceMessagingService"
 if service_name not in text:
     service = """
@@ -61,7 +61,7 @@ if service_name not in text:
 """
     text = text.replace("</application>", service + "    </application>")
 if "android.permission.WAKE_LOCK" not in text:
-    text = re.sub(r"(<manifest[^>]*>)", r'\\1\\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
+    text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="android.permission.WAKE_LOCK" />', text, count=1)
 manifest.write_text(text, encoding="utf-8")
 
 java_dir = app / "src/main/java/pe/niquin/rutasturushmalca"
