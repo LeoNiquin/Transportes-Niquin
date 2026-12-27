@@ -112,9 +112,75 @@ async function deleteDeviceDocument(base, collectionName, documentName, headers)
 }
 
 
+async function diagnoseAdminPush(env) {
+  const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const projectId = env.FIREBASE_PROJECT_ID;
+  if (!projectId || !serviceAccount.client_email || !serviceAccount.private_key) {
+    throw new Error("Falta configurar el proyecto o la cuenta de servicio.");
+  }
+  const accessToken = await getGoogleAccessToken(serviceAccount);
+  const base = "https://firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)/documents";
+  const headers = { Authorization: "Bearer " + accessToken };
+  const documents = await listCollectionDocuments(base, "adminDevices", headers);
+  const adminUid = env.ADMIN_UID || "sY8g9JizbjT6H4sikzUNAAl1QlD3";
+  const adminDocs = documents.filter(item => stringField(item.fields?.uid) === adminUid);
+  const tokenDocs = adminDocs.filter(item => stringField(item.fields?.token).length >= 40);
+  const tokens = [...new Set(tokenDocs.map(item => stringField(item.fields?.token)))];
+  const checks = [];
+  for (let i = 0; i < Math.min(tokens.length, 10); i++) {
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + projectId + "/messages:send", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        validate_only: true,
+        message: { token: tokens[i], data: { diagnostic: "true" }, android: { priority: "HIGH" } }
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    const details = result?.error?.details || [];
+    const fcmError = details.find(item => String(item?.["@type"] || "").includes("google.firebase.fcm.v1.FcmError"));
+    checks.push({
+      device: i + 1,
+      acceptedByFcm: response.ok,
+      httpStatus: response.status,
+      errorCode: fcmError?.errorCode || result?.error?.status || null,
+      error: response.ok ? null : String(result?.error?.message || "FCM rechazó el token").slice(0, 240)
+    });
+  }
+  return {
+    ok: true,
+    diagnostic: "admin-push",
+    projectId,
+    firestore: {
+      adminDeviceDocuments: adminDocs.length,
+      documentsWithValidToken: tokenDocs.length,
+      uniqueTokens: tokens.length
+    },
+    fcm: {
+      checked: checks.length,
+      accepted: checks.filter(item => item.acceptedByFcm).length,
+      rejected: checks.filter(item => !item.acceptedByFcm).length,
+      checks
+    },
+    note: "La validación no envía una notificación al celular y nunca muestra los tokens."
+  };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      if (url.searchParams.get("diagnostic") === "push") {
+        try {
+          const result = await diagnoseAdminPush(env);
+          return new Response(JSON.stringify(result), { status: 200, headers: corsHeaders });
+        } catch (error) {
+          return new Response(JSON.stringify({ ok: false, diagnostic: "admin-push", error: error?.message || "Error de diagnóstico" }), { status: 500, headers: corsHeaders });
+        }
+      }
+      return new Response(JSON.stringify({ error: "Método no permitido" }), { status: 405, headers: corsHeaders });
+    }
     if (request.method !== "POST") return new Response(JSON.stringify({ error: "Método no permitido" }), { status: 405, headers: corsHeaders });
 
     try {
