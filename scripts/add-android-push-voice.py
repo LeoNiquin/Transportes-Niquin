@@ -179,11 +179,23 @@ public class ReservationVoiceMessagingService extends FirebaseMessagingService {
     }
 
     private String buildAnnouncement(String passenger, String seat, String route, String date) {
-        StringBuilder text = new StringBuilder("Transportes Niquin. Nueva reserva recibida. Pasajero: ")
-            .append(passenger).append(".");
-        if (!seat.isEmpty()) text.append(" Asiento ").append(seat).append(".");
-        if (!route.isEmpty()) text.append(" Ruta ").append(route).append(".");
-        if (!date.isEmpty()) text.append(" Fecha ").append(date).append(".");
+        String origin = "";
+        String destination = "";
+        if (!route.isEmpty()) {
+            String[] stops = route.split("\\s*→\\s*", 2);
+            if (stops.length == 2) {
+                origin = stops[0].trim();
+                destination = stops[1].trim();
+            }
+        }
+        StringBuilder text = new StringBuilder("Buenos días. Transportes Niquin informa que tienes una nueva reserva. El pasajero ")
+            .append(passenger).append(" ha reservado el asiento ").append(seat.isEmpty() ? "sin número" : seat);
+        if (!origin.isEmpty() && !destination.isEmpty()) {
+            text.append(", con destino de ").append(origin).append(" hacia ").append(destination);
+        } else if (!route.isEmpty()) {
+            text.append(", para la ruta ").append(route);
+        }
+        text.append(". Por favor, confirma el abordaje.");
         return text.toString();
     }
 
