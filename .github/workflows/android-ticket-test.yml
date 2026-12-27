@@ -28,11 +28,39 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
       - name: Instalar dependencias
         run: npm install
 
-      - name: Crear plataforma Android
-        run: npx cap add android
+      - name: Compilar aplicación web
+        run: npm run build
+
+      - name: Crear o reutilizar proyecto Android
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            mkdir -p /tmp/niquin-assets
+            if [ -f android/app/src/main/res/raw/niquin_claxon.mp3 ]; then
+              cp android/app/src/main/res/raw/niquin_claxon.mp3 /tmp/niquin-assets/niquin_claxon.mp3
+            fi
+            rm -rf android
+            npx cap add android
+            mkdir -p android/app/src/main/res/raw
+            if [ -f /tmp/niquin-assets/niquin_claxon.mp3 ]; then
+              cp /tmp/niquin-assets/niquin_claxon.mp3 android/app/src/main/res/raw/niquin_claxon.mp3
+            fi
+          else
+            echo "El proyecto Android nativo ya existe; se reutiliza."
+          fi
+
+      - name: Instalar configuración Firebase Android
+        run: |
+          test -f google-services.json
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
 
       - name: Sincronizar el mismo código web con Android
         run: npx cap sync android
@@ -41,7 +69,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
 
       - name: Guardar APK de prueba
         uses: actions/upload-artifact@v4
@@ -49,3 +77,4 @@ jobs:
           name: transportes-niquin-apk-prueba-boleto
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
