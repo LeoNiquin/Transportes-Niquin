@@ -355,11 +355,22 @@ export default {
             body: JSON.stringify({
               message: {
                 token,
-                // Enviar solo data: obliga a FCM a invocar el servicio nativo
-                // también en segundo plano, para que este cree la notificación
-                // con el claxon y ejecute el anuncio de voz.
+                // El bloque notification permite que Android muestre el aviso
+                // en la bandeja del sistema aunque la app esté cerrada.
+                // El bloque data conserva los datos para la app y el servicio nativo.
+                notification: {
+                  title: "Transportes Niquin",
+                  body: messageBody
+                },
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
-                android: { priority: "HIGH", ttl: "86400s" }
+                android: {
+                  priority: "HIGH",
+                  ttl: "86400s",
+                  notification: {
+                    channel_id: "reservas-v9",
+                    priority: "PRIORITY_HIGH"
+                  }
+                }
               }
             })
           });
