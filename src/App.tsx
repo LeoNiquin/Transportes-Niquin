@@ -1154,9 +1154,8 @@ export default function App() {
           const message = notification.body || "Tienes una nueva reserva";
           setNewReservationAlert({ passenger: message, seat: "", route: "", date: "" });
           setReservationNoticeCount(count => count + 1);
-          playDepartureNoticeSound();
-          // En la APK, cuando está abierta, también lee el contenido del aviso.
-          speakPassengerNotice(`Transportes Niquin informa: ${message}`);
+          // El servicio nativo reproduce una sola vez el claxon y el anuncio,
+          // tanto en primer plano como en segundo plano. Aquí solo actualizamos la interfaz.
         }));
 
         // El canal Android lo crea el servicio nativo con el MP3 y el patrón de vibración.
@@ -1337,7 +1336,8 @@ export default function App() {
           const latest = added.sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))[0];
           setNewReservationAlert(latest);
           setReservationNoticeCount(count => count + added.length);
-          playDepartureNoticeSound();
+          // El servicio nativo gestiona el sonido y la voz del aviso push;
+          // evitamos duplicar el claxon desde el listener de Firestore.
         }
       }
       if (!(snapshot.metadata.fromCache && snapshot.empty)) {
