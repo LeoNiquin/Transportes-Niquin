@@ -356,7 +356,7 @@ export default {
               message: {
                 token,
                 data: { title: "Transportes Niquin", body: messageBody, passenger, seat: String(seat), route, date, noticeType: "reservation" },
-                android: { priority: "high", ttl: "3600s" }
+                android: { priority: "HIGH", ttl: "3600s" }
               }
             })
           });
