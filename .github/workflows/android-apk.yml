@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - "src/App.tsx"
+      - "src/styles.css"
+      - "public/adapta-la-imagen-proporcionada-a-una-composici-n-horizontal--uBdsqxyg.jpg"
       - ".github/workflows/android-apk.yml"
 
 permissions:
