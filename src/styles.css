@@ -3633,3 +3633,24 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+
+/* Versículo en la parte superior de la bienvenida, con fondo al 20%. */
+.web-passenger-welcome .welcome-content {
+  justify-content: space-between !important;
+}
+.web-passenger-welcome .welcome-scripture {
+  order: 0 !important;
+  align-self: center !important;
+  width: 100% !important;
+  margin: 0 auto 12px !important;
+  transform: none !important;
+  background: rgba(7,25,44,.20) !important;
+  border: 1px solid rgba(255,211,106,.65) !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.14) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  backdrop-filter: blur(2px) !important;
+}
+.web-passenger-welcome .welcome-content > .welcome-start {
+  margin-top: auto !important;
+}
