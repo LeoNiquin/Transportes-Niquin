@@ -3373,7 +3373,7 @@ body[data-season] .web-passenger-welcome,
 body[data-season="christmas"] .web-passenger-welcome {
   background:
     linear-gradient(180deg, rgba(5,18,32,.08) 0%, rgba(5,18,32,.16) 52%, rgba(5,18,32,.30) 100%),
-    url("/Transportes-Niquin/niquin-welcome-ai.webp") center center / cover no-repeat scroll !important;
+    url("/Transportes-Niquin/adapta-la-imagen-proporcionada-a-una-composici-n-horizontal--uBdsqxyg.jpg") center center / cover no-repeat scroll !important;
   background-color: #07182b !important;
 }
 .web-passenger-welcome .welcome-content,
@@ -3400,7 +3400,7 @@ body[data-season] .web-passenger-welcome,
 body[data-season="christmas"] .web-passenger-welcome {
   background-image:
     linear-gradient(180deg, rgba(5,18,32,.08) 0%, rgba(5,18,32,.16) 52%, rgba(5,18,32,.30) 100%),
-    url("/Transportes-Niquin/niquin-welcome-ai.webp") !important;
+    url("/Transportes-Niquin/adapta-la-imagen-proporcionada-a-una-composici-n-horizontal--uBdsqxyg.jpg") !important;
   background-size: 100% 100%, auto 72% !important;
   background-position: center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
@@ -3420,7 +3420,7 @@ body[data-season] .web-passenger-welcome,
 body[data-season="christmas"] .web-passenger-welcome {
   background-image:
     linear-gradient(180deg, rgba(5,18,32,.015) 0%, rgba(5,18,32,.045) 55%, rgba(5,18,32,.10) 100%),
-    url("/Transportes-Niquin/niquin-welcome-ai.webp") !important;
+    url("/Transportes-Niquin/adapta-la-imagen-proporcionada-a-una-composici-n-horizontal--uBdsqxyg.jpg") !important;
   background-size: 100% 100%, auto 62% !important;
   background-position: center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
