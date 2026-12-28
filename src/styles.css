@@ -3582,3 +3582,17 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
 .web-passenger-welcome > footer {
   display: none !important;
 }
+
+
+/* Bienvenida: conservar el copyright inferior y retirar los textos centrales. */
+.web-passenger-welcome .welcome-scripture,
+.web-passenger-welcome .welcome-kicker,
+.web-passenger-welcome .welcome-content > h1,
+.web-passenger-welcome .welcome-content > p,
+.web-passenger-welcome .welcome-route,
+.web-passenger-welcome .welcome-thanks {
+  display: none !important;
+}
+.web-passenger-welcome > footer {
+  display: block !important;
+}
