@@ -3661,3 +3661,14 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   transform: scale(.95) !important;
   transform-origin: bottom right !important;
 }
+
+
+/* Mejorar legibilidad de las etiquetas del formulario de reserva */
+.passenger-app .passenger-booking-card .booking-details-fields .passenger-field > span,
+.passenger-app .passenger-booking-card .booking-details-fields label > span {
+  color: #17344d !important;
+  -webkit-text-fill-color: #17344d !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
