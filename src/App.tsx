@@ -2754,10 +2754,6 @@ export default function App() {
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
         <div className="welcome-scripture" key={scriptureIndex} aria-live="polite"><span className="scripture-ornament">✦</span><p>“{currentVerse.text}”</p><strong>{currentVerse.reference}</strong><span className="scripture-subtitle">QUE DIOS ACOMPAÑE CADA CAMINO</span></div>
-        <div className="welcome-kicker">BIENVENIDO A BORDO</div>
-        <h1>Tu viaje,<br/><em>nuestra prioridad.</em></h1>
-        <p>Viaja con comodidad, seguridad y confianza. Estamos listos para acompañarte hasta tu destino.</p>
-        <div className="welcome-route"><MapPin size={17}/><span>Turushmalca · Llanten · Mullate · San Juan – Huamachuco</span><ShieldCheck size={18}/></div>
         {showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{position:"relative", width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
           <button type="button" aria-label="Cerrar invitación de instalación" onClick={closeInstallInvite} style={{position:"absolute", top:7, right:9, width:32, height:32, border:0, borderRadius:"50%", background:"rgba(255,255,255,.13)", color:"#fff", fontSize:22, cursor:"pointer"}}>×</button>
           <div style={{fontSize:28, marginBottom:5}}>📲</div>
