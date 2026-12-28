@@ -3654,3 +3654,8 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
 .web-passenger-welcome .welcome-content > .welcome-start {
   margin-top: auto !important;
 }
+
+/* Separar el acceso de instalación del botón COMENZAR MI VIAJE. */
+.web-passenger-welcome .welcome-content > button:not(.welcome-start) {
+  bottom: 76px !important;
+}
