@@ -3680,7 +3680,7 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   background-image:
     linear-gradient(180deg, rgba(5,18,32,0) 0%, rgba(5,18,32,0) 55%, rgba(5,18,32,0) 100%),
     url("/adapta-la-imagen-proporcionada-a-una-composici-n-horizontal--uBdsqxyg.jpg") !important;
-  background-size: 100% 100%, auto 56% !important;
+  background-size: 100% 100%, auto 62% !important;
   background-position: center, center center !important;
   background-repeat: no-repeat, no-repeat !important;
   background-color: #07182b !important;
@@ -3692,3 +3692,9 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
     background-attachment: scroll !important;
   }
 }
+
+
+/* En Android no se muestra la invitación para instalar la PWA: ya es una APK.
+   El resto de la bienvenida hereda los mismos estilos compartidos de la web. */
+.native-passenger-welcome .welcome-content > section[role="dialog"][aria-label="Instalar Transportes Niquin"],
+.native-passenger-welcome .welcome-content > button:not(.welcome-start) { display: none !important; }
