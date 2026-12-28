@@ -3611,3 +3611,25 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   margin-top: 0 !important;
   flex: 0 0 auto !important;
 }
+
+
+/* Forzar visualización de versículos en bienvenida móvil y web. */
+.web-passenger-welcome .welcome-content {
+  justify-content: space-between !important;
+}
+.web-passenger-welcome .welcome-scripture {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  min-height: 138px !important;
+  transform: none !important;
+}
+.web-passenger-welcome .welcome-scripture p,
+.web-passenger-welcome .welcome-scripture strong,
+.web-passenger-welcome .welcome-scripture .scripture-subtitle {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
