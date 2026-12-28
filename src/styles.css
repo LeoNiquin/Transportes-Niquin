@@ -3605,7 +3605,7 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   flex-direction: column !important;
   justify-content: flex-end !important;
   margin-top: 0 !important;
-  margin-bottom: 48px !important;
+  margin-bottom: 12px !important;
   padding-bottom: 0 !important;
 }
 .web-passenger-welcome .welcome-content > .welcome-start {
