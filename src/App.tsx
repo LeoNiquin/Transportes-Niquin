@@ -2259,8 +2259,10 @@ export default function App() {
       const date = String(item.date || "Por confirmar");
       const passenger = String(item.passenger || "Pasajero");
       const seat = String(item.seat ?? "—").padStart(2,"0");
-      const departure = String(item.departureTime || "3:30 a.m.");
-      const arrival = String(item.arrivalTime || "7:30 a.m. aprox.");
+      // Los horarios oficiales dependen del sentido del viaje, no de valores antiguos guardados en la reserva.
+      const isReturnTrip = origin === "HUAMACHUCO";
+      const departure = isReturnTrip ? "1:00 p. m." : "3:30 a. m.";
+      const arrival = isReturnTrip ? "3:30 p. m." : "6:00 a. m.";
       // Versículos reales de la Reina-Valera 1909 (dominio público).
       // Se elige uno al azar cada vez que se genera un boleto.
       const bibleVerses = [
