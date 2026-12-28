@@ -3,6 +3,11 @@ name: Generar APK Android
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/App.tsx"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
