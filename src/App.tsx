@@ -2756,7 +2756,7 @@ export default function App() {
       <header className="welcome-top"><div className="welcome-logo"><BusFront size={28}/><span className="seasonal-brand-badge">{getSeasonDecoration(getSeasonalTheme(clockNow))}</span></div><strong>TRANSPORTES NIQUIN</strong><small>HUAMACHUCO</small>{!WEB_PASSENGER_ONLY && <button className="welcome-admin-button" onClick={() => { setAuthError(""); setLoginOpen(true); }}>ADMINISTRACIÓN</button>}</header>
       <section className="welcome-content">
         <div className="welcome-scripture" key={scriptureIndex} aria-live="polite"><span className="scripture-ornament">✦</span><p>“{currentVerse.text}”</p><strong>{currentVerse.reference}</strong><span className="scripture-subtitle">QUE DIOS ACOMPAÑE CADA CAMINO</span></div>
-        {showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{position:"relative", width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
+        {!Capacitor.isNativePlatform() && showInstallInvite && <section role="dialog" aria-label="Instalar Transportes Niquin" style={{position:"relative", width:"min(100% - 28px, 460px)", margin:"0 auto 18px", padding:"17px", borderRadius: "20px", background:"rgba(8,25,42,.94)", border:"1px solid rgba(255,255,255,.22)", boxShadow:"0 16px 38px rgba(0,0,0,.28)", color:"#fff", textAlign:"center"}}>
           <button type="button" aria-label="Cerrar invitación de instalación" onClick={closeInstallInvite} style={{position:"absolute", top:7, right:9, width:32, height:32, border:0, borderRadius:"50%", background:"rgba(255,255,255,.13)", color:"#fff", fontSize:22, cursor:"pointer"}}>×</button>
           <div style={{fontSize:28, marginBottom:5}}>📲</div>
           <strong style={{display:"block", fontSize:16, letterSpacing:".04em"}}>LLEVA NIQUIN EN TU CELULAR</strong>
@@ -2769,7 +2769,7 @@ export default function App() {
             <button onClick={closeInstallInvite} style={{width:"100%", border:0, borderRadius:12, padding:"11px", background:"#f5b942", color:"#172638", fontWeight:800, cursor:"pointer"}}>ENTENDIDO</button>
           </>}
         </section>}
-        {!showInstallInvite && <button type="button" onClick={() => { setShowInstallHelp(false); setShowInstallInvite(true); }} style={{display:"block", margin:"0 auto 14px", padding:"9px 14px", border:"1px solid rgba(255,255,255,.45)", borderRadius:999, background:"rgba(255,255,255,.10)", color:"#fff", fontWeight:800, fontSize:12, cursor:"pointer"}}>📲 INSTALAR TRANSPORTES NIQUIN</button>}
+        {!Capacitor.isNativePlatform() && !showInstallInvite && <button type="button" onClick={() => { setShowInstallHelp(false); setShowInstallInvite(true); }} style={{display:"block", margin:"0 auto 14px", padding:"9px 14px", border:"1px solid rgba(255,255,255,.45)", borderRadius:999, background:"rgba(255,255,255,.10)", color:"#fff", fontWeight:800, fontSize:12, cursor:"pointer"}}>📲 INSTALAR TRANSPORTES NIQUIN</button>}
         <button className="welcome-start" onClick={() => { unlockDepartureNoticeAudio(); playUiTapSound(); playChristmasWelcomeSound(); setShowWelcome(false); }}>COMENZAR MI VIAJE <span>→</span></button>
         <small className="welcome-thanks">Gracias por elegirnos. ¡Buen viaje!</small>
       </section>
