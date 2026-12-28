@@ -3487,3 +3487,82 @@ body[data-season] .web-passenger-welcome .welcome-scripture {
   font-weight: 800 !important;
   text-shadow: 0 2px 5px rgba(0,0,0,.95) !important;
 }
+
+
+/* Bienvenida: citas arriba con fondo al 20% y acceso PWA compacto en una esquina. */
+.web-passenger-welcome .welcome-content,
+body[data-season] .web-passenger-welcome .welcome-content {
+  margin-top: 4px !important;
+}
+.web-passenger-welcome .welcome-scripture,
+body[data-season] .web-passenger-welcome .welcome-scripture,
+body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
+  min-height: 138px !important;
+  margin: 0 auto 12px !important;
+  padding: 14px 16px !important;
+  background: rgba(7,25,44,.20) !important;
+  border: 1px solid rgba(255,211,106,.65) !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.14) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  backdrop-filter: blur(2px) !important;
+  transform: translateY(-8px);
+}
+.web-passenger-welcome .welcome-scripture p,
+.web-passenger-welcome .welcome-scripture strong,
+.web-passenger-welcome .welcome-scripture .scripture-subtitle {
+  color: #fff !important;
+  text-shadow: 0 2px 5px rgba(0,0,0,.95) !important;
+}
+.web-passenger-welcome .welcome-scripture p {
+  margin: 8px 0 6px !important;
+  font-size: clamp(17px,4.5vw,23px) !important;
+}
+.web-passenger-welcome .welcome-scripture .scripture-subtitle {
+  margin-top: 8px !important;
+}
+@media(max-width:600px) {
+  .web-passenger-welcome .welcome-scripture,
+  body[data-season] .web-passenger-welcome .welcome-scripture {
+    min-height: 120px !important;
+    padding: 11px 12px !important;
+    margin-bottom: 8px !important;
+  }
+}
+
+/* Invitación para instalar: pequeña, fija en la esquina inferior derecha. */
+.web-passenger-welcome .welcome-content > section[role="dialog"][aria-label="Instalar Transportes Niquin"] {
+  position: fixed !important;
+  right: 10px !important;
+  bottom: 10px !important;
+  left: auto !important;
+  top: auto !important;
+  width: min(76vw, 245px) !important;
+  max-width: 245px !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  border-radius: 15px !important;
+  z-index: 10000 !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.32) !important;
+}
+.web-passenger-welcome .welcome-content > section[role="dialog"][aria-label="Instalar Transportes Niquin"] > strong {
+  font-size: 12px !important;
+}
+.web-passenger-welcome .welcome-content > section[role="dialog"][aria-label="Instalar Transportes Niquin"] p {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.web-passenger-welcome .welcome-content > button:not(.welcome-start) {
+  position: fixed !important;
+  right: 10px !important;
+  bottom: 10px !important;
+  width: auto !important;
+  max-width: 190px !important;
+  margin: 0 !important;
+  padding: 8px 11px !important;
+  border-radius: 999px !important;
+  background: rgba(8,25,42,.82) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  z-index: 10000 !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.28) !important;
+}
