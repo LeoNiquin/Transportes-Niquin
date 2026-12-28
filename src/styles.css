@@ -3596,3 +3596,19 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
 .web-passenger-welcome > footer {
   display: block !important;
 }
+
+
+/* Colocar COMENZAR MI VIAJE nuevamente en la zona inferior de bienvenida. */
+.web-passenger-welcome .welcome-content {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  margin-top: 0 !important;
+  margin-bottom: 48px !important;
+  padding-bottom: 0 !important;
+}
+.web-passenger-welcome .welcome-content > .welcome-start {
+  margin-top: 0 !important;
+  flex: 0 0 auto !important;
+}
