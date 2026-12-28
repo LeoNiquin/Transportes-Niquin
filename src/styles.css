@@ -3365,3 +3365,25 @@ body[data-palette] .passenger-app .route-map-live-place *{
 @media(max-width:600px){
   .web-passenger-welcome{background-attachment:scroll!important;background-position:center 28%!important}
 }
+
+
+/* Fondo real de la combi en la bienvenida de pasajeros */
+.welcome-screen,
+body[data-season] .welcome-screen,
+body[data-season="christmas"] .welcome-screen {
+  background-image:
+    linear-gradient(180deg, rgba(5, 18, 32, .18) 0%, rgba(5, 18, 32, .38) 48%, rgba(5, 18, 32, .78) 100%),
+    url("/Transportes-Niquin/niquin-welcome-ai.webp") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+.welcome-content {
+  background: rgba(8, 25, 43, .78) !important;
+  border: 1px solid rgba(236, 190, 92, .55);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+.welcome-content h1 { color: #fff !important; }
+.welcome-content p { color: #e5edf6 !important; }
+.welcome-thanks { color: #e5edf6 !important; }
