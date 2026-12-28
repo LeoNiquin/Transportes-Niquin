@@ -3373,7 +3373,7 @@ body[data-palette] .passenger-app .route-map-live-place *{
     linear-gradient(180deg, rgba(5,18,32,.12) 0%, rgba(5,18,32,.25) 52%, rgba(5,18,32,.42) 100%),
     url("/Transportes-Niquin/niquin-welcome-ai.webp") !important;
   background-size: cover !important;
-  background-position: center 34% !important;
+  background-position: center center !important;
   background-repeat: no-repeat !important;
   background-attachment: scroll !important;
 }
