@@ -3566,3 +3566,19 @@ body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
   z-index: 10000 !important;
   box-shadow: 0 5px 16px rgba(0,0,0,.28) !important;
 }
+
+
+/* Último ajuste de bienvenida: citas más arriba y retirar textos del pie. */
+.web-passenger-welcome .welcome-content,
+body[data-season] .web-passenger-welcome .welcome-content {
+  margin-top: -8px !important;
+}
+.web-passenger-welcome .welcome-scripture,
+body[data-season] .web-passenger-welcome .welcome-scripture,
+body[data-season="christmas"] .web-passenger-welcome .welcome-scripture {
+  transform: translateY(-26px) !important;
+}
+.web-passenger-welcome .welcome-thanks,
+.web-passenger-welcome > footer {
+  display: none !important;
+}
