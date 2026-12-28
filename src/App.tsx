@@ -2740,7 +2740,7 @@ export default function App() {
   };
 
   if (showWelcome && !adminOpen && !loginOpen) return (
-    <main className="welcome-screen">\n      <div className="christmas-3d-scene" aria-hidden="true">
+    <main className={`welcome-screen ${WEB_PASSENGER_ONLY ? "web-passenger-welcome" : ""}`}>\n      <div className="christmas-3d-scene" aria-hidden="true">
         <span className="xmas-tree xmas-tree-left">🎄</span>
         <span className="xmas-santa">🎅</span>
         <span className="xmas-gift xmas-gift-left">🎁</span>

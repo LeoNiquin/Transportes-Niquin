@@ -3336,3 +3336,32 @@ body[data-palette] .passenger-app .route-map-live-place *{
 .route-real-map-wrap .leaflet-control-attribution a {
   color: #405064 !important;
 }
+
+
+/* Fondo cinematográfico exclusivo de la web de pasajeros */
+.web-passenger-welcome{
+  background:
+    linear-gradient(180deg,rgba(3,13,27,.58),rgba(3,13,27,.82)),
+    url('/Transportes-Niquin/niquin-welcome-ai.webp') center 34%/cover no-repeat fixed !important;
+  background-color:#07182b!important;
+}
+.web-passenger-welcome .welcome-content{
+  background:linear-gradient(145deg,rgba(7,25,44,.86),rgba(10,39,63,.78));
+  border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 22px 65px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.web-passenger-welcome .welcome-content h1{color:#fff}
+.web-passenger-welcome .welcome-content>p{color:#d9e5ef}
+.web-passenger-welcome .welcome-kicker{color:#ffd36a}
+.web-passenger-welcome .welcome-route{color:#f2f6fb;border-color:rgba(255,255,255,.2)}
+.web-passenger-welcome .welcome-route svg{color:#ffd36a}
+.web-passenger-welcome .welcome-scripture p{color:#fff}
+.web-passenger-welcome .welcome-scripture strong,
+.web-passenger-welcome .welcome-scripture .scripture-subtitle{color:#ffd36a}
+.web-passenger-welcome .welcome-thanks{color:#d5e0eb}
+.web-passenger-welcome>footer{color:#e4edf6}
+@media(max-width:600px){
+  .web-passenger-welcome{background-attachment:scroll!important;background-position:center 28%!important}
+}
