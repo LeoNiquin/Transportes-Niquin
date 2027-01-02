@@ -3256,8 +3256,8 @@ export default function App() {
               <div><small style={{display:"block",color:"#68788d"}}>Asiento</small><b>{String(reservation.seat).padStart(2,"0")}</b></div>
               <div><small style={{display:"block",color:"#68788d"}}>Código</small><b style={{overflowWrap:"anywhere"}}>{reservation.id}</b></div>
             </div>
-            <button className="small-action" style={{marginTop:14,width:"100%"}} onClick={()=>downloadReservationTicket(reservation, true)}><MessageCircle size={16}/> Enviar imagen por WhatsApp</button>
-            <a className="contact-whatsapp" style={{justifyContent:"center",textDecoration:"none",marginTop:9}} href={"https://wa.me/?text="+encodeURIComponent("Mi boleto de Transportes Niquin\n"+reservation.origin+" → "+reservation.destination+"\nFecha: "+reservation.date+"\nAsiento: "+String(reservation.seat).padStart(2,"0")+"\nCódigo: "+reservation.id)} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Compartir por WhatsApp</a>
+            <button className="small-action" style={{marginTop:14,width:"100%"}} onClick={()=>downloadReservationTicket(reservation, true)}><MessageCircle size={16}/> Enviar a mi WhatsApp</button>
+
           </div>)}
         </div>}
       </section>
