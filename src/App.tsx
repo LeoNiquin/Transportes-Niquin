@@ -2173,7 +2173,7 @@ export default function App() {
     finally { setCashSaving(false); }
   }
 
-  async function downloadReservationTicket(item: any) {
+  async function downloadReservationTicket(item: any, shareImage = false) {
     const payload = "NIQUIN:" + item.id;
     try {
       const qrDataUrl = await QRCode.toDataURL(payload, { width: 420, margin: 1, errorCorrectionLevel: "H" });
@@ -2358,7 +2358,21 @@ export default function App() {
 
       const dataUrl=canvas.toDataURL("image/png");
       const filename="boleto-niquin-asiento-"+String(item.seat).padStart(2,"0")+".png";
-      if (Capacitor.isNativePlatform()) {
+      if (shareImage) {
+        const shareText = "Boleto Transportes Niquin · " + String(item.passenger || "Pasajero") + " · " + String(item.phone || "");
+        if (Capacitor.isNativePlatform()) {
+          const saved=await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
+          await Share.share({title:"Enviar boleto a mi WhatsApp",text:shareText,files:[saved.uri],dialogTitle:"Compartir boleto como imagen"});
+        } else {
+          const imageBlob = await (await fetch(dataUrl)).blob();
+          const imageFile = new File([imageBlob], filename, { type: "image/png" });
+          if (navigator.canShare?.({ files: [imageFile] }) && navigator.share) {
+            await navigator.share({ title:"Boleto Transportes Niquin", text:shareText, files:[imageFile] });
+          } else {
+            alert("Este navegador no permite compartir imágenes directamente. Abre Transportes Niquin desde Chrome en tu celular para enviar el boleto por WhatsApp.");
+          }
+        }
+      } else if (Capacitor.isNativePlatform()) {
         const saved=await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
         await Share.share({title:"Boleto Transportes Niquin",text:"Boleto digital · Asiento "+item.seat,files:[saved.uri],dialogTitle:"Guardar o compartir boleto"});
       } else {
@@ -3242,7 +3256,7 @@ export default function App() {
               <div><small style={{display:"block",color:"#68788d"}}>Asiento</small><b>{String(reservation.seat).padStart(2,"0")}</b></div>
               <div><small style={{display:"block",color:"#68788d"}}>Código</small><b style={{overflowWrap:"anywhere"}}>{reservation.id}</b></div>
             </div>
-            <button className="small-action" style={{marginTop:14,width:"100%"}} onClick={()=>downloadReservationTicket(reservation)}><QrCode size={16}/> Descargar o compartir boleto QR</button>
+            <button className="small-action" style={{marginTop:14,width:"100%"}} onClick={()=>downloadReservationTicket(reservation, true)}><MessageCircle size={16}/> Enviar imagen por WhatsApp</button>
             <a className="contact-whatsapp" style={{justifyContent:"center",textDecoration:"none",marginTop:9}} href={"https://wa.me/?text="+encodeURIComponent("Mi boleto de Transportes Niquin\n"+reservation.origin+" → "+reservation.destination+"\nFecha: "+reservation.date+"\nAsiento: "+String(reservation.seat).padStart(2,"0")+"\nCódigo: "+reservation.id)} target="_blank" rel="noreferrer"><MessageCircle size={17}/> Compartir por WhatsApp</a>
           </div>)}
         </div>}
@@ -3327,7 +3341,7 @@ export default function App() {
               <div className="digital-ticket-route"><small>RUTA</small><b>{ticket.origin} <span>→</span> {ticket.destination}</b></div>
               <div className="digital-ticket-meta"><div><small>FECHA</small><b>{ticket.date}</b></div><div><small>ASIENTO</small><b>{String(ticket.seat).padStart(2,"0")}</b></div></div>
               <div className="digital-ticket-passenger">{ticket.passenger}</div>
-              <button type="button" className="digital-ticket-download" onClick={() => downloadReservationTicket(ticket)}><QrCode size={17}/> Descargar boleto con QR</button>
+              <button type="button" className="digital-ticket-download" onClick={() => downloadReservationTicket(ticket, true)}><MessageCircle size={17}/> Enviar a mi WhatsApp</button>
             </article>)}</div>
             <div className="passenger-push-optin"><button type="button" className="small-action" onClick={() => enablePassengerPush()} disabled={passengerPushSaving}>{passengerPushSaving ? "Activando avisos..." : "🔔 Activar avisos de mi viaje"}</button><small>Recibirás avisos cuando la combi pase por los puntos de tu recorrido. No necesitas WhatsApp ni instalar otra app.</small>{passengerPushStatus && <p className="booking-feedback" role="status">{passengerPushStatus}</p>}</div>
             <button type="button" onClick={() => setReservationCelebration(false)}>Continuar</button>
