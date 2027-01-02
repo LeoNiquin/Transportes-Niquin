@@ -2359,7 +2359,7 @@ export default function App() {
       const dataUrl=canvas.toDataURL("image/png");
       const filename="boleto-niquin-asiento-"+String(item.seat).padStart(2,"0")+".png";
       if (shareImage) {
-        const phoneDigits = String(item.phone || "").replace(/\\D/g, "");
+        const phoneDigits = String(item.phone || "").replace(/\D/g, "");
         if (!phoneDigits) {
           alert("Esta reserva no tiene un número de WhatsApp registrado. Consulta tu reserva con tu celular o vuelve a realizarla.");
           return;
