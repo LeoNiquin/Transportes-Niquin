@@ -2359,19 +2359,32 @@ export default function App() {
       const dataUrl=canvas.toDataURL("image/png");
       const filename="boleto-niquin-asiento-"+String(item.seat).padStart(2,"0")+".png";
       if (shareImage) {
-        const shareText = "Boleto Transportes Niquin · " + String(item.passenger || "Pasajero") + " · " + String(item.phone || "");
-        if (Capacitor.isNativePlatform()) {
-          const saved=await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
-          await Share.share({title:"Enviar boleto a mi WhatsApp",text:shareText,files:[saved.uri],dialogTitle:"Compartir boleto como imagen"});
-        } else {
-          const imageBlob = await (await fetch(dataUrl)).blob();
-          const imageFile = new File([imageBlob], filename, { type: "image/png" });
-          if (navigator.canShare?.({ files: [imageFile] }) && navigator.share) {
-            await navigator.share({ title:"Boleto Transportes Niquin", text:shareText, files:[imageFile] });
-          } else {
-            alert("Este navegador no permite compartir imágenes directamente. Abre Transportes Niquin desde Chrome en tu celular para enviar el boleto por WhatsApp.");
-          }
+        const phoneDigits = String(item.phone || "").replace(/\\D/g, "");
+        if (!phoneDigits) {
+          alert("Esta reserva no tiene un número de WhatsApp registrado. Consulta tu reserva con tu celular o vuelve a realizarla.");
+          return;
         }
+        // En Perú, los celulares registrados suelen tener 9 dígitos; WhatsApp requiere el prefijo 51.
+        const whatsappNumber = phoneDigits.length === 9 ? "51" + phoneDigits : phoneDigits;
+        // Abrir la pestaña desde el gesto del usuario para evitar que el navegador bloquee WhatsApp
+        // mientras se termina de generar la imagen del boleto.
+        const whatsappWindow = window.open("about:blank", "_blank");
+        if (Capacitor.isNativePlatform()) {
+          await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
+        } else {
+          const link = document.createElement("a");
+          link.download = filename;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+        if (whatsappWindow) {
+          whatsappWindow.location.href = "https://wa.me/" + whatsappNumber;
+        } else {
+          window.location.href = "https://wa.me/" + whatsappNumber;
+        }
+        alert("Se abrió el chat del número registrado. Adjunta la imagen descargada del boleto y envíala por WhatsApp.");
       } else if (Capacitor.isNativePlatform()) {
         const saved=await Filesystem.writeFile({path:filename,data:dataUrl.split(",")[1],directory:Directory.Cache});
         await Share.share({title:"Boleto Transportes Niquin",text:"Boleto digital · Asiento "+item.seat,files:[saved.uri],dialogTitle:"Guardar o compartir boleto"});
